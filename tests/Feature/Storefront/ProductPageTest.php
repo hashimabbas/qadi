@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Storefront;
+
+use App\Enums\NoteLayer;
+use App\Models\FragranceFamily;
+use App\Models\FragranceNote;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+class ProductPageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_a_published_fragrance_renders_with_its_sizes(): void
+    {
+        $product = Product::factory()->create(['name' => ['en' => 'Oud Royale']]);
+
+        ProductVariant::factory()->for($product)->create([
+            'size_ml' => 50, 'price' => 2400, 'stock_quantity' => 5, 'is_default' => true,
+        ]);
+        ProductVariant::factory()->for($product)->onSale()->create([
+            'size_ml' => 100, 'price' => 3200, 'stock_quantity' => 2,
+        ]);
+
+        $this->get("/products/{$product->slug}")->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->component('products/show')
+                ->where('product.name', 'Oud Royale')
+                ->has('product.variants', 2)
+                // Sizes are listed smallest first.
+                ->where('product.variants.0.sizeMl', 50)
+                ->where('product.variants.0.isDefault', true)
+                ->where('product.variants.1.sizeMl', 100)
+                ->where('product.variants.1.discountPercentage', 20)
+                ->where('product.variants.1.isLowStock', true),
+        );
+    }
+
+    public function test_the_pyramid_is_ordered_top_heart_base(): void
+    {
+        $product = Product::factory()->withVariant()->create();
+
+        $base = FragranceNote::factory()->create(['name' => ['en' => 'Oud']]);
+        $top = FragranceNote::factory()->create(['name' => ['en' => 'Bergamot']]);
+        $heart = FragranceNote::factory()->create(['name' => ['en' => 'Rose']]);
+
+        // Attached out of order on purpose.
+        $product->notes()->attach($base, ['layer' => NoteLayer::Base->value]);
+        $product->notes()->attach($top, ['layer' => NoteLayer::Top->value]);
+        $product->notes()->attach($heart, ['layer' => NoteLayer::Heart->value]);
+
+        $this->get("/products/{$product->slug}")->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->has('product.pyramid', 3)
+                ->where('product.pyramid.0.layer', 'top')
+                ->where('product.pyramid.1.layer', 'heart')
+                ->where('product.pyramid.2.layer', 'base')
+                ->where('product.pyramid.0.notes.0', 'Bergamot'),
+        );
+    }
+
+    public function test_a_draft_fragrance_is_not_reachable(): void
+    {
+        $draft = Product::factory()->draft()->withVariant()->create();
+
+        $this->get("/products/{$draft->slug}")->assertNotFound();
+    }
+
+    public function test_a_fragrance_with_no_sizes_is_not_reachable(): void
+    {
+        $product = Product::factory()->create();
+
+        $this->get("/products/{$product->slug}")->assertNotFound();
+    }
+
+    public function test_an_unknown_slug_returns_404(): void
+    {
+        $this->get('/products/nothing-here')->assertNotFound();
+    }
+
+    public function test_related_fragrances_prefer_the_same_family(): void
+    {
+        $family = FragranceFamily::factory()->create();
+        $other = FragranceFamily::factory()->create();
+
+        $product = Product::factory()->withVariant()->create([
+            'fragrance_family_id' => $family->id,
+        ]);
+        $sibling = Product::factory()->withVariant()->create([
+            'fragrance_family_id' => $family->id,
+        ]);
+        Product::factory()->withVariant()->create([
+            'fragrance_family_id' => $other->id,
+        ]);
+
+        $this->get("/products/{$product->slug}")->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->has('related.data', 2)
+                // Same family first, the rest of the catalogue after.
+                ->where('related.data.0.slug', $sibling->slug),
+        );
+    }
+
+    public function test_the_product_itself_is_never_in_its_own_related_row(): void
+    {
+        $product = Product::factory()->withVariant()->create();
+
+        $this->get("/products/{$product->slug}")->assertInertia(
+            fn (AssertableInertia $page) => $page->has('related.data', 0),
+        );
+    }
+}

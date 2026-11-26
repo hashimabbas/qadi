@@ -1,0 +1,217 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@custom-variant dark (&:is(.dark *));
+@custom-variant rtl (&:where([dir='rtl'], [dir='rtl'] *));
+@custom-variant ltr (&:where([dir='ltr'], [dir='ltr'] *));
+
+@theme {
+    /* ---------------------------------------------------------------
+     * Typography — QADI brand book
+     * Archivo .......... English primary
+     * Dancing Script ... English secondary / decorative
+     * Cairo ............ Arabic default. The brand book specifies the
+     *                    licensed GE SS face; it is listed first so it
+     *                    is used automatically if those files are ever
+     *                    installed, with Cairo as the shipping default.
+     * ------------------------------------------------------------- */
+    --font-sans:
+        'Archivo', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --font-display: 'Dancing Script', 'Archivo', cursive;
+
+    --font-arabic:
+        'GE SS Two', 'GE SS Text', 'Cairo', 'Archivo', ui-sans-serif, system-ui,
+        sans-serif;
+
+    /* ---------------------------------------------------------------
+     * Brand palette — raw values straight from the brand book.
+     * Use these for decorative work (gradients, borders, glows).
+     * For UI surfaces prefer the semantic tokens below.
+     * ------------------------------------------------------------- */
+    --color-midnight: #050d34; /* Midnight Navy  — primary background */
+    --color-midnight-light: #0a1541; /* raised midnight surface      */
+    --color-royal: #153a67; /* Royal Navy     — depth / sections   */
+    --color-royal-light: #1d4b85;
+    --color-gold: #c58f47; /* Arabian Gold   — primary accent     */
+    --color-gold-light: #d9ab6e;
+    --color-champagne: #dec6ac; /* Champagne Gold — highlights     */
+    --color-burgundy: #5b0f1f; /* Noble Burgundy — rich accent     */
+    --color-burgundy-light: #a3243c;
+    --color-sand: #e8dcc7; /* Soft Sand      — neutral text / bg  */
+    --color-sand-light: #f6f1e8;
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* -------------------------------------------------------------------
+ * QADI runs ONE theme. The brand is a dark, midnight-navy house with
+ * Arabian Gold as its single accent, and the site must look identical
+ * for every visitor. There is deliberately no light variant: the
+ * `.dark` selector below only mirrors `:root` so that any `dark:`
+ * utility inherited from shadcn/ui keeps resolving to the same values
+ * instead of silently producing a second, unmanaged colour scheme.
+ * ----------------------------------------------------------------- */
+:root,
+.dark {
+    --background: #050d34;
+    --foreground: #e8dcc7;
+    --card: #0a1541;
+    --card-foreground: #e8dcc7;
+    --popover: #0a1541;
+    --popover-foreground: #e8dcc7;
+    --primary: #c58f47;
+    --primary-foreground: #050d34;
+    --secondary: #153a67;
+    --secondary-foreground: #e8dcc7;
+    --muted: #122244;
+    --muted-foreground: #a89b85;
+    --accent: #153a67;
+    --accent-foreground: #dec6ac;
+    --destructive: #a3243c;
+    --destructive-foreground: #ffffff;
+    --border: #1d2d58;
+    --input: #1d2d58;
+    --ring: #c58f47;
+    --chart-1: #c58f47;
+    --chart-2: #dec6ac;
+    --chart-3: #1d4b85;
+    --chart-4: #a3243c;
+    --chart-5: #e8dcc7;
+    --radius: 0.25rem;
+    --sidebar: #081138;
+    --sidebar-foreground: #e8dcc7;
+    --sidebar-primary: #c58f47;
+    --sidebar-primary-foreground: #050d34;
+    --sidebar-accent: #153a67;
+    --sidebar-accent-foreground: #dec6ac;
+    --sidebar-border: #1d2d58;
+    --sidebar-ring: #c58f47;
+
+    /* Signature gradients lifted from the brand book's gold foil and
+     * the deep navy field behind it. */
+    --gradient-gold: linear-gradient(
+        135deg,
+        #8a5e24 0%,
+        #c58f47 28%,
+        #f0d9a8 50%,
+        #c58f47 72%,
+        #8a5e24 100%
+    );
+    --gradient-field: radial-gradient(
+        120% 90% at 50% 0%,
+        #153a67 0%,
+        #0a1541 45%,
+        #050d34 100%
+    );
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+
+    /* Arabic copy always renders in the Arabic brand face, whether the
+     * whole page is Arabic or a single element is marked lang="ar". */
+    :lang(ar) {
+        font-family: var(--font-arabic);
+    }
+}
+
+/* -------------------------------------------------------------------
+ * Motion. Kept restrained — a luxury house moves slowly. Every
+ * animation is disabled for visitors who ask for reduced motion.
+ * ----------------------------------------------------------------- */
+@keyframes qadi-rise {
+    from {
+        opacity: 0;
+        transform: translateY(1.75rem);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes qadi-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-1.1rem);
+    }
+}
+
+@utility animate-rise {
+    animation: qadi-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility animate-float {
+    animation: qadi-float 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
