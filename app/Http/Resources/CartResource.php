@@ -60,6 +60,11 @@ class CartResource extends JsonResource
         return [
             'id' => $item->id,
             'quantity' => $item->quantity,
+            'withBox' => $item->with_box,
+            // Translated server-side like `sizeLabel`, so the bag reads
+            // in the customer's language without the page owning copy
+            // that belongs to the catalogue.
+            'boxLabel' => $item->with_box ? __('catalog.with_box') : null,
 
             'product' => [
                 'slug' => $product->slug,
@@ -71,7 +76,11 @@ class CartResource extends JsonResource
                 'id' => $variant->id,
                 'sku' => $variant->sku,
                 'sizeLabel' => $variant->sizeLabel(),
-                'price' => Money::payload($variant->price),
+                // What this line is actually charged per bottle — the
+                // boxed price when boxed. The bare price is kept beside
+                // it so the bag can show what the box added.
+                'price' => Money::payload($item->unitPrice()),
+                'basePrice' => Money::payload($variant->price),
             ],
 
             'lineTotal' => Money::payload($item->lineTotal()),

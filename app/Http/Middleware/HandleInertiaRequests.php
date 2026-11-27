@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Services\CartService;
+use App\Support\Locale;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Lang;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -43,6 +45,37 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+
+            /*
+             * The storefront speaks through these three.
+             *
+             * `translations` is the whole `storefront` group, sent as
+             * one object rather than page by page: the alternative is
+             * every controller listing the strings its page happens to
+             * use, which drifts the moment a component moves.
+             */
+            /*
+             * A closure, like the others: Inertia's middleware calls
+             * `share()` on the way *in*, before the route's own
+             * middleware has run, so reading the locale eagerly here
+             * would report the application default on every page.
+             */
+            'locale' => fn (): array => [
+                'current' => Locale::current(),
+                'direction' => Locale::isRtl() ? 'rtl' : 'ltr',
+                // What React puts in front of its own links: '' or '/en'.
+                'prefix' => Locale::prefix(),
+                'supported' => array_map(
+                    fn (string $locale): array => [
+                        'code' => $locale,
+                        'prefix' => Locale::prefix($locale),
+                        'label' => __('storefront.language.'.$locale),
+                    ],
+                    SetLocale::SUPPORTED,
+                ),
+            ],
+
+            'translations' => fn (): array => Lang::get('storefront'),
 
             // The header badge. A closure so the bag is only queried on
             // pages that read it, and `find` rather than `current` so

@@ -12,6 +12,7 @@ use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * Everything a single product page renders.
@@ -53,14 +54,7 @@ class ProductDetailResource extends JsonResource
             'pyramid' => $this->pyramidPayload(),
             'variants' => $this->variantsPayload(),
 
-            'gallery' => $this->getMedia('gallery')
-                ->map(fn ($media) => [
-                    'thumb' => $media->getUrl('thumb'),
-                    'card' => $media->getUrl('card'),
-                    'full' => $media->getUrl('full'),
-                ])
-                ->values()
-                ->all(),
+            'gallery' => $this->galleryPayload(),
 
             'banner' => $banner === null ? null : $banner->getUrl('full'),
 
@@ -72,6 +66,45 @@ class ProductDetailResource extends JsonResource
                     ? ($this->description === null ? null : (string) $this->description)
                     : (string) $this->seo_description,
             ],
+        ];
+    }
+
+    /**
+     * Every picture of this fragrance, each tagged with what it shows.
+     *
+     * The tag is what lets the page jump to the box shot when a customer
+     * ticks the gift box, instead of leaving them looking at the bare
+     * bottle they just stopped buying.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function galleryPayload(): array
+    {
+        $images = $this->getMedia('gallery')
+            ->map(fn ($media) => $this->image($media, 'bottle'))
+            ->values();
+
+        // Both box slots are optional: plenty of fragrances are sold
+        // bare, and a product with neither simply has a shorter gallery.
+        foreach (['box', 'extra'] as $collection) {
+            $media = $this->getFirstMedia($collection);
+
+            if ($media !== null) {
+                $images->push($this->image($media, $collection));
+            }
+        }
+
+        return $images->all();
+    }
+
+    /** @return array<string, string> */
+    private function image(Media $media, string $kind): array
+    {
+        return [
+            'kind' => $kind,
+            'thumb' => $media->getUrl('thumb'),
+            'card' => $media->getUrl('card'),
+            'full' => $media->getUrl('full'),
         ];
     }
 
@@ -106,6 +139,12 @@ class ProductDetailResource extends JsonResource
                 'sizeLabel' => $variant->sizeLabel(),
                 'price' => Money::payload($variant->price),
                 'compareAtPrice' => Money::payload($variant->compare_at_price),
+
+                // Null when this size is not sold boxed. The page shows
+                // no box option at all in that case — an empty choice is
+                // worse than no choice.
+                'boxPrice' => Money::payload($variant->box_price),
+                'boxSurcharge' => Money::payload($variant->boxSurcharge()),
                 'discountPercentage' => $variant->discountPercentage(),
                 'inStock' => $variant->isInStock(),
                 'isLowStock' => $variant->isLowStock(),

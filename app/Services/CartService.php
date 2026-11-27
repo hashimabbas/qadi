@@ -91,15 +91,23 @@ class CartService
     /**
      * Puts a size in the bag, or raises its quantity if already there.
      *
+     * Boxed and bare are kept apart: adding the boxed 100 ml does not
+     * touch the bare 100 ml line already in the bag.
+     *
      * @throws CartException when the shop cannot supply it
      */
-    public function add(Cart $cart, ProductVariant $variant, int $quantity = 1): CartItem
-    {
-        $this->assertPurchasable($variant);
+    public function add(
+        Cart $cart,
+        ProductVariant $variant,
+        int $quantity = 1,
+        bool $withBox = false,
+    ): CartItem {
+        $this->assertPurchasable($variant, $withBox);
 
-        return DB::transaction(function () use ($cart, $variant, $quantity): CartItem {
+        return DB::transaction(function () use ($cart, $variant, $quantity, $withBox): CartItem {
             $item = $cart->items()->firstOrNew([
                 'product_variant_id' => $variant->getKey(),
+                'with_box' => $withBox,
             ]);
 
             $wanted = min(
@@ -125,7 +133,7 @@ class CartService
             return;
         }
 
-        $this->assertPurchasable($item->variant);
+        $this->assertPurchasable($item->variant, $item->with_box);
 
         $item->quantity = $this->clampToStock(
             $item->variant,
@@ -175,6 +183,16 @@ class CartService
             $name = (string) $variant->product->name;
 
             if (! $variant->is_active || ! $variant->product->is_active) {
+                $item->delete();
+                $changed[] = $name;
+
+                continue;
+            }
+
+            // The box stopped being offered in this size while the bag
+            // sat. Nothing honest can be done with the line — charging
+            // the bare price would change what the customer chose.
+            if ($item->with_box && ! $variant->hasBox()) {
                 $item->delete();
                 $changed[] = $name;
 
@@ -243,6 +261,7 @@ class CartService
             foreach ($guest->items as $item) {
                 $existing = $own->items()->firstOrNew([
                     'product_variant_id' => $item->product_variant_id,
+                    'with_box' => $item->with_box,
                 ]);
 
                 $existing->quantity = min(
@@ -260,12 +279,18 @@ class CartService
     /* ---------------------------------------------------------------- */
 
     /** @throws CartException */
-    private function assertPurchasable(ProductVariant $variant): void
+    private function assertPurchasable(ProductVariant $variant, bool $withBox = false): void
     {
         $variant->loadMissing('product');
 
         if (! $variant->is_active || ! $variant->product->is_active) {
             throw CartException::unavailable();
+        }
+
+        // A box can be withdrawn between the page being rendered and the
+        // form being posted, and the request is forgeable regardless.
+        if ($withBox && ! $variant->hasBox()) {
+            throw CartException::boxUnavailable((string) $variant->product->name);
         }
 
         if (! $variant->isInStock()) {

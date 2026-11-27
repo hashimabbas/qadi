@@ -2,7 +2,9 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     Check,
     ChevronLeft,
+    Gift,
     Minus,
+    Package,
     Plus,
     ShieldCheck,
     Truck,
@@ -16,6 +18,7 @@ import {
 import { PerfumeBottle } from '@/components/storefront/perfume-bottle';
 import { ProductCard } from '@/components/storefront/product-card';
 import StorefrontLayout from '@/layouts/storefront-layout';
+import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
     ProductCard as ProductCardData,
@@ -29,13 +32,37 @@ interface Props {
 }
 
 export default function ProductShow({ product, related }: Props) {
+    const { t, url } = useTranslations();
     const [variant, setVariant] = useState<Variant | undefined>(
         () => product.variants.find((v) => v.isDefault) ?? product.variants[0],
     );
     const [quantity, setQuantity] = useState(1);
+    const [withBox, setWithBox] = useState(false);
     const [imageIndex, setImageIndex] = useState(0);
 
     const activeImage = product.gallery[imageIndex];
+
+    // Sizes are priced separately, so one size may be sold boxed while
+    // another is not. Switching to a size with no box drops the choice
+    // rather than carrying a selection the customer cannot buy.
+    const boxed = withBox && variant?.boxPrice != null;
+
+    /**
+     * Shows the picture of what is actually being bought. Falls back to
+     * leaving the gallery alone when that picture was never uploaded —
+     * both box slots are optional.
+     */
+    const chooseBox = (next: boolean) => {
+        setWithBox(next);
+
+        const wanted = product.gallery.findIndex((image) =>
+            next ? image.kind === 'box' : image.kind !== 'box',
+        );
+
+        if (wanted !== -1) {
+            setImageIndex(wanted);
+        }
+    };
 
     return (
         <StorefrontLayout>
@@ -58,11 +85,11 @@ export default function ProductShow({ product, related }: Props) {
 
                 <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
                     <Link
-                        href="/shop"
+                        href={url('/shop')}
                         className="inline-flex items-center gap-1.5 text-xs tracking-[0.16em] text-sand/55 uppercase transition-colors hover:text-gold"
                     >
                         <ChevronLeft className="size-4 rtl:rotate-180" />
-                        The Collection
+                        {t('product.back')}
                     </Link>
 
                     <div className="mt-10 grid gap-14 lg:grid-cols-2 lg:gap-20">
@@ -111,14 +138,25 @@ export default function ProductShow({ product, related }: Props) {
                                 onSelect={(next) => {
                                     setVariant(next);
                                     setQuantity(1);
+
+                                    if (next.boxPrice == null) {
+                                        chooseBox(false);
+                                    }
                                 }}
                             />
 
-                            <PriceBlock variant={variant} />
+                            <BoxPicker
+                                variant={variant}
+                                withBox={boxed}
+                                onChoose={chooseBox}
+                            />
+
+                            <PriceBlock variant={variant} withBox={boxed} />
 
                             <BuyBar
                                 variant={variant}
                                 quantity={quantity}
+                                withBox={boxed}
                                 onQuantity={setQuantity}
                             />
 
@@ -149,6 +187,8 @@ function Gallery({
     index: number;
     onSelect: (index: number) => void;
 }) {
+    const { t } = useTranslations();
+
     return (
         <div>
             <div className="relative overflow-hidden rounded-sm border border-gold/15 bg-gradient-to-b from-[#0B1745] to-[#070F38]">
@@ -176,7 +216,9 @@ function Gallery({
                             key={image.thumb}
                             type="button"
                             onClick={() => onSelect(i)}
-                            aria-label={`View image ${i + 1}`}
+                            aria-label={t('product.view_image', {
+                                number: i + 1,
+                            })}
                             aria-current={i === index}
                             className={cn(
                                 'size-20 shrink-0 overflow-hidden rounded-sm border p-2 transition-colors',
@@ -207,12 +249,14 @@ function SizePicker({
     selected: Variant | undefined;
     onSelect: (variant: Variant) => void;
 }) {
+    const { t } = useTranslations();
+
     if (variants.length === 0) return null;
 
     return (
         <fieldset className="mt-8">
             <legend className="text-[0.68rem] tracking-[0.26em] text-gold uppercase">
-                Size
+                {t('product.size')}
             </legend>
             <div className="mt-4 flex flex-wrap gap-3">
                 {variants.map((item) => (
@@ -239,30 +283,145 @@ function SizePicker({
     );
 }
 
-function PriceBlock({ variant }: { variant: Variant | undefined }) {
+/**
+ * The bare bottle or the bottle in its presentation box.
+ *
+ * Both prices are on the page at once, side by side: the customer is
+ * choosing between two prices, and hiding one behind a toggle would make
+ * the more expensive one feel like a surprise at the bag.
+ */
+function BoxPicker({
+    variant,
+    withBox,
+    onChoose,
+}: {
+    variant: Variant | undefined;
+    withBox: boolean;
+    onChoose: (withBox: boolean) => void;
+}) {
+    const { t } = useTranslations();
+
+    // No box for this size — no empty choice.
+    if (!variant?.boxPrice) return null;
+
+    const options = [
+        {
+            boxed: false,
+            icon: Package,
+            label: t('product.bottle_only'),
+            price: variant.price.formatted,
+            note: null as string | null,
+        },
+        {
+            boxed: true,
+            icon: Gift,
+            label: t('product.with_box'),
+            price: variant.boxPrice.formatted,
+            note: variant.boxSurcharge
+                ? `+ ${variant.boxSurcharge.formatted}`
+                : null,
+        },
+    ];
+
+    return (
+        <fieldset className="mt-8">
+            <legend className="text-[0.68rem] tracking-[0.26em] text-gold uppercase">
+                {t('product.presentation')}
+            </legend>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {options.map(({ boxed, icon: Icon, label, price, note }) => (
+                    <button
+                        key={label}
+                        type="button"
+                        onClick={() => onChoose(boxed)}
+                        aria-pressed={withBox === boxed}
+                        className={cn(
+                            'flex items-center gap-4 rounded-sm border p-4 text-start transition-all duration-300',
+                            withBox === boxed
+                                ? 'border-gold bg-gold/10'
+                                : 'border-gold/25 hover:border-gold/60',
+                        )}
+                    >
+                        <Icon
+                            className={cn(
+                                'size-5 shrink-0',
+                                withBox === boxed
+                                    ? 'text-gold'
+                                    : 'text-gold/60',
+                            )}
+                            strokeWidth={1.3}
+                        />
+                        <span className="min-w-0">
+                            <span className="block text-sm text-sand">
+                                {label}
+                            </span>
+                            <span className="mt-1 block text-sm text-champagne">
+                                {price}
+                                {note && (
+                                    <span className="ms-2 text-xs text-sand/45">
+                                        {note}
+                                    </span>
+                                )}
+                            </span>
+                        </span>
+                    </button>
+                ))}
+            </div>
+        </fieldset>
+    );
+}
+
+function PriceBlock({
+    variant,
+    withBox,
+}: {
+    variant: Variant | undefined;
+    withBox: boolean;
+}) {
+    const { t } = useTranslations();
+
     if (!variant) return null;
+
+    const price =
+        withBox && variant.boxPrice ? variant.boxPrice : variant.price;
 
     return (
         <div className="mt-8 flex flex-wrap items-baseline gap-4">
             <span className="text-3xl font-light text-champagne">
-                {variant.price.formatted}
+                {price.formatted}
             </span>
 
-            {variant.compareAtPrice && (
+            {variant.boxPrice && (
+                <span className="text-sm text-sand/50">
+                    {withBox
+                        ? t('product.without_box_price', {
+                              price: variant.price.formatted,
+                          })
+                        : t('product.with_box_price', {
+                              price: variant.boxPrice.formatted,
+                          })}
+                </span>
+            )}
+
+            {/* The "was" price is the bare bottle's, so it is only
+                honest beside the bare price. */}
+            {!withBox && variant.compareAtPrice && (
                 <span className="text-lg text-sand/40 line-through">
                     {variant.compareAtPrice.formatted}
                 </span>
             )}
 
-            {variant.discountPercentage !== null && (
+            {!withBox && variant.discountPercentage !== null && (
                 <span className="rounded-sm bg-burgundy px-2.5 py-1 text-xs font-semibold text-sand">
-                    Save {variant.discountPercentage}%
+                    {t('product.save_percent', {
+                        percent: variant.discountPercentage,
+                    })}
                 </span>
             )}
 
             {variant.isLowStock && (
                 <span className="text-xs tracking-[0.12em] text-gold uppercase">
-                    Only a few left
+                    {t('product.low_stock')}
                 </span>
             )}
         </div>
@@ -272,12 +431,15 @@ function PriceBlock({ variant }: { variant: Variant | undefined }) {
 function BuyBar({
     variant,
     quantity,
+    withBox,
     onQuantity,
 }: {
     variant: Variant | undefined;
     quantity: number;
+    withBox: boolean;
     onQuantity: (value: number) => void;
 }) {
+    const { t, url } = useTranslations();
     // Tracked here rather than through useForm: the request is sent with
     // `router.post`, whose progress a separate useForm instance would not
     // reflect — the button would never show that it is working.
@@ -292,8 +454,8 @@ function BuyBar({
         // The server is the only place that decides whether the shop can
         // actually supply this size and quantity.
         router.post(
-            '/cart',
-            { variant: variant.id, quantity },
+            url('/cart'),
+            { variant: variant.id, quantity, with_box: withBox },
             {
                 preserveScroll: true,
                 onStart: () => setAdding(true),
@@ -306,7 +468,7 @@ function BuyBar({
         <div className="mt-9 flex flex-wrap items-stretch gap-4">
             <div className="inline-flex items-center rounded-sm border border-gold/25">
                 <QuantityButton
-                    label="Decrease quantity"
+                    label={t('product.decrease')}
                     onClick={() => onQuantity(Math.max(1, quantity - 1))}
                     disabled={disabled || quantity <= 1}
                 >
@@ -316,7 +478,7 @@ function BuyBar({
                     {quantity}
                 </span>
                 <QuantityButton
-                    label="Increase quantity"
+                    label={t('product.increase')}
                     onClick={() => onQuantity(Math.min(10, quantity + 1))}
                     disabled={disabled || quantity >= 10}
                 >
@@ -342,7 +504,11 @@ function BuyBar({
                         className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 group-hover:translate-x-full"
                     />
                 )}
-                {soldOut ? 'Sold out' : adding ? 'Adding…' : 'Add to bag'}
+                {soldOut
+                    ? t('product.sold_out')
+                    : adding
+                      ? t('product.adding')
+                      : t('product.add_to_bag')}
             </button>
         </div>
     );
@@ -373,10 +539,12 @@ function QuantityButton({
 }
 
 function Assurances() {
+    const { t } = useTranslations();
+
     const items = [
-        { icon: Truck, text: 'Delivered across Egypt in 2–4 days' },
-        { icon: ShieldCheck, text: 'Authentic, sealed and guaranteed' },
-        { icon: Check, text: 'Cash on delivery available' },
+        { icon: Truck, text: t('product.assurance_delivery') },
+        { icon: ShieldCheck, text: t('product.assurance_authentic') },
+        { icon: Check, text: t('product.assurance_cod') },
     ];
 
     return (
@@ -408,6 +576,8 @@ function Chip({ children }: { children: React.ReactNode }) {
 /* ------------------------------------------------------------------ */
 
 function Pyramid({ product }: { product: ProductDetail }) {
+    const { t } = useTranslations();
+
     return (
         <section className="relative overflow-hidden py-24">
             <div
@@ -416,9 +586,9 @@ function Pyramid({ product }: { product: ProductDetail }) {
             />
 
             <div className="mx-auto max-w-5xl px-5 text-center sm:px-8">
-                <Eyebrow>The Composition</Eyebrow>
+                <Eyebrow>{t('product.pyramid_eyebrow')}</Eyebrow>
                 <h2 className="mt-5 text-[clamp(1.8rem,3.6vw,2.6rem)] font-light text-sand">
-                    How it unfolds
+                    {t('product.pyramid_title')}
                 </h2>
                 <div className="mt-6 flex justify-center">
                     <GoldDivider width="w-20" />
@@ -452,11 +622,13 @@ function Pyramid({ product }: { product: ProductDetail }) {
 }
 
 function Story({ story }: { story: string }) {
+    const { t } = useTranslations();
+
     return (
         <section className="py-24">
             <div className="mx-auto max-w-3xl px-5 sm:px-8">
                 <div className="text-center">
-                    <Eyebrow>Its Story</Eyebrow>
+                    <Eyebrow>{t('product.story_eyebrow')}</Eyebrow>
                     <div className="mt-6 flex justify-center">
                         <GoldDivider width="w-16" />
                     </div>
@@ -473,11 +645,13 @@ function Story({ story }: { story: string }) {
 }
 
 function RelatedRow({ products }: { products: ProductCardData[] }) {
+    const { t } = useTranslations();
+
     return (
         <section className="border-t border-gold/10 py-24">
             <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
                 <header className="text-center">
-                    <Eyebrow>You may also like</Eyebrow>
+                    <Eyebrow>{t('product.related_eyebrow')}</Eyebrow>
                     <div className="mt-6 flex justify-center">
                         <GoldDivider width="w-16" />
                     </div>

@@ -54,6 +54,24 @@ class CartTest extends TestCase
         );
     }
 
+    /**
+     * The toast has to ride Inertia's flash channel, which is a sibling
+     * of `props` on the page object. Flashing it to a plain session key
+     * named "flash" looks identical in PHP and is never shared into the
+     * page, so the browser shows nothing at all.
+     */
+    public function test_adding_to_the_bag_flashes_a_toast_onto_the_next_page(): void
+    {
+        $variant = $this->variant();
+
+        $this->post('/cart', ['variant' => $variant->id])->assertRedirect();
+
+        $flash = $this->get('/cart')->viewData('page')['flash'] ?? null;
+
+        $this->assertSame('success', $flash['toast']['type'] ?? null);
+        $this->assertSame(__('cart.added'), $flash['toast']['message'] ?? null);
+    }
+
     public function test_quantities_arriving_as_strings_are_accepted(): void
     {
         $variant = $this->variant();

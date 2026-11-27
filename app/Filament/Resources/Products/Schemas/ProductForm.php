@@ -186,7 +186,11 @@ class ProductForm
 
                                 TextInput::make('sku')
                                     ->label('SKU')
-                                    ->required()
+                                    // Generated from the slug and the size
+                                    // when left empty — the client keeps no
+                                    // SKUs of their own. See DECISIONS.md 16.
+                                    ->placeholder('Generated')
+                                    ->helperText('Leave empty and one is made from the name and size.')
                                     ->maxLength(255)
                                     ->unique(
                                         table: 'product_variants',
@@ -212,6 +216,18 @@ class ProductForm
                                     ->minValue(0)
                                     ->helperText('Shown struck through. Leave empty when not on offer.')
                                     ->gt('price'),
+
+                                TextInput::make('box_price')
+                                    ->label('Price with gift box')
+                                    ->prefix('EGP')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    // The whole price, not the extra, so
+                                    // staff type the number the customer
+                                    // sees. It must beat the bare price,
+                                    // or the choice makes no sense.
+                                    ->gt('price')
+                                    ->helperText('Leave empty when this size is not sold in a box.'),
 
                                 TextInput::make('cost')
                                     ->label('Cost')
@@ -253,11 +269,25 @@ class ProductForm
         return Tab::make('Images')
             ->icon(Heroicon::OutlinedPhoto)
             ->schema([
-                Section::make('Gallery')
+                Section::make('The bottle, without its box')
                     ->description('Bottle shots. The first image is used as the catalogue thumbnail — drag to reorder.')
                     ->schema([
                         ProductMedia::gallery(),
                     ]),
+
+                Grid::make(2)->schema([
+                    Section::make('With the gift box')
+                        ->description('Optional. Shown when a customer chooses the boxed price.')
+                        ->schema([
+                            ProductMedia::box(),
+                        ]),
+
+                    Section::make('Spare image')
+                        ->description('Optional. A detail shot, the cap, the box open.')
+                        ->schema([
+                            ProductMedia::extra(),
+                        ]),
+                ]),
 
                 Section::make('Hero banner')
                     ->description('One wide lifestyle image for the top of the product page.')

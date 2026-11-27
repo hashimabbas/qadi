@@ -256,6 +256,18 @@ class Product extends Model implements HasMedia
         $this->addMediaCollection('gallery')
             ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 
+        // The same bottle inside the presentation box. Optional — a
+        // fragrance that is not sold boxed simply has none, and the
+        // storefront shows no box option for it either.
+        $this->addMediaCollection('box')
+            ->singleFile()
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+
+        // A spare slot: a detail shot, the cap, the box open. Optional.
+        $this->addMediaCollection('extra')
+            ->singleFile()
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+
         // A wide lifestyle image for the product hero.
         $this->addMediaCollection('banner')
             ->singleFile()

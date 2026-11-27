@@ -1,38 +1,65 @@
 # Roadmap
 
-Status as of **2026-11-26**. Keep this file honest: it is the first thing read
+Status as of **2026-11-27**. Keep this file honest: it is the first thing read
 each session, and a wrong line here costs more than a missing one.
 
 ---
 
 ## Start here, next session
 
-**Next phase: checkout and orders.** Nothing is started.
+**Everything through phase 8 is built**: catalogue, cart, the gift box,
+checkout and orders, the storefront in Arabic and English, and the two legal
+pages. 154 tests, 1,013 assertions, green. The shop can take an order
+end to end today.
 
-1. `orders` + `order_items` migration. The order **freezes** unit price, product
-   name, size and the shipping fee at the moment of purchase — an order is a
-   record and must not change when a price does.
-2. Delivery address (name, phone, governorate, city/area, street, notes) with
-   Egyptian phone validation.
-3. Stock decrement on order placement, inside a transaction, with a final stock
-   check — the cart's `reconcile()` is advisory, the order is authoritative.
-4. **Cash on Delivery first**: it needs no external integration, so the whole
-   order pipeline can be proven before a gateway is involved.
-5. Then Paymob, then Fawry, then Stripe for international cards. All four were
-   agreed with the client.
-6. Order confirmation page, bilingual order emails, and a Filament *Orders*
-   resource with status transitions.
+What is left is in two piles, and the first pile is **not blocked on code**.
 
-The Checkout button in `resources/js/pages/cart/index.tsx` is **deliberately
-disabled** with the title "Checkout opens once payment is connected". Enabling it
-is the last step of this phase, not the first.
+### Blocked on the client
+
+Nothing below can be finished without an answer. All of it is edited at
+`/admin/shop-settings` once the answers arrive — no deploy needed.
+
+1. **The bank account** and the name it is held in. Until the account number is
+   filled in, **bank transfer is not offered at checkout at all** and every
+   order is cash on delivery. This is the single highest-value blank.
+2. **The WhatsApp number** that receives payment notices. Empty, the order page
+   shows the bank details without a button.
+3. **The hold window** for an unpaid transfer. 48 hours is the placeholder.
+4. **Approval of the legal text**, the **returns window** (14 days is the
+   placeholder) and the **contact email and phone**. The text is a draft
+   written here, not the client's, and a lawyer should read it — `BRIEF.md`.
+5. **The courier's tariff file** — a sample, in whatever format it arrives in —
+   and whether the courier has an API. `BRIEF.md` 13, 14.
+
+### Buildable now, in the order I would take them
+
+1. **The courier tariff import** is the next real feature, and the sample file
+   decides its shape. A Filament action that reads the file, shows a diff
+   against the 27 governorates, and applies it in a transaction. Never a silent
+   overwrite of live fees. If the sample is still not here tomorrow, build the
+   importer against a CSV of `code,fee,days_min,days_max` and adapt later.
+2. **Customer account area**: order history looked up by phone, tracking,
+   saved addresses. Guests already place orders, so this is additive.
+3. **Transactional emails beyond the confirmation**: shipped, delivered,
+   cancelled. The order already records its locale, so they render in the
+   language the customer bought in.
+4. **SEO**: per-locale meta from the existing `seo_*` columns, a sitemap with
+   both language trees, and `hreflang` pairs — the URL scheme is already right
+   for it (`DECISIONS.md` 18).
+
+### Before touching anything, know these three
+
+- `composer test` is the gate, and **a green suite is not evidence** — it has
+  now hidden five real bugs in this project. Drive the real routes over HTTP
+  against MySQL afterwards. `TRAPS.md` is short and worth the two minutes.
+- The storefront is bilingual **in the URL**: Arabic at `/shop`, English at
+  `/en/shop`. Never write a bare `href="/shop"` in a component (use `url()`)
+  and never `route('cart')` for a storefront redirect (use `Locale::route()`).
+- Nothing automated may ever accept a payment. A person does, and the order
+  records which person — `DECISIONS.md` 15.
 
 ### Known gaps, independent of the next phase
 
-- **The storefront UI is English-only.** The data layer is fully bilingual, `dir`
-  and `:lang(ar)` are wired, and `lang/{ar,en}` exist — but the header's
-  `LanguageSwitch` is non-functional markup and page copy is hard-coded English.
-  A locale route/middleware + `__()` on the pages is a phase of its own.
 - **GE SS Arabic font files** have not been supplied. Cairo is the default and
   `--font-arabic` lists GE SS first, so dropping the files in is a no-code change.
 - **No admin user exists on the dev machine** until someone runs
@@ -43,6 +70,7 @@ is the last step of this phase, not the first.
 ## Done
 
 ### Phase 0 — install and brand foundation
+
 - Fixed the broken install (`APP_URL`, `ext-intl`, `DB_CONNECTION`); see TRAPS.
 - The brand identity read off the client's PDF: colours, type, mission, voice.
 - One unified dark theme; Laravel's appearance switcher removed entirely.
@@ -50,6 +78,7 @@ is the last step of this phase, not the first.
 - RTL/LTR plumbing: `dir` by locale, `@custom-variant rtl`, Arabic font stack.
 
 ### Phase 1 — catalogue data model
+
 - `fragrance_families`, `fragrance_notes`, `occasions`, `products`,
   `product_notes`, `product_variants`, all translatable text in JSON columns.
 - `Gender` and `NoteLayer` enums; `HasAutoSlug`; media collections and conversions.
@@ -57,6 +86,7 @@ is the last step of this phase, not the first.
   `outOfStock()` states.
 
 ### Phase 2 — Filament admin (`/admin`)
+
 - Brand-coloured dark panel, `databaseTransactions()`, role + verification gate.
 - Fragrances resource: 5 tabs (details, pyramid, sizes & pricing, images,
   publishing), bilingual tabs on every text field, notes repeater ordered on the
@@ -65,6 +95,7 @@ is the last step of this phase, not the first.
 - `php artisan qadi:admin` and `RoleSeeder` (`super-admin`, `admin`, `staff`).
 
 ### Phase 3 — public catalogue
+
 - Home page (hero, story, featured collection, pillars, newsletter).
 - `/shop`: search, family / gender / occasion / price / in-stock filters, four
   sorts, pagination, partial reloads that preserve scroll and state.
@@ -73,6 +104,7 @@ is the last step of this phase, not the first.
 - `Money`, `TranslatedSearch`, three `JsonResource`s, `types/catalog.ts`.
 
 ### Phase 4 — cart and Egyptian shipping
+
 - Guest cart by session token, member cart by user, merged on login with
   quantities summed.
 - Live price quoting, `reconcile()` on every read, max 10 per line, stock clamping.
@@ -81,6 +113,65 @@ is the last step of this phase, not the first.
 - `null` shipping until a governorate is chosen; ownership-checked line mutations.
 - Cart badge in the header via a lazy Inertia prop.
 
+### Phase 5 — the hero on the client's campaign image, and the gift box
+
+- The home hero rebuilt on the client's banner: a pre-blurred full-bleed field
+  and a sharp framed crop of the bottles, plus the client's own tagline and the
+  Refined / Elegant / Timeless traits. `public/images/hero-*.jpg`.
+- **Gift box**: `product_variants.box_price` (nullable, the whole boxed price),
+  `cart_items.with_box`, both prices quoted on the card and the product page,
+  a two-up presentation picker, boxed and bare as separate bag lines.
+- Three image slots per fragrance: bare bottle(s), with-box, spare — the last
+  two optional, with the product page's gallery tagged by what it shows.
+- Fixed live: cart toasts never reached the browser at all. See TRAPS.
+
+### Phase 6 — checkout and orders
+
+- `orders` + `order_items`: every price, name, size and box choice **frozen**
+  at purchase. An order never reads the catalogue again.
+- Guest checkout, no account: phone required and normalised to `01XXXXXXXXX`,
+  email optional, consent to how the details are used required.
+- Stock decremented inside a locked transaction — the cart's `reconcile()` is
+  advisory, this is the authority. A bag that changed under the customer is
+  sent back to the cart rather than quietly shrunk.
+- **Cash on delivery** (paid when delivered) and **bank transfer** (held, the
+  buyer sends the notice on WhatsApp, a human accepts or rejects it).
+- Confirmation page that stands alone without an email, reachable by the
+  session that placed it or by the token in its URL; a stranger gets a 404.
+- `OrderPlaced` mail, queued, sent only when an email was given.
+- Filament _Orders_: an awaiting-payment queue sorted by age with a navigation
+  badge, accept / reject / move-on actions, and a read-only record — no create,
+  no delete.
+- `/admin/shop-settings`: the bank account, the WhatsApp number and the hold
+  window, in the database because they are the client's facts, not ours.
+- `qadi:expire-orders`, hourly: cancels transfers whose window ran out and puts
+  the bottles back.
+- SKUs are generated (`QD-<slug>-<size>`), since the client keeps none.
+
+### Phase 7 — the storefront in Arabic
+
+- Arabic at the root, English under `/en`; `SetLocale`, `App\Support\Locale`,
+  and the storefront's routes registered twice with `en.`-prefixed names.
+- `lang/{ar,en}/storefront.php` — every word the storefront says — shared whole
+  as an Inertia prop and read through `useTranslations()`: `t`, `choice` for
+  Arabic's four plural forms, and `url()` for every internal link.
+- A working language switch that keeps the reader on the same page, query
+  string and all.
+- Orders record the language they were placed in, so a queued email renders in
+  it and staff know which language to ring in.
+
+### Phase 8 — the privacy policy and the terms of sale
+
+- `/privacy` and `/terms`, bilingual, from `lang/{ar,en}/legal.php` through
+  `LegalController` and one `legal/show` template.
+- The text quotes the shop's own settings — hold window, returns window,
+  contact details — so a policy can never contradict the checkout.
+- Linked from the footer and from the checkout's consent line.
+
+**Test suite at the end of phase 8: 154 tests, 1,013 assertions, green.**
+**Test suite at the end of phase 7: 150 tests, 960 assertions, green.**
+**Test suite at the end of phase 6: 144 tests, 905 assertions, green.**
+**Test suite at the end of phase 5: 116 tests, green.**
 **Test suite at the end of phase 4: 105 tests, 661 assertions, green.**
 PHPStan clean, Pint clean, `tsc --noEmit` clean, `vp check` clean, `vp build` passing.
 

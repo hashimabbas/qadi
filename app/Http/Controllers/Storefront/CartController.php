@@ -49,9 +49,16 @@ class CartController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        // A checkbox reaches the server as "on", "true" or "false" —
+        // none of which the `boolean` rule accepts, and all of which are
+        // truthy when cast. Normalising first means one true/false value
+        // is validated, stored and charged.
+        $request->merge(['with_box' => $request->boolean('with_box')]);
+
         $validated = $request->validate([
             'variant' => ['required', 'integer', Rule::exists('product_variants', 'id')],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:'.CartService::MAX_PER_LINE],
+            'with_box' => ['nullable', 'boolean'],
         ]);
 
         $variant = ProductVariant::query()
@@ -65,7 +72,12 @@ class CartController extends Controller
             // A browser form posts numbers as strings, and `validate`
             // checks the value without casting it — so this must be cast
             // before it reaches a typed signature.
-            $this->carts->add($cart, $variant, (int) ($validated['quantity'] ?? 1));
+            $this->carts->add(
+                $cart,
+                $variant,
+                (int) ($validated['quantity'] ?? 1),
+                $request->boolean('with_box'),
+            );
         } catch (CartException $exception) {
             return $this->toast('error', $exception->getMessage());
         }
@@ -131,14 +143,17 @@ class CartController extends Controller
     /**
      * Returns to the previous page carrying a toast.
      *
-     * Inertia's own flash channel, which the storefront already listens
-     * on, rather than a second bespoke one in the shared props.
+     * `Inertia::flash()`, not `->with('flash', ...)`. A session key named
+     * "flash" is only a session key: nothing shares it into the page, so
+     * the toaster — which listens on Inertia's own flash channel — never
+     * heard a word from the bag. Every "Added to your bag" and every
+     * refusal was silently dropped, and no test saw it. See TRAPS.md.
      */
     private function toast(string $type, string $message): RedirectResponse
     {
-        return back()->with('flash', [
-            'toast' => ['type' => $type, 'message' => $message],
-        ]);
+        Inertia::flash('toast', ['type' => $type, 'message' => $message]);
+
+        return back();
     }
 
     /**

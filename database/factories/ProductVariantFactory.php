@@ -28,6 +28,20 @@ class ProductVariantFactory extends Factory
         ];
     }
 
+    /**
+     * Gives the size a gift box, priced above the bare bottle.
+     *
+     * Derived in afterMaking for the same reason as `onSale()`: a state
+     * closure runs before any price handed to create(), so it would base
+     * the box on the factory's random price, not the stored one.
+     */
+    public function withBox(float $multiplier = 1.15): static
+    {
+        return $this->afterMaking(function (ProductVariant $variant) use ($multiplier): void {
+            $variant->box_price = round((float) $variant->price * $multiplier, 2);
+        });
+    }
+
     public function outOfStock(): static
     {
         return $this->state(fn () => [

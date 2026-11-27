@@ -49,3 +49,6 @@ yarn-error.log
 # Leftover SQLite file from the period when DB_CONNECTION fell back to sqlite
 # and DB_DATABASE=qadi resolved to this path. Safe to delete; see docs/TRAPS.md.
 /qadi
+
+# Spatie Media Library's scratch space for image conversions.
+/storage/media-library

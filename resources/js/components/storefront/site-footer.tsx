@@ -1,38 +1,43 @@
 import { Link } from '@inertiajs/react';
 import { Facebook, Instagram, Mail, MapPin, Phone } from 'lucide-react';
 import { QadiMark, QadiWordmark } from '@/components/brand/qadi-mark';
+import { useTranslations } from '@/lib/i18n';
 import { GoldDivider, LatticeBackdrop } from './ornaments';
 
+/** Keys and paths; the words come from `storefront.footer`. */
 const columns = [
     {
-        title: 'Shop',
+        key: 'shop',
         links: [
-            { label: 'All Fragrances', href: '/shop' },
-            { label: 'The Maison Collection', href: '/collection' },
-            { label: 'Discovery Sets', href: '/shop?type=discovery' },
-            { label: 'Gift Guide', href: '/shop?type=gift' },
+            { key: 'all_fragrances', href: '/shop' },
+            { key: 'maison_collection', href: '/collection' },
+            { key: 'discovery_sets', href: '/shop?type=discovery' },
+            { key: 'gift_guide', href: '/shop?type=gift' },
         ],
     },
     {
-        title: 'The House',
+        key: 'house',
         links: [
-            { label: 'Our Story', href: '/about' },
-            { label: 'Craftsmanship', href: '/about#mission' },
-            { label: 'Contact', href: '/contact' },
+            { key: 'our_story', href: '/about' },
+            { key: 'craftsmanship', href: '/about#mission' },
+            { key: 'contact', href: '/contact' },
         ],
     },
     {
-        title: 'Service',
+        key: 'service',
         links: [
-            { label: 'Shipping & Delivery', href: '/shipping' },
-            { label: 'Returns', href: '/returns' },
-            { label: 'Track Your Order', href: '/orders/track' },
-            { label: 'Privacy Policy', href: '/privacy' },
+            { key: 'shipping', href: '/shipping' },
+            { key: 'returns', href: '/returns' },
+            { key: 'track_order', href: '/orders/track' },
+            { key: 'privacy', href: '/privacy' },
+            { key: 'terms', href: '/terms' },
         ],
     },
 ];
 
 export function SiteFooter() {
+    const { t, url } = useTranslations();
+
     return (
         <footer className="relative overflow-hidden border-t border-gold/15 bg-midnight">
             <LatticeBackdrop />
@@ -49,9 +54,7 @@ export function SiteFooter() {
                             <QadiWordmark className="h-7" />
                         </div>
                         <p className="mt-5 max-w-sm text-sm leading-relaxed text-sand/60">
-                            Premium, long-lasting perfumes that blend
-                            exceptional quality with timeless elegance — crafted
-                            for every taste, made to leave a lasting impression.
+                            {t('home.story.three')}
                         </p>
                         <div className="mt-7 flex items-center gap-3">
                             <SocialLink
@@ -77,18 +80,18 @@ export function SiteFooter() {
 
                     <div className="grid gap-10 sm:grid-cols-3">
                         {columns.map((column) => (
-                            <div key={column.title}>
+                            <div key={column.key}>
                                 <h3 className="text-[0.72rem] tracking-[0.28em] text-gold uppercase">
-                                    {column.title}
+                                    {t(`footer.${column.key}`)}
                                 </h3>
                                 <ul className="mt-5 space-y-3">
                                     {column.links.map((link) => (
-                                        <li key={link.label}>
+                                        <li key={link.key}>
                                             <Link
-                                                href={link.href}
+                                                href={url(link.href)}
                                                 className="text-sm text-sand/65 transition-colors hover:text-gold"
                                             >
-                                                {link.label}
+                                                {t(`footer.${link.key}`)}
                                             </Link>
                                         </li>
                                     ))}
@@ -103,7 +106,7 @@ export function SiteFooter() {
                     <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-sand/55">
                         <span className="inline-flex items-center gap-2">
                             <MapPin className="size-3.5 text-gold/70" />
-                            Cairo, Egypt
+                            {t('footer.city')}
                         </span>
                         <span className="inline-flex items-center gap-2">
                             <Phone className="size-3.5 text-gold/70" />
@@ -111,7 +114,8 @@ export function SiteFooter() {
                         </span>
                     </div>
                     <p className="text-xs tracking-[0.18em] text-sand/40 uppercase">
-                        © {new Date().getFullYear()} QADI · The Art of Fragrance
+                        © {new Date().getFullYear()} QADI · {t('home.title')} ·{' '}
+                        {t('footer.rights')}
                     </p>
                 </div>
             </div>

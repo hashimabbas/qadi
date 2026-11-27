@@ -15,5 +15,9 @@ return [
         'base' => 'Base Notes',
     ],
 
+    'gift_box' => 'Gift box',
+    'with_box' => 'With gift box',
+    'without_box' => 'Bottle only',
+
     'size_ml' => ':size ml',
 ];

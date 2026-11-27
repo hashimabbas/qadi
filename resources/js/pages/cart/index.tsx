@@ -1,11 +1,19 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Minus, Plus, ShoppingBag, Trash2, TriangleAlert } from 'lucide-react';
+import {
+    Gift,
+    Minus,
+    Plus,
+    ShoppingBag,
+    Trash2,
+    TriangleAlert,
+} from 'lucide-react';
 import {
     Eyebrow,
     GoldDivider,
     LatticeBackdrop,
 } from '@/components/storefront/ornaments';
 import StorefrontLayout from '@/layouts/storefront-layout';
+import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { Cart, CartLine, GovernorateOption } from '@/types/catalog';
 
@@ -15,9 +23,11 @@ interface Props {
 }
 
 export default function CartPage({ cart, governorates }: Props) {
+    const { t, choice, url } = useTranslations();
+
     return (
         <StorefrontLayout>
-            <Head title="Your Bag" />
+            <Head title={t('cart.title')} />
 
             <section className="relative overflow-hidden pt-36 pb-12">
                 <div
@@ -27,11 +37,13 @@ export default function CartPage({ cart, governorates }: Props) {
                 <LatticeBackdrop className="-z-10 opacity-[0.05]" />
 
                 <div className="mx-auto max-w-[1400px] px-5 text-center sm:px-8">
-                    <Eyebrow>Your Bag</Eyebrow>
+                    <Eyebrow>{t('cart.eyebrow')}</Eyebrow>
                     <h1 className="mt-5 text-[clamp(2rem,4.6vw,3.2rem)] leading-tight font-light text-sand">
+                        {/* Arabic counts in four forms, so the count picks
+                            the wording rather than an `s` being appended. */}
                         {cart.isEmpty
-                            ? 'Nothing chosen yet'
-                            : `${cart.totalQuantity} ${cart.totalQuantity === 1 ? 'bottle' : 'bottles'}`}
+                            ? t('cart.empty_title')
+                            : choice('cart.bottles', cart.totalQuantity)}
                     </h1>
                     <div className="mt-6 flex justify-center">
                         <GoldDivider width="w-20" />
@@ -58,22 +70,22 @@ export default function CartPage({ cart, governorates }: Props) {
 
                                 <div className="mt-6 flex justify-between">
                                     <Link
-                                        href="/shop"
+                                        href={url('/shop')}
                                         className="text-xs tracking-[0.16em] text-gold uppercase underline-offset-4 hover:underline"
                                     >
-                                        Continue shopping
+                                        {t('cart.continue')}
                                     </Link>
 
                                     <button
                                         type="button"
                                         onClick={() =>
-                                            router.delete('/cart', {
+                                            router.delete(url('/cart'), {
                                                 preserveScroll: true,
                                             })
                                         }
                                         className="text-xs tracking-[0.16em] text-sand/45 uppercase underline-offset-4 hover:text-burgundy-light hover:underline"
                                     >
-                                        Empty bag
+                                        {t('cart.clear')}
                                     </button>
                                 </div>
                             </div>
@@ -90,11 +102,12 @@ export default function CartPage({ cart, governorates }: Props) {
 /* ------------------------------------------------------------------ */
 
 function Line({ line, maxPerLine }: { line: CartLine; maxPerLine: number }) {
+    const { t, url } = useTranslations();
     const ceiling = Math.min(maxPerLine, line.availableQuantity ?? maxPerLine);
 
     const setQuantity = (quantity: number) =>
         router.patch(
-            `/cart/items/${line.id}`,
+            url(`/cart/items/${line.id}`),
             { quantity },
             { preserveScroll: true },
         );
@@ -102,7 +115,7 @@ function Line({ line, maxPerLine }: { line: CartLine; maxPerLine: number }) {
     return (
         <li className="flex gap-5 py-7">
             <Link
-                href={`/products/${line.product.slug}`}
+                href={url(`/products/${line.product.slug}`)}
                 className="grid size-24 shrink-0 place-items-center rounded-sm border border-gold/15 bg-midnight/50 p-2"
             >
                 {line.product.image ? (
@@ -123,7 +136,7 @@ function Line({ line, maxPerLine }: { line: CartLine; maxPerLine: number }) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                         <Link
-                            href={`/products/${line.product.slug}`}
+                            href={url(`/products/${line.product.slug}`)}
                             className="text-lg text-sand transition-colors hover:text-gold"
                         >
                             {line.product.name}
@@ -132,6 +145,17 @@ function Line({ line, maxPerLine }: { line: CartLine; maxPerLine: number }) {
                             {line.variant.sizeLabel} ·{' '}
                             {line.variant.price.formatted}
                         </p>
+
+                        {/* Boxed and bare are separate lines; without
+                            this the bag shows the same fragrance twice
+                            at two prices with nothing to tell them
+                            apart. The label is translated server-side. */}
+                        {line.withBox && line.boxLabel && (
+                            <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm border border-gold/30 px-2 py-1 text-[0.68rem] tracking-[0.14em] text-gold uppercase">
+                                <Gift className="size-3" />
+                                {line.boxLabel}
+                            </p>
+                        )}
                     </div>
 
                     <p className="font-medium text-champagne">
@@ -142,14 +166,16 @@ function Line({ line, maxPerLine }: { line: CartLine; maxPerLine: number }) {
                 {!line.isFullyAvailable && (
                     <p className="mt-3 inline-flex items-center gap-2 text-xs text-burgundy-light">
                         <TriangleAlert className="size-3.5" />
-                        Only {line.availableQuantity} left in stock
+                        {t('cart.only_left', {
+                            count: line.availableQuantity ?? 0,
+                        })}
                     </p>
                 )}
 
                 <div className="mt-4 flex items-center gap-4">
                     <div className="inline-flex items-center rounded-sm border border-gold/20">
                         <StepButton
-                            label="Decrease quantity"
+                            label={t('cart.decrease')}
                             onClick={() => setQuantity(line.quantity - 1)}
                         >
                             <Minus className="size-3.5" />
@@ -158,7 +184,7 @@ function Line({ line, maxPerLine }: { line: CartLine; maxPerLine: number }) {
                             {line.quantity}
                         </span>
                         <StepButton
-                            label="Increase quantity"
+                            label={t('cart.increase')}
                             disabled={line.quantity >= ceiling}
                             onClick={() => setQuantity(line.quantity + 1)}
                         >
@@ -169,11 +195,13 @@ function Line({ line, maxPerLine }: { line: CartLine; maxPerLine: number }) {
                     <button
                         type="button"
                         onClick={() =>
-                            router.delete(`/cart/items/${line.id}`, {
+                            router.delete(url(`/cart/items/${line.id}`), {
                                 preserveScroll: true,
                             })
                         }
-                        aria-label={`Remove ${line.product.name}`}
+                        aria-label={t('cart.remove', {
+                            product: line.product.name,
+                        })}
                         className="text-sand/40 transition-colors hover:text-burgundy-light"
                     >
                         <Trash2 className="size-4" />
@@ -217,12 +245,14 @@ function Summary({
     cart: Cart;
     governorates: GovernorateOption[];
 }) {
+    const { t, url } = useTranslations();
+
     // The select is controlled by the server's answer, not by local
     // state: choosing a governorate changes the shipping total, so the
     // page must show what the server actually stored.
     const choose = (code: string) =>
         router.put(
-            '/cart/governorate',
+            url('/cart/governorate'),
             { governorate: code },
             { preserveScroll: true },
         );
@@ -230,7 +260,7 @@ function Summary({
     return (
         <aside className="h-fit rounded-sm border border-gold/20 bg-gradient-to-b from-[#0B1745] to-[#070F38] p-7 lg:sticky lg:top-28">
             <h2 className="text-[0.7rem] tracking-[0.26em] text-gold uppercase">
-                Order summary
+                {t('cart.summary')}
             </h2>
 
             <div className="mt-7">
@@ -238,7 +268,7 @@ function Summary({
                     htmlFor="governorate"
                     className="text-xs tracking-[0.14em] text-sand/60 uppercase"
                 >
-                    Deliver to
+                    {t('cart.governorate')}
                 </label>
                 <select
                     id="governorate"
@@ -247,7 +277,7 @@ function Summary({
                     className="mt-2 h-11 w-full rounded-sm border border-gold/20 bg-midnight/60 px-3 text-sm text-sand outline-none focus:border-gold"
                 >
                     <option value="" className="bg-midnight">
-                        Choose your governorate
+                        {t('cart.select_governorate')}
                     </option>
                     {governorates.map((governorate) => (
                         <option
@@ -262,17 +292,23 @@ function Summary({
 
                 {cart.governorate && (
                     <p className="mt-2 text-xs text-sand/45">
-                        Arrives in {cart.governorate.deliveryWindow}
+                        {t('cart.delivery_window', {
+                            window: cart.governorate.deliveryWindow,
+                        })}
                     </p>
                 )}
             </div>
 
             <dl className="mt-7 space-y-3 border-t border-gold/10 pt-6 text-sm">
-                <Row label="Subtotal" value={cart.totals.subtotal.formatted} />
                 <Row
-                    label="Delivery"
+                    label={t('cart.subtotal')}
+                    value={cart.totals.subtotal.formatted}
+                />
+                <Row
+                    label={t('cart.delivery')}
                     value={
-                        cart.totals.shipping?.formatted ?? 'Select governorate'
+                        cart.totals.shipping?.formatted ??
+                        t('cart.select_governorate')
                     }
                     muted={!cart.totals.shipping}
                 />
@@ -280,24 +316,27 @@ function Summary({
 
             <div className="mt-6 flex items-baseline justify-between border-t border-gold/20 pt-6">
                 <span className="text-xs tracking-[0.2em] text-sand/70 uppercase">
-                    Total
+                    {t('cart.total')}
                 </span>
                 <span className="text-2xl font-light text-champagne">
                     {cart.totals.total.formatted}
                 </span>
             </div>
 
-            <button
-                type="button"
-                disabled
-                title="Checkout opens once payment is connected"
-                className="mt-7 h-13 w-full cursor-not-allowed rounded-sm border border-sand/20 text-[0.78rem] font-semibold tracking-[0.2em] text-sand/35 uppercase"
+            <Link
+                href={url('/checkout')}
+                className={cn(
+                    'mt-7 grid h-13 w-full place-items-center rounded-sm',
+                    'bg-[image:var(--gradient-gold)] text-[0.78rem] font-semibold tracking-[0.2em] text-midnight uppercase',
+                    'transition-transform duration-300 hover:-translate-y-0.5',
+                    'shadow-[0_18px_40px_-18px_rgba(197,143,71,0.7)]',
+                )}
             >
-                Checkout
-            </button>
+                {t('cart.checkout')}
+            </Link>
 
             <p className="mt-3 text-center text-xs text-sand/40">
-                Cash on delivery available across Egypt
+                {t('cart.cod_note')}
             </p>
         </aside>
     );
@@ -323,6 +362,8 @@ function Row({
 }
 
 function EmptyBag() {
+    const { t, url } = useTranslations();
+
     return (
         <div className="rounded-sm border border-gold/15 py-24 text-center">
             <ShoppingBag
@@ -330,16 +371,16 @@ function EmptyBag() {
                 strokeWidth={1}
             />
             <p className="mt-6 font-display text-3xl text-champagne">
-                Your bag is empty
+                {t('cart.empty_title')}
             </p>
             <p className="mx-auto mt-4 max-w-sm text-sm text-sand/55">
-                Every bottle tells a story. Find the one that tells yours.
+                {t('cart.empty_body')}
             </p>
             <Link
-                href="/shop"
+                href={url('/shop')}
                 className="mt-8 inline-flex h-12 items-center rounded-sm bg-[image:var(--gradient-gold)] px-8 text-xs font-semibold tracking-[0.18em] text-midnight uppercase"
             >
-                Browse the collection
+                {t('cart.browse')}
             </Link>
         </div>
     );

@@ -201,6 +201,21 @@
     animation: qadi-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* A very slow drift across the campaign photograph. It never settles on
+ * one framing, which keeps a still image from reading as a flat backdrop. */
+@keyframes qadi-pan {
+    from {
+        transform: scale(1.08) translate3d(0, 0, 0);
+    }
+    to {
+        transform: scale(1.16) translate3d(-1.5%, -1%, 0);
+    }
+}
+
+@utility animate-pan {
+    animation: qadi-pan 34s ease-in-out infinite alternate;
+}
+
 @utility animate-float {
     animation: qadi-float 7s ease-in-out infinite;
 }

@@ -9,6 +9,8 @@ return [
     'errors' => [
         'unavailable' => 'هذا العطر لم يعد متاحاً.',
         'out_of_stock' => 'نفد مخزون :product.',
+        'empty_bag' => 'حقيبتك فارغة.',
+        'box_unavailable' => 'علبة الهدية غير متاحة لـ :product.',
         'not_enough_stock' => 'لم يتبقَّ سوى :available من :product.',
     ],
 

@@ -19,6 +19,12 @@ export interface ProductImage {
     thumb: string;
     card: string;
     full?: string;
+    /**
+     * What the picture shows: the bare bottle, the bottle in its gift
+     * box, or the spare slot. Present on the product page's gallery,
+     * absent on the lean card image.
+     */
+    kind?: 'bottle' | 'box' | 'extra';
 }
 
 export interface ProductCard {
@@ -30,6 +36,8 @@ export interface ProductCard {
     price: Money | null;
     compareAtPrice: Money | null;
     discountPercentage: number | null;
+    /** The boxed price of the same size, or null when sold bare only. */
+    boxPrice: Money | null;
     hasMultipleSizes: boolean;
     sizes: number[];
     inStock: boolean;
@@ -50,6 +58,10 @@ export interface Variant {
     price: Money;
     compareAtPrice: Money | null;
     discountPercentage: number | null;
+    /** Null when this size has no gift box — show no box choice at all. */
+    boxPrice: Money | null;
+    /** What the box adds to the bare price, for the "+ EGP 300" hint. */
+    boxSurcharge: Money | null;
     inStock: boolean;
     isLowStock: boolean;
     isDefault: boolean;
@@ -137,8 +149,20 @@ export interface Paginated<T> {
 export interface CartLine {
     id: number;
     quantity: number;
+    /** Boxed and bare are separate lines, at separate prices. */
+    withBox: boolean;
+    /** Translated server-side; null on a bare line. */
+    boxLabel: string | null;
     product: { slug: string; name: string; image: string | null };
-    variant: { id: number; sku: string; sizeLabel: string; price: Money };
+    variant: {
+        id: number;
+        sku: string;
+        sizeLabel: string;
+        /** What this line is charged per bottle — boxed when boxed. */
+        price: Money;
+        /** The bare price, so the bag can show what the box added. */
+        basePrice: Money;
+    };
     lineTotal: Money;
     /** Null when the shop accepts backorders, so there is no ceiling. */
     availableQuantity: number | null;
@@ -170,4 +194,65 @@ export interface GovernorateOption {
     name: string;
     fee: string;
     deliveryWindow: string;
+}
+
+/* ---------------------------------------------------------------- */
+/* Checkout and orders                                               */
+/* ---------------------------------------------------------------- */
+
+export interface PaymentMethodOption {
+    value: string;
+    label: string;
+}
+
+export interface OrderLine {
+    name: string;
+    sizeLabel: string;
+    withBox: boolean;
+    /** Translated server-side; null on a bare line. */
+    boxLabel: string | null;
+    quantity: number;
+    unitPrice: Money;
+    lineTotal: Money;
+}
+
+/**
+ * The bank details and the prefilled WhatsApp link, present only on a
+ * bank-transfer order. `whatsappUrl` is null when the client has not
+ * given a number yet — the page then shows the account without a button.
+ */
+export interface OrderTransfer {
+    bank: {
+        name: string;
+        accountName: string;
+        accountNumber: string;
+        iban: string;
+    };
+    whatsappUrl: string | null;
+    message: string;
+}
+
+export interface Order {
+    number: string;
+    placedAt: string;
+    status: { value: string; label: string };
+    payment: {
+        method: string;
+        methodLabel: string;
+        status: string;
+        statusLabel: string;
+        dueAt: string | null;
+        reference: string | null;
+    };
+    customer: { name: string; phone: string; email: string | null };
+    delivery: {
+        governorate: string;
+        city: string;
+        street: string;
+        notes: string | null;
+        window: string;
+    };
+    items: OrderLine[];
+    totals: { subtotal: Money; shipping: Money; total: Money };
+    transfer?: OrderTransfer;
 }

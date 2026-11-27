@@ -2,19 +2,19 @@
 
 ## Stack
 
-| Layer | Choice |
-| --- | --- |
-| Backend | Laravel 13 (PHP 8.3+; the dev machine runs 8.4 ZTS on Windows) |
-| Storefront | React 19 + TypeScript over Inertia 3 |
-| Build | **vite-plus** (`vp dev` / `vp build` / `vp check`), not stock Vite |
-| Routes in JS | Laravel Wayfinder — generated *during* the Vite build |
-| Admin | Filament **v5.12** |
-| Database | MySQL 9 (`utf8mb4_0900_ai_ci`). **Tests run on SQLite `:memory:`** |
-| Styling | Tailwind CSS v4 (`@theme`, `@utility`, `@custom-variant`) + shadcn/Radix |
-| Media | `spatie/laravel-medialibrary` 11 |
-| Roles | `spatie/laravel-permission` 8 |
-| Translations | `spatie/laravel-translatable` 6 (JSON columns) |
-| Fonts | Bunny Fonts via `laravel-vite-plugin/fonts` + the `@fonts` directive |
+| Layer        | Choice                                                                   |
+| ------------ | ------------------------------------------------------------------------ |
+| Backend      | Laravel 13 (PHP 8.3+; the dev machine runs 8.4 ZTS on Windows)           |
+| Storefront   | React 19 + TypeScript over Inertia 3                                     |
+| Build        | **vite-plus** (`vp dev` / `vp build` / `vp check`), not stock Vite       |
+| Routes in JS | Laravel Wayfinder — generated _during_ the Vite build                    |
+| Admin        | Filament **v5.12**                                                       |
+| Database     | MySQL 9 (`utf8mb4_0900_ai_ci`). **Tests run on SQLite `:memory:`**       |
+| Styling      | Tailwind CSS v4 (`@theme`, `@utility`, `@custom-variant`) + shadcn/Radix |
+| Media        | `spatie/laravel-medialibrary` 11                                         |
+| Roles        | `spatie/laravel-permission` 8                                            |
+| Translations | `spatie/laravel-translatable` 6 (JSON columns)                           |
+| Fonts        | Bunny Fonts via `laravel-vite-plugin/fonts` + the `@fonts` directive     |
 
 ## Two front ends
 
@@ -51,16 +51,30 @@ while every PHP test still passes.
 
 ```
 fragrance_families ──┐
-                     ├──< products >──┬──< product_variants   (sku, size_ml, price, stock)
+                     ├──< products >──┬──< product_variants   (sku, size_ml,
+                     │                │      price, box_price, stock)
 occasions >──────────┘                ├──< product_notes >──── fragrance_notes
                                       │     (layer: top|heart|base, sort_order)
                                       └──  media  (gallery, banner)
 
 governorates ──< carts >──< cart_items >── product_variants
+             │              (with_box)
+             └──< orders >──< order_items >── (variant, nullable)
+                                 frozen: name, sku, size, box, price
+
+settings  (key → json: bank account, WhatsApp number, hold window)
 ```
 
 - **Product + variants**, not flat products: one fragrance, several bottle sizes,
   each with its own SKU, price and stock.
+- **The gift box is a second price on the size**, not a product and not an
+  add-on line. `product_variants.box_price` is the _whole_ price with the box,
+  so no edit to `price` can leave a stale surcharge behind; `null` means this
+  size is not sold boxed, and the storefront then offers no box choice at all.
+  A product carries three image slots — `gallery` (bare bottle, the first is
+  the catalogue thumbnail), `box` and `extra`, both single-file and optional.
+  The product page's gallery entries are tagged `kind`, so ticking the box
+  jumps to the picture of what is actually being bought.
 - **`product_notes` is a first-class model**, not a bare pivot. `layer` and
   `sort_order` live on the join, so the fragrance pyramid is ordered data.
 - Translatable JSON columns: `products.{name,tagline,description,story,seo_*}`,
@@ -84,21 +98,80 @@ governorates ──< carts >──< cart_items >── product_variants
   not at payment.
 - Shipping is `null`, not `0`, until a governorate is chosen. "Not chosen yet"
   and "free" must not read the same on the page.
+- **Boxed and bare are separate lines.** The unique key is
+  `(cart_id, product_variant_id, with_box)`: they cost different amounts and are
+  removed independently. If the box is withdrawn while a bag sits, `reconcile()`
+  drops the line rather than quietly charging the bare price.
 - Cart line ids are sequential and guessable, so every mutation checks the line
   belongs to the caller's cart and 404s otherwise. A test guards this.
+
+## Orders
+
+An order is the one thing in this project that must never change. Every price,
+name, size, box choice and fee is **copied onto it** at purchase; nothing on
+the confirmation page or in the admin reads the catalogue. `order_items`
+references its variant for stock and for "order it again", but a fragrance
+deleted next year must not blank out a line on this year's order, so the
+reference is nullable and nothing is displayed through it.
+
+- `OrderService::place()` is the authority on stock: it locks the variant rows,
+  checks them again, decrements, and refuses the whole order rather than
+  shipping a short one. The cart's `reconcile()` only warns a browsing
+  customer. A bag that changed while the checkout form was open is sent back to
+  the cart — quietly placing a smaller order would be a different deal.
+- **Guest checkout.** No account; the order carries its own copy of who to
+  deliver to. The phone is required and normalised to `01XXXXXXXXX` so one
+  customer is not three to a search box. Email is optional, so the confirmation
+  page has to stand alone: it is reachable by the session that placed the order
+  or by the UUID token in its URL, and is a **404** to anyone else — order
+  numbers are sequential, and confirming one exists is itself an answer.
+- **Two payment methods** (`DECISIONS.md` 14). Cash is marked paid when the
+  order is delivered, which is the only moment that can know. A bank transfer
+  holds stock until `payment_due_at`, the buyer sends the notice to WhatsApp,
+  and a human accepts or rejects it — `qadi:expire-orders` cancels the ones
+  nobody confirmed and puts the bottles back.
+- `OrderStatus::nextStates()` makes the track one-way. Mistakes are fixed with
+  a new order, not by rewinding one that already moved stock.
+
+## Language
+
+The storefront is bilingual in the URL: Arabic at the root, English under
+`/en` (`DECISIONS.md` 18). `SetLocale` reads which of the two route groups
+matched, sets the application locale, and drops a year-long cookie that only
+decides where a bare `/` sends a returning visitor.
+
+- **Server strings** live in `lang/{ar,en}` as they always have — the cart's
+  toasts, the catalogue's size label, the gift-box label on an order line.
+- **UI strings** live in `lang/{ar,en}/storefront.php` and are shared whole as
+  an Inertia prop. React reads them through `useTranslations()`:
+  `t('cart.total')`, `choice('shop.results', n)` for counts (Arabic has four
+  plural forms), and `url('/shop')` for every internal link, which prefixes
+  `/en` when English is being read.
+- **Server-side URLs** go through `App\Support\Locale::route()`, because the
+  English routes carry `en.`-prefixed names. A bare `route('cart')` would send
+  an English reader back into Arabic.
+- **An order records the locale it was placed in**, so a queued email renders
+  in the right language long after the request is gone and staff know which
+  language to open a phone call with.
+- `dir` and `lang` on `<html>` come from the locale, `:lang(ar)` swaps in the
+  Arabic font stack, and layout uses logical properties (`ps`/`pe`/`start`/
+  `end`) so RTL needs no mirrored stylesheet.
+
+The **admin panel stays English**: `SetLocale` is only on the storefront
+routes, so Filament keeps the application default.
 
 ## Theme
 
 One dark design. Brand tokens in `resources/css/app.css`:
 
-| Token | Hex | Role |
-| --- | --- | --- |
-| `--color-midnight` | `#050d34` | Midnight Navy, the ground |
-| `--color-royal` | `#153a67` | Royal Navy, depth and sections |
-| `--color-gold` | `#c58f47` | Arabian Gold, the accent |
-| `--color-champagne` | `#dec6ac` | highlights |
-| `--color-burgundy` | `#5b0f1f` | rich accent |
-| `--color-sand` | `#e8dcc7` | neutral text |
+| Token               | Hex       | Role                           |
+| ------------------- | --------- | ------------------------------ |
+| `--color-midnight`  | `#050d34` | Midnight Navy, the ground      |
+| `--color-royal`     | `#153a67` | Royal Navy, depth and sections |
+| `--color-gold`      | `#c58f47` | Arabian Gold, the accent       |
+| `--color-champagne` | `#dec6ac` | highlights                     |
+| `--color-burgundy`  | `#5b0f1f` | rich accent                    |
+| `--color-sand`      | `#e8dcc7` | neutral text                   |
 
 Type: **Archivo** (Latin), **Dancing Script** (display), **Cairo** (Arabic).
 `--font-arabic` lists `GE SS Two`/`GE SS Text` first — the brand's licensed face.

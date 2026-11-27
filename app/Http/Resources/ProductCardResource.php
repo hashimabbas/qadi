@@ -44,6 +44,11 @@ class ProductCardResource extends JsonResource
 
             'price' => Money::payload($cheapest?->price),
             'compareAtPrice' => Money::payload($cheapest?->compare_at_price),
+
+            // The boxed price of the same size the card quotes, so the
+            // grid can say "or EGP 2,900 boxed" rather than hiding the
+            // higher price until the product page.
+            'boxPrice' => Money::payload($cheapest?->box_price),
             'discountPercentage' => $cheapest?->discountPercentage(),
 
             // True when more than one size exists, so the card can say

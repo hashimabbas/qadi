@@ -2,17 +2,20 @@ import { Link, usePage } from '@inertiajs/react';
 import { Menu, ShoppingBag, User, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { QadiLockup } from '@/components/brand/qadi-mark';
+import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
+/** Paths, not words: the labels come from `storefront.nav`. */
 const navigation = [
-    { label: 'Home', href: '/' },
-    { label: 'Collection', href: '/collection' },
-    { label: 'Shop', href: '/shop' },
-    { label: 'About', href: '/about' },
-    { label: 'Contact', href: '/contact' },
+    { key: 'home', href: '/' },
+    { key: 'collection', href: '/collection' },
+    { key: 'shop', href: '/shop' },
+    { key: 'about', href: '/about' },
+    { key: 'contact', href: '/contact' },
 ];
 
 export function SiteHeader() {
+    const { t, url } = useTranslations();
     const [scrolled, setScrolled] = useState(false);
     const [open, setOpen] = useState(false);
 
@@ -37,15 +40,15 @@ export function SiteHeader() {
             )}
         >
             <div className="mx-auto flex h-20 max-w-[1400px] items-center justify-between gap-6 px-5 sm:px-8">
-                <Link href="/" aria-label="QADI — home">
+                <Link href={url('/')} aria-label={t('nav.brand_home')}>
                     <QadiLockup markClassName="h-10" wordClassName="h-4" />
                 </Link>
 
                 <nav className="hidden items-center gap-9 lg:flex">
                     {navigation.map((item) => (
                         <Link
-                            key={item.label}
-                            href={item.href}
+                            key={item.key}
+                            href={url(item.href)}
                             className={cn(
                                 'relative py-1 text-[0.78rem] tracking-[0.22em] uppercase',
                                 'text-sand/80 transition-colors hover:text-gold',
@@ -54,23 +57,29 @@ export function SiteHeader() {
                                 'after:transition-transform after:duration-300 hover:after:scale-x-100',
                             )}
                         >
-                            {item.label}
+                            {t(`nav.${item.key}`)}
                         </Link>
                     ))}
                 </nav>
 
                 <div className="flex items-center gap-1">
                     <LanguageSwitch />
-                    <IconButton label="Account" href="/login">
+                    <IconButton label={t('nav.account')} href="/login">
                         <User className="size-[1.15rem]" />
                     </IconButton>
-                    <IconButton label="Cart" href="/cart" badge={cartCount}>
+                    <IconButton
+                        label={t('nav.cart')}
+                        href={url('/cart')}
+                        badge={cartCount}
+                    >
                         <ShoppingBag className="size-[1.15rem]" />
                     </IconButton>
                     <button
                         type="button"
                         onClick={() => setOpen((v) => !v)}
-                        aria-label={open ? 'Close menu' : 'Open menu'}
+                        aria-label={t(
+                            open ? 'nav.close_menu' : 'nav.open_menu',
+                        )}
                         aria-expanded={open}
                         className="ms-1 grid size-10 place-items-center text-sand/80 transition-colors hover:text-gold lg:hidden"
                     >
@@ -94,12 +103,12 @@ export function SiteHeader() {
                 <nav className="mx-auto flex max-w-[1400px] flex-col px-5 py-2 sm:px-8">
                     {navigation.map((item) => (
                         <Link
-                            key={item.label}
-                            href={item.href}
+                            key={item.key}
+                            href={url(item.href)}
                             onClick={() => setOpen(false)}
                             className="border-b border-gold/10 py-4 text-sm tracking-[0.22em] text-sand/85 uppercase last:border-0 hover:text-gold"
                         >
-                            {item.label}
+                            {t(`nav.${item.key}`)}
                         </Link>
                     ))}
                 </nav>
@@ -135,16 +144,39 @@ function IconButton({
     );
 }
 
+/**
+ * Swaps the language without leaving the page.
+ *
+ * A full page visit, not an Inertia one: the language lives in the URL
+ * and in the `lang`/`dir` attributes of the document itself, which only
+ * a real navigation rewrites.
+ */
 function LanguageSwitch() {
-    // Wired to the locale route once the i18n layer lands; the markup is
-    // final so the header does not shift when it becomes functional.
+    const { t, locale } = useTranslations();
+    const { url: currentPath } = usePage();
+
+    const other = locale.supported.find((item) => item.code !== locale.current);
+
+    if (!other) return null;
+
+    // Strip whatever prefix is on the current path, then put the other
+    // language's prefix on it, so the reader stays where they were.
+    const bare = locale.prefix
+        ? currentPath.slice(locale.prefix.length) || '/'
+        : currentPath;
+
+    const target = other.prefix
+        ? other.prefix + (bare === '/' ? '' : bare)
+        : bare;
+
     return (
-        <button
-            type="button"
+        <a
+            href={target || '/'}
+            lang={other.code}
             className="hidden px-3 py-2 text-[0.72rem] tracking-[0.2em] text-sand/70 uppercase transition-colors hover:text-gold sm:block"
-            aria-label="Switch language to Arabic"
+            aria-label={t('language.switch', { language: other.label })}
         >
-            عربي
-        </button>
+            {other.label}
+        </a>
     );
 }

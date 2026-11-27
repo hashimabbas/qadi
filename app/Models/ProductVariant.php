@@ -30,6 +30,7 @@ class ProductVariant extends Model
         'size_ml',
         'price',
         'compare_at_price',
+        'box_price',
         'cost',
         'stock_quantity',
         'low_stock_threshold',
@@ -48,6 +49,7 @@ class ProductVariant extends Model
             'size_ml' => 'integer',
             'price' => 'decimal:2',
             'compare_at_price' => 'decimal:2',
+            'box_price' => 'decimal:2',
             'cost' => 'decimal:2',
             'stock_quantity' => 'integer',
             'low_stock_threshold' => 'integer',
@@ -56,6 +58,28 @@ class ProductVariant extends Model
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];
+    }
+
+    /**
+     * The client keeps no SKUs and no barcodes — BRIEF.md 9 — so one is
+     * made here rather than demanded of them. An order line has to name
+     * exactly what was bought, and a warehouse will want one eventually.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (ProductVariant $variant): void {
+            if (filled($variant->sku)) {
+                return;
+            }
+
+            // The relation is only loaded when the variant was built
+            // through it; otherwise the slug is fetched by key.
+            $slug = $variant->relationLoaded('product')
+                ? $variant->product->slug
+                : Product::query()->whereKey($variant->product_id)->value('slug') ?? 'item';
+
+            $variant->sku = strtoupper('QD-'.$slug.'-'.$variant->size_ml);
+        });
     }
 
     /** @return BelongsTo<Product, $this> */
@@ -98,6 +122,35 @@ class ProductVariant extends Model
         $was = (float) $this->compare_at_price;
 
         return (int) round((($was - (float) $this->price) / $was) * 100);
+    }
+
+    /** True when this size can be bought inside the presentation box. */
+    public function hasBox(): bool
+    {
+        return $this->box_price !== null;
+    }
+
+    /**
+     * What one bottle costs, boxed or bare.
+     *
+     * Asking for the box when this size has none falls back to the bare
+     * price rather than throwing: a caller that got here with a stale
+     * choice should be charged correctly, and `CartService` is the place
+     * that refuses the sale.
+     */
+    public function priceFor(bool $withBox): string
+    {
+        return $withBox && $this->hasBox()
+            ? (string) $this->box_price
+            : (string) $this->price;
+    }
+
+    /** How much the box adds, for the "+ EGP 300" hint. Null when there is none. */
+    public function boxSurcharge(): ?float
+    {
+        return $this->hasBox()
+            ? (float) $this->box_price - (float) $this->price
+            : null;
     }
 
     /** A human label for selectors: "100 ml". */

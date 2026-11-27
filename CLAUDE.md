@@ -7,14 +7,16 @@ legal-tech app — the name misleads.
 **Read this file, then read only the `docs/` page you need.** Each one exists so
 a session does not have to re-derive what an earlier session already settled:
 
-| Need | Read |
-| --- | --- |
-| What is built, what is next | `docs/ROADMAP.md` ← **start here every session** |
-| How the pieces fit, data model | `docs/ARCHITECTURE.md` |
-| Why something is the way it is | `docs/DECISIONS.md` |
-| Bugs that pass tests and fail live | `docs/TRAPS.md` ← **read before writing tests** |
-| Getting it running locally | `docs/SETUP.md` |
-| What happened in past sessions | `docs/SESSION-LOG.md` |
+| Need                               | Read                                             |
+| ---------------------------------- | ------------------------------------------------ |
+| What is built, what is next        | `docs/ROADMAP.md` ← **start here every session** |
+| What the client actually asked for | `docs/BRIEF.md`                                  |
+| How the pieces fit, data model     | `docs/ARCHITECTURE.md`                           |
+| Why something is the way it is     | `docs/DECISIONS.md`                              |
+| Bugs that pass tests and fail live | `docs/TRAPS.md` ← **read before writing tests**  |
+| Getting it running locally         | `docs/SETUP.md`                                  |
+| What happened in past sessions     | `docs/SESSION-LOG.md`                            |
+| Working without burning tokens     | `docs/CONTEXT-BUDGET.md`                         |
 
 ---
 
@@ -24,7 +26,7 @@ These are settled. Do not reopen them without being asked to.
 
 1. **One theme only.** A single dark design — midnight navy, Arabian gold.
    There is no light mode, no theme toggle, no `dark:` variant pairs that differ.
-   `:root` and `.dark` in `resources/css/app.css` hold *identical* values on
+   `:root` and `.dark` in `resources/css/app.css` hold _identical_ values on
    purpose, so inherited shadcn `dark:` utilities resolve the same. Laravel's
    appearance switcher was deleted deliberately — do not restore it.
 2. **Everything customer-facing is bilingual.** Arabic first, English second.
@@ -42,7 +44,7 @@ These are settled. Do not reopen them without being asked to.
    MySQL server before calling it done. If you could not see it rendered, say so.
 6. **Never commit secrets.** `.env` is ignored and stays ignored. No passwords
    in command lines, in docs, or in commit messages.
-7. **Comments explain *why*, never *what*.** Every non-obvious line carries the
+7. **Comments explain _why_, never _what_.** Every non-obvious line carries the
    reason it exists. Match the existing tone — plain, specific, no filler.
 
 ---

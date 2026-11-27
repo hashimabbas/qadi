@@ -75,7 +75,7 @@ class DemoCatalogSeeder extends Seeder
                     ['saffron', NoteLayer::Top], ['damask-rose', NoteLayer::Heart],
                     ['cambodian-oud', NoteLayer::Base], ['amber', NoteLayer::Base],
                 ],
-                'sizes' => [[50, 2400, null], [100, 3200, 3800]],
+                'sizes' => [[50, 2400, null, 2750], [100, 3200, 3800, 3600]],
             ],
             [
                 'slug' => 'nuit-de-caire',
@@ -89,7 +89,7 @@ class DemoCatalogSeeder extends Seeder
                     ['bergamot', NoteLayer::Top], ['black-pepper', NoteLayer::Heart],
                     ['vanilla', NoteLayer::Base],
                 ],
-                'sizes' => [[50, 2100, null], [100, 2750, null]],
+                'sizes' => [[50, 2100, null, 2450], [100, 2750, null, 3150]],
             ],
             [
                 'slug' => 'champagne-rose',
@@ -103,7 +103,7 @@ class DemoCatalogSeeder extends Seeder
                     ['lychee', NoteLayer::Top], ['damask-rose', NoteLayer::Heart],
                     ['white-musk', NoteLayer::Base],
                 ],
-                'sizes' => [[30, 1500, null], [50, 2400, null]],
+                'sizes' => [[30, 1500, null, 1800], [50, 2400, null, 2700]],
             ],
             [
                 'slug' => 'sahara-wood',
@@ -117,7 +117,7 @@ class DemoCatalogSeeder extends Seeder
                     ['bergamot', NoteLayer::Top], ['sandalwood', NoteLayer::Base],
                     ['amber', NoteLayer::Base],
                 ],
-                'sizes' => [[100, 1950, null]],
+                'sizes' => [[100, 1950, null, 2300]],
             ],
             [
                 'slug' => 'citrus-dawn',
@@ -163,13 +163,18 @@ class DemoCatalogSeeder extends Seeder
                 ]);
             }
 
-            foreach ($row['sizes'] as $index => [$size, $price, $was]) {
+            // The fourth column is the price with the gift box, and it
+            // is optional: Citrus Dawn is sold bare, so the storefront's
+            // "this size has no box" path has demo data too.
+            foreach ($row['sizes'] as $index => $size) {
+                [$size, $price, $was, $box] = $size + [3 => null];
                 $product->variants()->updateOrCreate(
                     ['size_ml' => $size],
                     [
                         'sku' => strtoupper('QD-'.substr($row['slug'], 0, 3)).'-'.$size,
                         'price' => $price,
                         'compare_at_price' => $was,
+                        'box_price' => $box,
                         'stock_quantity' => $row['stock'] ?? 12,
                         'is_default' => $index === 0,
                         'is_active' => true,

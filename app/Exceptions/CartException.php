@@ -24,6 +24,18 @@ class CartException extends RuntimeException
         return new self(__('cart.errors.unavailable'));
     }
 
+    /** The customer asked for a box this size is not sold in. */
+    public static function boxUnavailable(string $product): self
+    {
+        return new self(__('cart.errors.box_unavailable', ['product' => $product]));
+    }
+
+    /** Checkout was reached with nothing in the bag. */
+    public static function emptyBag(): self
+    {
+        return new self(__('cart.errors.empty_bag'));
+    }
+
     public static function notEnoughStock(string $product, int $available): self
     {
         return new self(__('cart.errors.not_enough_stock', [

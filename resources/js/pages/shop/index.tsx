@@ -8,6 +8,7 @@ import {
 } from '@/components/storefront/ornaments';
 import { ProductCard } from '@/components/storefront/product-card';
 import StorefrontLayout from '@/layouts/storefront-layout';
+import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
     PageLink,
@@ -17,11 +18,12 @@ import type {
     ShopOptions,
 } from '@/types/catalog';
 
-const SORT_LABELS: Record<string, string> = {
-    newest: 'Newest first',
-    'price-asc': 'Price: low to high',
-    'price-desc': 'Price: high to low',
-    name: 'Alphabetical',
+/** The sort keys the server sends, mapped to their translation keys. */
+const SORT_KEYS: Record<string, string> = {
+    newest: 'shop.sort.newest',
+    'price-asc': 'shop.sort.price_asc',
+    'price-desc': 'shop.sort.price_desc',
+    name: 'shop.sort.name',
 };
 
 interface Props {
@@ -31,6 +33,7 @@ interface Props {
 }
 
 export default function ShopIndex({ products, filters, options }: Props) {
+    const { t, url } = useTranslations();
     const [open, setOpen] = useState(false);
 
     /**
@@ -49,14 +52,14 @@ export default function ShopIndex({ products, filters, options }: Props) {
                 next[key] = String(value);
             });
 
-            router.get('/shop', next, {
+            router.get(url('/shop'), next, {
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
                 only: ['products', 'filters'],
             });
         },
-        [filters],
+        [filters, url],
     );
 
     const activeCount = [
@@ -71,7 +74,7 @@ export default function ShopIndex({ products, filters, options }: Props) {
 
     return (
         <StorefrontLayout>
-            <Head title="Shop" />
+            <Head title={t('shop.title')} />
 
             <section className="relative overflow-hidden pt-36 pb-14">
                 <div
@@ -81,9 +84,9 @@ export default function ShopIndex({ products, filters, options }: Props) {
                 <LatticeBackdrop className="-z-10 opacity-[0.05]" />
 
                 <div className="mx-auto max-w-[1400px] px-5 text-center sm:px-8">
-                    <Eyebrow>The Collection</Eyebrow>
+                    <Eyebrow>{t('shop.eyebrow')}</Eyebrow>
                     <h1 className="mt-5 text-[clamp(2.2rem,5vw,3.6rem)] leading-tight font-light text-sand">
-                        Every Fragrance
+                        {t('shop.heading')}
                     </h1>
                     <div className="mt-6 flex justify-center">
                         <GoldDivider width="w-24" />
@@ -114,7 +117,7 @@ export default function ShopIndex({ products, filters, options }: Props) {
                         <div>
                             {products.data.length === 0 ? (
                                 <EmptyState
-                                    onReset={() => router.get('/shop')}
+                                    onReset={() => router.get(url('/shop'))}
                                 />
                             ) : (
                                 <>
@@ -165,6 +168,7 @@ function Toolbar({
     onApply: (changes: Partial<ShopFilters>) => void;
     onOpenFilters: () => void;
 }) {
+    const { t, choice } = useTranslations();
     const [term, setTerm] = useState(filters.q ?? '');
 
     // Keep the box in step when the URL changes from elsewhere (back
@@ -185,18 +189,18 @@ function Toolbar({
                     type="search"
                     value={term}
                     onChange={(event) => setTerm(event.target.value)}
-                    placeholder="Search by name or note…"
-                    aria-label="Search fragrances"
+                    placeholder={t('shop.search')}
+                    aria-label={t('shop.search_label')}
                     className="h-11 w-full rounded-sm border border-gold/20 bg-midnight/60 ps-11 pe-4 text-sm text-sand transition-colors outline-none placeholder:text-sand/35 focus:border-gold"
                 />
             </form>
 
             <p className="hidden text-xs tracking-[0.14em] text-sand/50 uppercase sm:block">
-                {total} {total === 1 ? 'fragrance' : 'fragrances'}
+                {choice('shop.results', total)}
             </p>
 
             <label className="flex items-center gap-2">
-                <span className="sr-only">Sort by</span>
+                <span className="sr-only">{t('shop.sort_by')}</span>
                 <select
                     value={filters.sort}
                     onChange={(event) => onApply({ sort: event.target.value })}
@@ -204,7 +208,7 @@ function Toolbar({
                 >
                     {options.sorts.map((sort) => (
                         <option key={sort} value={sort} className="bg-midnight">
-                            {SORT_LABELS[sort] ?? sort}
+                            {SORT_KEYS[sort] ? t(SORT_KEYS[sort]) : sort}
                         </option>
                     ))}
                 </select>
@@ -216,7 +220,7 @@ function Toolbar({
                 className="inline-flex h-11 items-center gap-2 rounded-sm border border-gold/35 px-4 text-xs tracking-[0.16em] text-champagne uppercase lg:hidden"
             >
                 <SlidersHorizontal className="size-4" />
-                Filters
+                {t('shop.filters')}
                 {activeCount > 0 && (
                     <span className="grid size-5 place-items-center rounded-full bg-gold text-[0.65rem] font-semibold text-midnight">
                         {activeCount}
@@ -238,11 +242,13 @@ function FilterPanel({
     options: ShopOptions;
     onApply: (changes: Partial<ShopFilters>) => void;
 }) {
+    const { t, url } = useTranslations();
+
     return (
         <div className="space-y-9">
-            <FilterGroup label="Olfactory family">
+            <FilterGroup label={t('shop.family')}>
                 <RadioRow
-                    label="All families"
+                    label={t('shop.all_families')}
                     checked={!filters.family}
                     onSelect={() => onApply({ family: null })}
                 />
@@ -256,9 +262,9 @@ function FilterPanel({
                 ))}
             </FilterGroup>
 
-            <FilterGroup label="Intended for">
+            <FilterGroup label={t('shop.gender')}>
                 <RadioRow
-                    label="Everyone"
+                    label={t('shop.everyone')}
                     checked={!filters.gender}
                     onSelect={() => onApply({ gender: null })}
                 />
@@ -273,9 +279,9 @@ function FilterPanel({
             </FilterGroup>
 
             {options.occasions.length > 0 && (
-                <FilterGroup label="Occasion">
+                <FilterGroup label={t('shop.occasion')}>
                     <RadioRow
-                        label="Any occasion"
+                        label={t('shop.any_occasion')}
                         checked={!filters.occasion}
                         onSelect={() => onApply({ occasion: null })}
                     />
@@ -292,7 +298,7 @@ function FilterPanel({
                 </FilterGroup>
             )}
 
-            <FilterGroup label="Availability">
+            <FilterGroup label={t('shop.availability')}>
                 <label className="flex cursor-pointer items-center gap-3 py-1.5 text-sm text-sand/70 hover:text-sand">
                     <input
                         type="checkbox"
@@ -302,7 +308,7 @@ function FilterPanel({
                         }
                         className="size-4 accent-[#C58F47]"
                     />
-                    In stock only
+                    {t('shop.in_stock_only')}
                 </label>
             </FilterGroup>
 
@@ -313,10 +319,10 @@ function FilterPanel({
             />
 
             <Link
-                href="/shop"
+                href={url('/shop')}
                 className="inline-block text-xs tracking-[0.16em] text-gold uppercase underline-offset-4 hover:underline"
             >
-                Clear all filters
+                {t('shop.clear')}
             </Link>
         </div>
     );
@@ -331,6 +337,7 @@ function PriceFilter({
     options: ShopOptions;
     onApply: (changes: Partial<ShopFilters>) => void;
 }) {
+    const { t } = useTranslations();
     const [min, setMin] = useState(filters.min?.toString() ?? '');
     const [max, setMax] = useState(filters.max?.toString() ?? '');
 
@@ -340,7 +347,7 @@ function PriceFilter({
     }, [filters.min, filters.max]);
 
     return (
-        <FilterGroup label="Price">
+        <FilterGroup label={t('shop.price')}>
             <form
                 className="flex items-center gap-2"
                 onSubmit={(event) => {
@@ -357,8 +364,8 @@ function PriceFilter({
                     min={0}
                     value={min}
                     onChange={(event) => setMin(event.target.value)}
-                    placeholder="Min"
-                    aria-label="Minimum price"
+                    placeholder={t('shop.min')}
+                    aria-label={t('shop.min_label')}
                     className="h-10 w-full rounded-sm border border-gold/20 bg-midnight/60 px-3 text-sm text-sand outline-none placeholder:text-sand/35 focus:border-gold"
                 />
                 <span className="text-sand/40">—</span>
@@ -368,15 +375,15 @@ function PriceFilter({
                     min={0}
                     value={max}
                     onChange={(event) => setMax(event.target.value)}
-                    placeholder="Max"
-                    aria-label="Maximum price"
+                    placeholder={t('shop.max')}
+                    aria-label={t('shop.max_label')}
                     className="h-10 w-full rounded-sm border border-gold/20 bg-midnight/60 px-3 text-sm text-sand outline-none placeholder:text-sand/35 focus:border-gold"
                 />
                 <button
                     type="submit"
                     className="h-10 shrink-0 rounded-sm border border-gold/40 px-3 text-xs tracking-wider text-champagne uppercase hover:bg-gold/10"
                 >
-                    Go
+                    {t('shop.apply')}
                 </button>
             </form>
             <p className="mt-2 text-xs text-sand/40">
@@ -445,6 +452,8 @@ function MobileFilterDrawer({
     onClose: () => void;
     children: React.ReactNode;
 }) {
+    const { t } = useTranslations();
+
     return (
         <div
             className={cn(
@@ -456,7 +465,7 @@ function MobileFilterDrawer({
             <button
                 type="button"
                 tabIndex={open ? 0 : -1}
-                aria-label="Close filters"
+                aria-label={t('shop.close_filters')}
                 onClick={onClose}
                 className={cn(
                     'absolute inset-0 bg-midnight/80 backdrop-blur-sm transition-opacity duration-300',
@@ -474,12 +483,12 @@ function MobileFilterDrawer({
             >
                 <div className="mb-7 flex items-center justify-between">
                     <h2 className="text-sm tracking-[0.2em] text-sand uppercase">
-                        Filters
+                        {t('shop.filters')}
                     </h2>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close filters"
+                        aria-label={t('shop.close_filters')}
                         className="text-sand/70 hover:text-gold"
                     >
                         <X className="size-5" />
@@ -492,32 +501,35 @@ function MobileFilterDrawer({
 }
 
 function EmptyState({ onReset }: { onReset: () => void }) {
+    const { t } = useTranslations();
+
     return (
         <div className="rounded-sm border border-gold/15 py-24 text-center">
             <p className="font-display text-3xl text-champagne">
-                Nothing matches yet
+                {t('shop.empty_title')}
             </p>
             <p className="mx-auto mt-4 max-w-sm text-sm text-sand/55">
-                No fragrance fits this combination. Try widening the price range
-                or clearing a filter.
+                {t('shop.empty_body')}
             </p>
             <button
                 type="button"
                 onClick={onReset}
                 className="mt-8 inline-flex h-11 items-center rounded-sm border border-gold/45 px-7 text-xs tracking-[0.18em] text-champagne uppercase hover:bg-gold/10"
             >
-                Clear filters
+                {t('shop.clear')}
             </button>
         </div>
     );
 }
 
 function Pagination({ links }: { links: PageLink[] }) {
+    const { t } = useTranslations();
+
     if (links.length <= 3) return null;
 
     return (
         <nav
-            aria-label="Pagination"
+            aria-label={t('shop.pagination')}
             className="mt-14 flex flex-wrap justify-center gap-2"
         >
             {links.map((link, index) => {

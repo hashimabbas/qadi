@@ -8,19 +8,25 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One size of one fragrance in a bag, with how many of it.
+ * One size of one fragrance in a bag, with how many of it and whether
+ * it is boxed. The boxed and the bare bottle are separate lines: they
+ * are two different things to buy at two different prices.
  *
  * @property int $cart_id
  * @property int $product_variant_id
+ * @property bool $with_box
  * @property int $quantity
  */
 class CartItem extends Model
 {
-    protected $fillable = ['cart_id', 'product_variant_id', 'quantity'];
+    protected $fillable = ['cart_id', 'product_variant_id', 'with_box', 'quantity'];
 
     protected function casts(): array
     {
-        return ['quantity' => 'integer'];
+        return [
+            'quantity' => 'integer',
+            'with_box' => 'boolean',
+        ];
     }
 
     /** @return BelongsTo<Cart, $this> */
@@ -35,9 +41,15 @@ class CartItem extends Model
         return $this->belongsTo(ProductVariant::class, 'product_variant_id');
     }
 
+    /** Today's price of one bottle of this line, boxed or bare. */
+    public function unitPrice(): string
+    {
+        return $this->variant->priceFor($this->with_box);
+    }
+
     public function lineTotal(): float
     {
-        return (float) $this->variant->price * $this->quantity;
+        return (float) $this->unitPrice() * $this->quantity;
     }
 
     /** True when the shop can actually supply this many. */
@@ -46,6 +58,13 @@ class CartItem extends Model
         $variant = $this->variant;
 
         if (! $variant->is_active || ! $variant->product->is_active) {
+            return false;
+        }
+
+        // The box was withdrawn from this size while the bag sat. The
+        // line cannot be supplied as chosen, so it is not "available at
+        // a lower price" — reconcile() drops it and says so.
+        if ($this->with_box && ! $variant->hasBox()) {
             return false;
         }
 

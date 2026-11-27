@@ -231,19 +231,30 @@ class ShopTest extends TestCase
         );
     }
 
-    public function test_prices_are_formatted_for_the_active_locale(): void
+    /**
+     * A price is formatted for the language being read. Arabic keeps
+     * Latin digits and puts the currency after the amount — Egyptian
+     * retail convention — and ICU wraps the line in direction marks so a
+     * right-to-left paragraph cannot reorder it. The non-breaking space
+     * is there so a price never wraps across two lines; assert the real
+     * characters rather than a plain space.
+     */
+    public function test_prices_are_formatted_for_the_locale_being_read(): void
     {
         $this->fragrance(price: 2400);
-
-        // ICU separates the currency from the amount with a non-breaking
-        // space so a price never wraps across two lines. Assert the real
-        // character rather than a plain space.
-        $expected = "EGP\u{a0}2,400";
 
         $this->get('/shop')->assertInertia(
             fn (AssertableInertia $page) => $page
                 ->where('products.data.0.price.amount', '2400.00')
-                ->where('products.data.0.price.formatted', $expected),
+                ->where(
+                    'products.data.0.price.formatted',
+                    "\u{200f}2,400\u{a0}\u{62c}.\u{645}.\u{200f}",
+                ),
+        );
+
+        $this->get('/en/shop')->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->where('products.data.0.price.formatted', "EGP\u{a0}2,400"),
         );
     }
 }

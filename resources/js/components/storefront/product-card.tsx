@@ -1,5 +1,7 @@
 import { Link } from '@inertiajs/react';
+import { Gift } from 'lucide-react';
 import { PerfumeBottle } from '@/components/storefront/perfume-bottle';
+import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ProductCard as ProductCardData } from '@/types/catalog';
 
@@ -10,9 +12,11 @@ import type { ProductCard as ProductCardData } from '@/types/catalog';
  * so a half-filled catalogue still looks deliberate rather than broken.
  */
 export function ProductCard({ product }: { product: ProductCardData }) {
+    const { t, url } = useTranslations();
+
     return (
         <Link
-            href={`/products/${product.slug}`}
+            href={url(`/products/${product.slug}`)}
             className={cn(
                 'group relative flex flex-col overflow-hidden rounded-sm border border-gold/15',
                 'bg-gradient-to-b from-[#0B1745] to-[#070F38]',
@@ -34,7 +38,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
 
                 {!product.inStock && (
                     <span className="absolute end-4 top-4 z-10 rounded-sm border border-sand/30 bg-midnight/80 px-2.5 py-1 text-[0.6rem] tracking-[0.15em] text-sand/70 uppercase">
-                        Sold out
+                        {t('shop.sold_out')}
                     </span>
                 )}
 
@@ -94,13 +98,26 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                         <span className="font-medium text-champagne">
                             {product.hasMultipleSizes && (
                                 <span className="me-1 text-xs text-sand/50">
-                                    from
+                                    {t('shop.from_price')}
                                 </span>
                             )}
                             {product.price.formatted}
                         </span>
                     )}
                 </div>
+
+                {/* The boxed price belongs on the card, not only on the
+                    product page: a customer comparing a grid should see
+                    both numbers before clicking into one fragrance. */}
+                {product.boxPrice && (
+                    <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-sand/45">
+                        <Gift
+                            className="size-3.5 text-gold/70"
+                            strokeWidth={1.4}
+                        />
+                        {product.boxPrice.formatted} with gift box
+                    </p>
+                )}
             </div>
         </Link>
     );

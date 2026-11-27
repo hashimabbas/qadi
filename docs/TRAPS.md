@@ -8,7 +8,7 @@ suite**. Read this before writing tests, not after.
 1. **Engine divergence.** Tests run on SQLite `:memory:`; production is MySQL 9.
    The difference has cut in both directions.
 2. **No browser in the loop.** React never executes during `php artisan test`.
-   An Inertia prop of the wrong *shape* passes every server-side assertion.
+   An Inertia prop of the wrong _shape_ passes every server-side assertion.
 3. **Test requests do not look like browser requests.** A test passes real PHP
    types; a browser form posts strings.
 
@@ -21,6 +21,7 @@ plainly whether anything was actually seen rendered.
 ## Caught the hard way
 
 ### MySQL gives JSON columns a binary collation
+
 `where('name', 'like', '%rose%')` on a translatable column matched `rose` and not
 `Rose`, while the rest of the schema is `utf8mb4_0900_ai_ci` and matches either
 way — which makes it easy to blame the data. SQLite draws no such distinction and
@@ -30,41 +31,94 @@ matched both, so the suite was green. Found only by using the live site.
 Columns come from an allowlist, never from input.
 
 ### The paginator has two different `links`
+
 `meta.links` is the array of numbered page buttons. Top-level `links` is an
 object of `{first,last,prev,next}`. Reading the latter throws
 `links.map is not a function` in the browser — reported by the user, invisible to
 the suite. **Guarded by** `ShopTest::test_the_pager_links_are_where_the_page_component_reads_them`.
 
 ### A browser posts `"2"`, not `2`
+
 `POST /cart` returned 500 live while every cart test passed. Laravel's `integer`
 validation rule **checks without casting**, so the string reached a typed
 `int $quantity` signature. **Fix:** explicit `(int)` casts in the controller,
 plus a regression test that posts strings the way a form does.
 
 ### A single `JsonResource` is wrapped in `data`
+
 `product.name` did not exist; `product.data.name` did. Call `->resolve()` in the
 controller for a single resource, and keep the wrapper for collections that need
 pagination meta.
 
 ### `<=>` is MySQL-only
+
 Used in a relevance `orderByRaw`; it took down the whole SQLite suite. Replaced
 with `case when fragrance_family_id = ? then 0 else 1 end`. Prefer portable SQL.
 
 ### A half-saved product
-A duplicate SKU on the second variant row raised errors *and* committed the
+
+A duplicate SKU on the second variant row raised errors _and_ committed the
 product and the first variant. **Fix:** `->databaseTransactions()` on the panel
 plus a repeater-level cross-row SKU rule.
 
 ### A repeater ordered on the wrong table
+
 `orderColumn('sort_order')` on the notes repeater produced
 `no such column: fragrance_notes.sort_order` — `sort_order` lives on the join.
 **Fix:** the `ProductNote` model and pointing the repeater at `noteAssignments`.
 
 ### `useForm({})` does not track `router.post`
+
 The Add-to-bag button would never have shown its "Adding…" state. Use local
 `useState` with `onStart` / `onFinish`.
 
+### `->with('flash', ...)` is not Inertia's flash
+
+Every cart toast — "Added to your bag", every out-of-stock refusal, the gift
+box refusal — was flashed to a **session key named `flash`**. Nothing shares
+that key into the page, and the toaster (`use-flash-toast.ts`) listens on
+Inertia's own flash channel, so the browser showed nothing at all. Four cart
+tests asserted `assertSessionHas('flash.toast.type', ...)` and passed, because
+the key really was in the session; it simply never travelled any further.
+**Fix:** `Inertia::flash('toast', [...])` then `back()`. Note that Inertia's
+flash lands **beside** `props` on the page object, not inside it, so
+`assertInertia` cannot see it either — assert
+`viewData('page')['flash']['toast']`. **Guarded by**
+`CartTest::test_adding_to_the_bag_flashes_a_toast_onto_the_next_page`.
+
+### InnoDB will not drop the index a foreign key is standing on
+
+Replacing `unique(cart_id, product_variant_id)` with
+`unique(cart_id, product_variant_id, with_box)` failed on MySQL with errno 1553,
+_Cannot drop index … needed in a foreign key constraint_ — the `cart_id`
+foreign key was using it. SQLite rebuilds the whole table for a schema change
+and never sees this, so the migration was green in the suite and died against
+the real database. **Fix:** create the replacement index first, drop the old one
+in a second `Schema::table` call. The same ordering applies in reverse in
+`down()`.
+
+### Inertia shares props on the way _in_, before route middleware
+
+`HandleInertiaRequests::share()` runs in the Inertia middleware's `handle()`
+**before** `$next($request)`, so anything a route's own middleware sets is not
+in place yet. Reading `app()->getLocale()` there eagerly reported the
+application default on every page — the whole storefront answered in English
+while the URL, the `<html lang>` and the routes all said Arabic. A closure
+fixes it, because Inertia resolves closures at render time. **Anything a route
+middleware decides must be shared as a closure, never as a value.** Guarded by
+`LocaleTest::test_the_root_is_arabic_and_the_en_prefix_is_english`.
+
+### An optional route parameter only matches at the end of a URI
+
+`Route::prefix('{locale?}')` cannot match `/shop` — Laravel's compiled regex
+allows an omitted segment only in the trailing position, so `/en/shop` worked
+and `/shop` was a 404. The storefront is therefore registered twice: once at
+the root for Arabic, once under `/en` with `en.`-prefixed route names, and
+`App\Support\Locale::route()` picks the right name. A plain `route('cart')`
+in a controller silently sends an English reader back into Arabic.
+
 ### Factory `unique()` exhaustion
+
 `fake()->unique()->randomElement([...6 items])` threw `Maximum retries of 10000
 reached` at 13 products. The slug already carries a uniqueness suffix, so the
 name does not need `unique()`.
@@ -73,7 +127,18 @@ name does not need `unique()`.
 
 ## Environment traps
 
+### Git Bash mangles Arabic in a command line
+
+`curl --data-urlencode "city=<arabic>"` posted `?????`: Windows hands
+command-line arguments to a program in the ANSI codepage, so the text was
+already destroyed before curl saw it. It looks exactly like a database
+charset bug, and half an hour was spent proving the connection was utf8mb4
+all along. **Write the request body to a UTF-8 file and post it with
+`--data-binary @file`**, and set `PYTHONIOENCODING=utf-8` before printing
+Arabic from a helper script.
+
 ### `APP_URL=http://localhost:8000:8000`
+
 A duplicated port in `.env` was the single root cause of three unrelated-looking
 failures: Symfony rejected the URI (`Invalid URI: Host is malformed`), which
 broke `artisan serve` and `queue:listen`, which broke `wayfinder:generate`, which
@@ -82,16 +147,19 @@ build, so any artisan failure surfaces as a frontend build error.** Check `.env`
 before debugging the bundler.
 
 ### `DB_CONNECTION` left commented out
+
 Laravel silently fell back to SQLite and migrations ran against a stray
 `./qadi` SQLite file instead of MySQL. That file is now gitignored. If data
 "disappears", check which connection is actually active.
 
 ### `ext-intl` is required
+
 Filament v5 and `App\Support\Money` both need it; Composer refuses to install
 without it. Enabled in `C:\php\php.ini` on the dev machine (backup at
 `C:\php\php.ini.bak-qadi`).
 
 ### Tooling notes
+
 - PHPStan needs `--memory-limit=1G`.
 - `tests/Pest.php` is empty: write PHPUnit classes, not `it()` functions.
 - Git Bash heredocs mangle backslashes in inline Python; write the script to a

@@ -1,5 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
-import { Gem, Key, Sparkles } from 'lucide-react';
+import {
+    ChevronDown,
+    Droplet,
+    Gem,
+    Infinity as InfinityIcon,
+    Key,
+    Sparkles,
+} from 'lucide-react';
 import { QadiWordmark } from '@/components/brand/qadi-mark';
 import {
     Eyebrow,
@@ -7,9 +14,9 @@ import {
     LatticeBackdrop,
     LightShaft,
 } from '@/components/storefront/ornaments';
-import { PerfumeBottle } from '@/components/storefront/perfume-bottle';
 import { ProductCard } from '@/components/storefront/product-card';
 import StorefrontLayout from '@/layouts/storefront-layout';
+import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ProductCard as ProductCardData } from '@/types/catalog';
 
@@ -18,9 +25,11 @@ interface Props {
 }
 
 export default function Welcome({ featured }: Props) {
+    const { t } = useTranslations();
+
     return (
         <StorefrontLayout>
-            <Head title="The Art of Fragrance" />
+            <Head title={t('home.title')} />
             <Hero />
             <Story />
             <Collection products={featured.data} />
@@ -32,34 +41,57 @@ export default function Welcome({ featured }: Props) {
 
 /* ------------------------------------------------------------------ */
 
-function Hero() {
-    return (
-        <section className="relative isolate flex min-h-[46rem] items-center overflow-hidden lg:min-h-screen">
-            {/* Deep navy field, lit from above */}
-            <div
-                aria-hidden="true"
-                className="absolute inset-0 -z-20 bg-[image:var(--gradient-field)]"
-            />
-            <LatticeBackdrop className="-z-10 opacity-[0.045]" />
-            <LightShaft className="-top-40 right-[12%] -z-10 h-[120%] w-[55rem] rotate-12" />
-            <div
-                aria-hidden="true"
-                className="absolute start-[-10%] -bottom-40 -z-10 size-[42rem] rounded-full bg-royal/25 blur-[140px]"
-            />
+const traits = [
+    { icon: Gem, key: 'refined' },
+    { icon: Droplet, key: 'elegant' },
+    { icon: InfinityIcon, key: 'timeless' },
+];
 
-            <div className="mx-auto grid w-full max-w-[1400px] items-center gap-10 px-5 pt-28 pb-20 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:pt-20 lg:pb-0">
+function Hero() {
+    const { t, url } = useTranslations();
+
+    return (
+        <section className="relative isolate flex min-h-[44rem] items-center overflow-hidden lg:min-h-[100svh]">
+            {/* The client's campaign photograph, pre-blurred and darkened at
+                build time: it is only 720px wide, so a sharp copy stretched
+                full-bleed would show — this one reads as atmosphere instead. */}
+            <img
+                src="/images/hero-field.jpg"
+                alt=""
+                aria-hidden="true"
+                fetchPriority="high"
+                className="absolute inset-0 -z-30 size-full animate-pan object-cover opacity-80"
+            />
+            <div
+                aria-hidden="true"
+                className="absolute inset-0 -z-20 bg-[image:var(--gradient-field)] opacity-60 mix-blend-multiply"
+            />
+            {/* Copy sits on the start edge, so the field is dropped to near
+                black there and left open on the other side for the plate. */}
+            <div
+                aria-hidden="true"
+                className="absolute inset-0 -z-20 bg-gradient-to-r from-midnight via-midnight/75 to-transparent rtl:bg-gradient-to-l"
+            />
+            <div
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 -z-20 h-40 bg-gradient-to-b from-midnight/90 to-transparent"
+            />
+            <LatticeBackdrop className="-z-10 opacity-[0.035]" />
+            <LightShaft className="-top-40 right-[14%] -z-10 h-[120%] w-[55rem] rotate-12" />
+
+            <div className="mx-auto grid w-full max-w-[1400px] items-center gap-14 px-5 pt-32 pb-24 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pt-24 lg:pb-28">
                 <div className="text-center lg:text-start">
                     <Eyebrow className="animate-rise">
-                        From Sudan to Egypt
+                        {t('home.eyebrow')}
                     </Eyebrow>
 
                     <h1 className="mt-7 animate-rise [animation-delay:90ms]">
                         <span className="sr-only">
-                            QADI — The Art of Fragrance
+                            QADI — {t('home.title')}
                         </span>
                         <QadiWordmark className="mx-auto h-[clamp(3rem,9vw,6.5rem)] lg:mx-0" />
                         <span className="mt-5 block font-display text-[clamp(1.6rem,3.6vw,2.9rem)] leading-tight text-champagne">
-                            The Art of Fragrance
+                            {t('home.title')}
                         </span>
                     </h1>
 
@@ -67,32 +99,89 @@ function Hero() {
                         <GoldDivider width="w-24" />
                     </div>
 
-                    <p className="mx-auto mt-8 max-w-lg animate-rise text-base leading-relaxed text-sand/70 [animation-delay:240ms] lg:mx-0">
-                        Every bottle tells a story, every scent evokes an
-                        emotion, and every fragrance is designed as a timeless
-                        masterpiece.
+                    {/* The line the client set under the logotype in the
+                        campaign image — kept word for word. */}
+                    <p className="mt-7 animate-rise text-[0.72rem] tracking-[0.34em] text-sand/60 uppercase [animation-delay:220ms]">
+                        {t('home.tagline')}
                     </p>
 
-                    <div className="mt-11 flex animate-rise flex-wrap justify-center gap-4 [animation-delay:320ms] lg:justify-start">
-                        <GoldButton href="/collection">
-                            Discover the Collection
+                    <p className="mx-auto mt-6 max-w-lg animate-rise text-base leading-relaxed text-sand/70 [animation-delay:260ms] lg:mx-0">
+                        {t('home.intro')}
+                    </p>
+
+                    <div className="mt-10 flex animate-rise flex-wrap justify-center gap-4 [animation-delay:320ms] lg:justify-start">
+                        <GoldButton href={url('/collection')}>
+                            {t('home.discover')}
                         </GoldButton>
-                        <GhostButton href="/about">Our Story</GhostButton>
+                        <GhostButton href={url('/about')}>
+                            {t('home.our_story')}
+                        </GhostButton>
                     </div>
+
+                    <ul className="mt-12 flex animate-rise flex-wrap justify-center gap-x-10 gap-y-6 [animation-delay:400ms] lg:justify-start">
+                        {traits.map(({ icon: Icon, key }) => (
+                            <li
+                                key={key}
+                                className="flex flex-col items-center gap-3"
+                            >
+                                <span className="grid size-11 place-items-center rounded-full border border-gold/35 bg-midnight/40">
+                                    <Icon
+                                        className="size-4 text-gold"
+                                        strokeWidth={1.2}
+                                        aria-hidden="true"
+                                    />
+                                </span>
+                                <span className="text-[0.62rem] tracking-[0.3em] text-sand/55 uppercase">
+                                    {t(`home.traits.${key}`)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
 
-                <div className="relative mx-auto w-full max-w-[26rem] lg:max-w-none">
+                {/* The same photograph, uncropped of its baked-in headline and
+                    shown at close to its native size, so the bottles stay
+                    sharp. The frame is the brand book's gold bracket. */}
+                <figure className="relative mx-auto w-full max-w-[26rem] animate-rise [animation-delay:220ms] lg:max-w-[30rem]">
                     <div
                         aria-hidden="true"
-                        className="absolute inset-0 -z-10 translate-y-6 rounded-full bg-gold/10 blur-[110px]"
+                        className="absolute inset-0 -z-10 translate-y-8 scale-90 rounded-full bg-gold/15 blur-[110px]"
                     />
-                    <PerfumeBottle className="animate-float drop-shadow-[0_45px_80px_rgba(5,13,52,0.9)]" />
-                </div>
+                    <div
+                        aria-hidden="true"
+                        className="absolute -inset-3 rounded-[1.75rem] border border-gold/25 sm:-inset-5"
+                    />
+                    <div className="relative animate-float overflow-hidden rounded-[1.25rem] border border-gold/40 shadow-[0_50px_90px_-40px_rgba(0,0,0,0.95)]">
+                        <img
+                            src="/images/hero-bottles.jpg"
+                            alt={t('home.bottle_alt')}
+                            width={420}
+                            height={360}
+                            fetchPriority="high"
+                            className="h-auto w-full"
+                        />
+                        <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-gradient-to-t from-midnight/55 via-transparent to-transparent"
+                        />
+                    </div>
+                </figure>
             </div>
+
+            <a
+                href="#story"
+                className="absolute inset-x-0 bottom-8 mx-auto hidden w-max flex-col items-center gap-2 text-[0.6rem] tracking-[0.32em] text-sand/45 uppercase transition-colors hover:text-gold lg:flex"
+            >
+                {t('home.scroll')}
+                <ChevronDown
+                    className="size-4 animate-float"
+                    aria-hidden="true"
+                />
+            </a>
 
             <div
                 aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-midnight"
+                className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-b from-transparent to-midnight"
             />
         </section>
     );
@@ -101,43 +190,32 @@ function Hero() {
 /* ------------------------------------------------------------------ */
 
 function Story() {
+    const { t } = useTranslations();
+
     return (
         <section id="story" className="relative py-28 sm:py-36">
             <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
                 <div className="grid gap-14 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
                     <div>
-                        <Eyebrow>Our Story</Eyebrow>
+                        <Eyebrow>{t('home.story.eyebrow')}</Eyebrow>
                         <h2 className="mt-5 text-[clamp(2rem,4vw,3.1rem)] leading-[1.1] font-light text-sand">
-                            From Sudan
+                            {t('home.story.title_lead')}
                             <br />
-                            <span className="text-gold">to Egypt</span>
+                            <span className="text-gold">
+                                {t('home.story.title_accent')}
+                            </span>
                         </h2>
                         <GoldDivider className="mt-8" width="w-16" />
                     </div>
 
                     <GoldFramedPanel>
                         <div className="space-y-6 text-[0.98rem] leading-[1.9] text-sand/75">
-                            <p>
-                                Our journey began in Sudan, where our brand
-                                earned a strong reputation and became a trusted
-                                name in luxury fragrances.
-                            </p>
-                            <p>
-                                As we expanded to Egypt, we embraced a new
-                                chapter with a complete rebranding, introducing
-                                a fresh identity and a renewed vision.
-                            </p>
+                            <p>{t('home.story.one')}</p>
+                            <p>{t('home.story.two')}</p>
                             <p className="font-display text-2xl text-champagne">
-                                Starting over never stopped us — it inspired us
-                                to grow stronger.
+                                {t('home.story.pull')}
                             </p>
-                            <p>
-                                Today, we continue to craft premium,
-                                long-lasting perfumes that blend exceptional
-                                quality with timeless elegance, offering
-                                fragrances that suit every taste and leave a
-                                lasting impression.
-                            </p>
+                            <p>{t('home.story.three')}</p>
                         </div>
                     </GoldFramedPanel>
                 </div>
@@ -149,6 +227,8 @@ function Story() {
 /* ------------------------------------------------------------------ */
 
 function Collection({ products }: { products: ProductCardData[] }) {
+    const { t, url } = useTranslations();
+
     // Nothing is featured yet (a fresh catalogue, or the flag is off on
     // every product) — the section would be an empty frame, so drop it.
     if (products.length === 0) {
@@ -167,11 +247,11 @@ function Collection({ products }: { products: ProductCardData[] }) {
 
             <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
                 <header className="text-center">
-                    <Eyebrow>The Maison Collection</Eyebrow>
+                    <Eyebrow>{t('home.collection.eyebrow')}</Eyebrow>
                     <h2 className="mt-5 text-[clamp(2rem,4.4vw,3.4rem)] leading-tight font-light text-sand">
-                        Unlock Your{' '}
+                        {t('home.collection.title_lead')}{' '}
                         <span className="font-display text-champagne">
-                            Scent Story
+                            {t('home.collection.title_accent')}
                         </span>
                     </h2>
                     <div className="mt-7 flex justify-center">
@@ -186,8 +266,8 @@ function Collection({ products }: { products: ProductCardData[] }) {
                 </div>
 
                 <div className="mt-14 flex justify-center">
-                    <GhostButton href="/shop">
-                        Explore All Fragrances
+                    <GhostButton href={url('/shop')}>
+                        {t('home.collection.explore')}
                     </GhostButton>
                 </div>
             </div>
@@ -198,30 +278,20 @@ function Collection({ products }: { products: ProductCardData[] }) {
 /* ------------------------------------------------------------------ */
 
 const pillars = [
-    {
-        icon: Gem,
-        title: 'Discovery Sets',
-        body: 'Explore the house through curated miniatures before committing to a full bottle.',
-    },
-    {
-        icon: Key,
-        title: 'Bespoke Service',
-        body: 'A private consultation to compose a scent that belongs to you alone.',
-    },
-    {
-        icon: Sparkles,
-        title: 'Gift Guide',
-        body: 'Elegant packaging and hand-picked pairings for every occasion.',
-    },
+    { icon: Gem, key: 'discovery' },
+    { icon: Key, key: 'bespoke' },
+    { icon: Sparkles, key: 'gift' },
 ];
 
 function Pillars() {
+    const { t } = useTranslations();
+
     return (
         <section className="relative py-28 sm:py-32">
             <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
                 <div className="grid gap-12 sm:grid-cols-3">
-                    {pillars.map(({ icon: Icon, title, body }) => (
-                        <div key={title} className="group text-center">
+                    {pillars.map(({ icon: Icon, key }) => (
+                        <div key={key} className="group text-center">
                             <div className="mx-auto grid size-24 place-items-center rounded-full border border-gold/35 transition-all duration-500 group-hover:border-gold group-hover:shadow-[0_0_38px_-8px_rgba(197,143,71,0.5)]">
                                 <Icon
                                     className="size-8 text-gold"
@@ -229,10 +299,10 @@ function Pillars() {
                                 />
                             </div>
                             <h3 className="mt-7 text-lg tracking-[0.12em] text-sand uppercase">
-                                {title}
+                                {t(`home.pillars.${key}_title`)}
                             </h3>
                             <p className="mx-auto mt-4 max-w-xs text-sm leading-relaxed text-sand/60">
-                                {body}
+                                {t(`home.pillars.${key}_body`)}
                             </p>
                         </div>
                     ))}
@@ -245,6 +315,8 @@ function Pillars() {
 /* ------------------------------------------------------------------ */
 
 function Newsletter() {
+    const { t } = useTranslations();
+
     return (
         <section className="relative overflow-hidden py-24">
             <div
@@ -254,22 +326,22 @@ function Newsletter() {
             <LatticeBackdrop className="-z-10 opacity-[0.05]" />
 
             <div className="mx-auto max-w-2xl px-5 text-center sm:px-8">
-                <Eyebrow>Join the House</Eyebrow>
+                <Eyebrow>{t('home.newsletter.eyebrow')}</Eyebrow>
                 <h2 className="mt-5 text-[clamp(1.6rem,3.2vw,2.4rem)] leading-tight font-light text-sand">
-                    Be the first to discover new releases
+                    {t('home.newsletter.title')}
                 </h2>
                 <form
                     className="mt-9 flex flex-col gap-3 sm:flex-row"
                     onSubmit={(event) => event.preventDefault()}
                 >
                     <label className="sr-only" htmlFor="newsletter-email">
-                        Email address
+                        {t('home.newsletter.email')}
                     </label>
                     <input
                         id="newsletter-email"
                         type="email"
                         required
-                        placeholder="your@email.com"
+                        placeholder={t('home.newsletter.placeholder')}
                         className={cn(
                             'h-12 flex-1 rounded-sm border border-gold/25 bg-midnight/60 px-4',
                             'text-sand placeholder:text-sand/35',
@@ -280,11 +352,11 @@ function Newsletter() {
                         type="submit"
                         className="h-12 rounded-sm bg-[image:var(--gradient-gold)] px-8 text-[0.78rem] font-semibold tracking-[0.2em] text-midnight uppercase transition-opacity hover:opacity-90"
                     >
-                        Subscribe
+                        {t('home.newsletter.subscribe')}
                     </button>
                 </form>
                 <p className="mt-4 text-xs text-sand/40">
-                    No spam — only new arrivals and private events.
+                    {t('home.newsletter.note')}
                 </p>
             </div>
         </section>

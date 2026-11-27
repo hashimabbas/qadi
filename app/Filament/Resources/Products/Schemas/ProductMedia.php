@@ -39,6 +39,35 @@ class ProductMedia
             ->panelLayout('grid');
     }
 
+    /**
+     * The same bottle inside the presentation box.
+     *
+     * Optional on purpose: a fragrance sold bare has no box image and no
+     * box price, and the storefront then offers no box at all.
+     */
+    public static function box(): SpatieMediaLibraryFileUpload
+    {
+        return self::single('box');
+    }
+
+    /** A spare slot — a detail shot, the cap, the box open. Optional. */
+    public static function extra(): SpatieMediaLibraryFileUpload
+    {
+        return self::single('extra');
+    }
+
+    private static function single(string $collection): SpatieMediaLibraryFileUpload
+    {
+        return SpatieMediaLibraryFileUpload::make($collection)
+            ->hiddenLabel()
+            ->collection($collection)
+            ->image()
+            ->imageEditor()
+            ->acceptedFileTypes(self::IMAGE_TYPES)
+            ->maxSize(8 * 1024)
+            ->conversion('thumb');
+    }
+
     public static function banner(): SpatieMediaLibraryFileUpload
     {
         return SpatieMediaLibraryFileUpload::make('banner')

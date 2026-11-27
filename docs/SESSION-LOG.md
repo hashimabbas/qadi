@@ -39,3 +39,278 @@ step is now part of the feature workflow.
 Left open deliberately: the Checkout button is disabled, and the storefront UI is
 still English-only. Dev servers were left running on ports 8124, 8125, 8130 and
 8140 — stopping them was outside what the session was allowed to do.
+
+---
+
+## Session — 2026-11-27 — the hero section on the client's campaign image
+
+The client supplied one banner, `main_image.jpeg`, 720×360: three bottles on a
+gilded rock against navy silk, with "The Art of Fragrance", the line "Crafted to
+inspire. Made to last." and three traits (Refined / Elegant / Timeless) already
+set in the artwork.
+
+720px is too small to stretch full-bleed, and its baked-in headline would fight
+our own `QadiWordmark`. So the image was split into two derivatives, generated
+once with GD and committed under `public/images/`:
+
+- `hero-bottles.jpg` — the right-hand 420×360 crop, headline cut away. Shown in
+  the hero's gold-framed plate at close to native size, so the bottles stay sharp.
+- `hero-field.jpg` — the whole frame, gaussian-blurred and darkened. Used
+  full-bleed behind everything, where upscaling no longer shows because the
+  source is already soft.
+
+The SVG `PerfumeBottle` left the home hero: a drawn bottle over a photograph of
+bottles read as two competing subjects. The component still exists and is unused
+on this page only.
+
+Added: the client's tagline and the three trait chips (the icons are lucide
+`Gem` / `Droplet` / `Infinity`), a scroll cue, and `animate-pan` in `app.css` —
+a 34s drift over the backdrop, inside the existing reduced-motion block.
+
+Verified: `composer test` green (105 / 661), `vp build` passing, `tsc` clean, and
+the page driven over HTTP against live MySQL — `/` 200 with the hero markup in
+the response, `/images/hero-bottles.jpg` and `/images/hero-field.jpg` both 200.
+No browser automation is installed here, so the layout was **not** seen rendered.
+
+A dev server was left running on port 8131; stopping it was outside what this
+session was allowed to do.
+
+---
+
+## Session — 2026-11-27 (continued) — the gift box
+
+The client sells some fragrances in a presentation box at a higher price, and
+wants both prices visible rather than the boxed one appearing at the bag.
+
+Modelled as a **second price on the size**, not as a product or an add-on line:
+`product_variants.box_price` holds the whole boxed price (not the surcharge, so
+no later edit to `price` can leave a stale number behind) and is `null` when a
+size is not sold boxed. Sizes are priced independently, because a 100 ml box is
+a different object from a 30 ml one.
+
+In the bag, `cart_items.with_box` joins the unique key: boxed and bare are two
+lines at two prices, removed independently. If staff clear a boxed price while a
+bag sits, `reconcile()` drops the line and says so — charging the bare price
+instead would change what the customer chose.
+
+Images: three slots per fragrance — `gallery` (bare bottle, many, first is the
+thumbnail), `box` and `extra`, both single-file and **optional**. The product
+page's gallery entries carry a `kind`, so ticking the gift box jumps to the
+picture of the boxed bottle instead of leaving the customer looking at what they
+just stopped buying.
+
+Two bugs the suite could not have caught, both found by driving the live site:
+
+- **MySQL errno 1553.** Swapping the `cart_items` unique index failed because
+  the `cart_id` foreign key was standing on it. SQLite rebuilds the table and
+  never sees it. Fixed by creating the new index before dropping the old.
+- **No cart toast has ever reached the browser.** `back()->with('flash', ...)`
+  puts the toast in a session key nobody shares into the page, while the toaster
+  listens on Inertia's flash channel. Four passing tests asserted the session
+  key. Now `Inertia::flash('toast', ...)`, with a regression test that reads
+  `viewData('page')['flash']` — Inertia's flash sits beside `props`, so
+  `assertInertia` cannot see it.
+
+Both are written up in `TRAPS.md`.
+
+Verified live over HTTP against MySQL with a cookie jar and CSRF header: the
+boxed and bare lines of Oud Royale 50 ml priced at 2,750 and 2,400 EGP in the
+same bag (subtotal 7,900), the three image slots served as `bottle` / `box` /
+`extra`, and a forged box on Citrus Dawn — which has none — refused with the
+message now visible on the page. No browser automation is installed, so the
+layout of the new presentation picker was **not** seen rendered.
+
+Left open: the storefront UI is still English-only, so the new copy ("Bottle
+only", "With gift box") is hard-coded English like the rest of the pages; the
+bag's box label comes from `lang/{ar,en}/catalog.php` and is already bilingual.
+
+---
+
+## Session — 2026-11-27 (continued) — the client's answers
+
+Eighteen answers came back from the client and are written up in `BRIEF.md`,
+with each one's consequence for the build and its status. Two of them contradict
+what this project had written down:
+
+- **No payment gateway exists.** Cash on delivery and a hand-reviewed bank
+  transfer are the only methods. Paymob, Fawry and Stripe came from an early
+  stack conversation, not from the client, and are off the plan — `DECISIONS.md`
+  14 supersedes the phase-0 note above.
+- **No SKUs and no barcodes.** The schema makes `sku` required and unique and
+  the admin form demands one. It becomes generated instead — `DECISIONS.md` 16.
+
+Also settled: Sudan is a market, not a delivery destination (one physical shop,
+nothing shipped outside Egypt), customers are individuals, one courier, and
+guest checkout with phone required and email optional.
+
+Still open and listed at the foot of `BRIEF.md`: the courier's tariff file and
+whether it has an API, the bank account shown at checkout, how long an order is
+held while a transfer is reviewed, and who writes the privacy policy.
+
+`CONTEXT-BUDGET.md` was added in the same pass — the reading order for this
+repository and the cheap moves, so a session stops paying twice for what is
+already written down.
+
+---
+
+## Session — 2026-11-27 (continued) — checkout and orders
+
+Phase 6. The shop can now take money, in the two ways the client actually has.
+
+**The order freezes everything.** Name (both locales), SKU, size, box choice,
+unit price, shipping fee. `order_items.product_variant_id` is nullable and
+nothing is read through it — a fragrance deleted next year must not blank out a
+line on this year's order. A test renames the product and raises its price
+after the fact and asserts the order did not move.
+
+**Stock.** `OrderService::place()` locks the variant rows inside the
+transaction, re-checks, decrements, and refuses the whole order rather than
+shipping a short one. If `reconcile()` changed the bag while the checkout form
+was open, the customer is sent back to the cart instead of having a smaller
+order placed for them — they agreed to a basket and a total.
+
+**Guest checkout.** Phone required and normalised to `01XXXXXXXXX` (a custom
+rule takes `+20…`, `0020…`, spaces and dashes), email optional, consent
+required. The confirmation page stands alone: session or UUID token, and a
+**404** — not a 403 — for anyone else, since order numbers are sequential.
+
+**Payment.** Cash on delivery is marked paid at delivery, the only moment that
+knows. A bank transfer holds stock until `payment_due_at`, the confirmation page
+writes the WhatsApp message with the order number and total in it, and the buyer
+attaches the picture. Pressing the button records a _claim_ and moves the order
+into the manager's queue; only a person accepts it. `qadi:expire-orders` runs
+hourly and cancels what nobody confirmed, returning the stock.
+
+**Admin.** An _Orders_ resource with an awaiting-payment tab sorted by age and
+a navigation badge — nothing else would tell the manager a transfer is waiting,
+since the money arrives on WhatsApp, outside the system. Accept / reject / move
+on, no create, no delete. Plus `/admin/shop-settings` for the bank account, the
+WhatsApp number and the hold window, in the database because they are the
+client's facts and will change.
+
+**Also:** SKUs are now generated (`QD-<slug>-<size>`) rather than demanded, and
+the cart's Checkout button is live.
+
+Verified: 144 tests / 905 assertions green, phpstan and pint clean, `tsc` and
+`vp build` clean, and a real purchase driven over HTTP against MySQL — two
+boxed bottles of Oud Royale, Cairo, bank transfer: order **QD-10001**, 5,500 +
+50 = 5,550 EGP, phone stored as `01012345678` from `+20 101 234 5678`, stock
+12 → 10, the bag emptied, the WhatsApp link carrying the order number, and the
+order a 404 to a session that did not place it. The admin panel's behaviour is
+covered by Livewire tests against the real components; **no browser was
+driven** — none is installed here.
+
+Left open: the courier's tariff import, the privacy and terms pages (the
+consent sentence has no page behind it yet), the Arabic UI, and the three
+settings the client still owes — bank account, WhatsApp number, hold window.
+Until the bank account is filled in, bank transfer is not offered at checkout.
+
+---
+
+## Session — 2026-11-27 (continued) — the storefront speaks Arabic
+
+The oldest open item is closed. Arabic sits at the root (`/shop`) and English
+under `/en/shop`, because the shop's customers read Arabic and English is the
+translation — `DECISIONS.md` 18.
+
+Two things made the shape of it:
+
+- **An optional route parameter only matches at the end of a URI**, so
+  `Route::prefix('{locale?}')` served `/en/shop` and 404'd `/shop`. The
+  storefront is registered twice instead, the English group with `en.`-prefixed
+  names, and `App\Support\Locale::route()` resolves them. A plain
+  `route('cart')` would drop an English reader back into Arabic.
+- **Inertia shares props on the way _in_**, before route middleware runs, so
+  reading the locale eagerly in `share()` reported the application default on
+  every page: the whole site answered in English while the URL and `<html
+  lang>` said Arabic. Shared as a closure now. Both are in `TRAPS.md`.
+
+Every UI string moved into `lang/{ar,en}/storefront.php`, shared whole and read
+with `useTranslations()`. Counts go through `choice()` — Arabic has four plural
+forms where English has two — and sentences keep their `:name` placeholders
+rather than being glued together in JSX, which cannot be reordered by a
+translator. Internal links go through `url()`.
+
+Orders now record the locale they were placed in: a queued email renders long
+after the request is gone, and whoever rings the customer needs to know which
+language to open with.
+
+Verified: 150 tests / 960 assertions green, pint, phpstan, `tsc` and `vp build`
+clean, and both languages driven live over HTTP against MySQL — `<html lang>`
+and `dir` correct on every page, the copy rendered server-side in both, the
+switch landing on the same page with its query string, an Arabic order placed
+end to end (QD-10003, name, city, street and notes all round-tripping Arabic),
+the WhatsApp message written in Arabic, and `/admin` still English.
+
+One scare worth knowing about: an Arabic order posted with
+`curl --data-urlencode` stored `?????`, which looks exactly like a database
+charset bug. Windows hands command-line arguments to a program in the ANSI
+codepage, so the text was destroyed before curl saw it — the connection was
+utf8mb4 the whole time. Post a UTF-8 file with `--data-binary @file`. In
+`TRAPS.md`.
+
+Still open: the courier's tariff import, the privacy and terms pages, and the
+three settings the client owes — bank account, WhatsApp number, hold window.
+
+---
+
+## Session — 2026-11-27 (continued) — the privacy policy and the terms
+
+Both pages exist now, in both languages, linked from the footer and from the
+checkout's consent line — which had been asking customers to agree to something
+with no page behind it.
+
+The text is **a draft written here**, not the client's, and not legal advice.
+It was written from what the shop actually does rather than from a template:
+guest checkout, a phone number as the identity of an order, a payment notice
+that lives in a WhatsApp conversation and never on our servers, delivery inside
+Egypt only, three cookies and no tracker. The returns clause says what is
+honest about perfume — an opened bottle cannot be resold, so it comes back only
+if it arrived damaged or wrong.
+
+Prose lives in `lang/{ar,en}/legal.php`, not in the database: it changes once or
+twice a year, it has to be reviewable side by side in both languages, and a
+change to it is something the repository should remember. The numbers it quotes
+— the hold window, the returns window, the contact details — come from the shop
+settings, so a policy cannot drift out of step with the checkout. A test holds
+that: set the hold to 72 hours and the terms say 72.
+
+The contact block renders only once the client fills in an email or phone, so
+nothing ever reads `:email` on a live page.
+
+Verified: 154 tests / 1,013 assertions green, the whole static gate clean, and
+all four pages driven live — Arabic and English, 6 privacy sections and 8 terms
+sections each, rendered server-side, with the footer carrying both links.
+
+Awaiting the client: approval of the wording, the real returns window (14 days
+is the placeholder), the contact email and phone, and whether a lawyer reads it.
+
+---
+
+## Session end — 2026-11-27
+
+Five pieces of work landed today, each written up above: the hero rebuilt on
+the client's campaign image, the gift box, the client's eighteen answers, the
+whole checkout and orders phase, the storefront in Arabic and English, and the
+privacy and terms pages.
+
+Where the project stands: **the shop can take an order end to end.** A customer
+browses in Arabic or English, puts a bottle in the bag boxed or bare, checks
+out as a guest with a phone number, pays cash on delivery or says they have
+transferred, and the manager works the order from `/admin/orders`. 154 tests,
+1,013 assertions, green; pint, PHPStan, `tsc` and `vp build` clean; both
+languages and a full purchase driven live over HTTP against MySQL.
+
+Three bugs were found today that a green suite had hidden, all three only
+visible against the real server: MySQL refusing to drop the index a foreign key
+stood on, the cart's toasts never reaching the browser at all, and Inertia
+sharing props before route middleware had set the locale. They are in
+`TRAPS.md`, which is the reason that file exists.
+
+**The next session starts at `ROADMAP.md`.** The short version: five answers
+are owed by the client, and the bank account is the one that matters — without
+it the shop can only take cash. Everything else that is buildable is listed
+there in the order I would take it, starting with the courier's tariff import.
+
+Nothing was left half-finished. Dev servers were left running on this machine
+(8131 among them); stopping them was outside what the session was allowed to do.

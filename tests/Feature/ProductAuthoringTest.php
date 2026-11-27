@@ -112,6 +112,80 @@ class ProductAuthoringTest extends TestCase
         $this->assertTrue($large->isLowStock());
     }
 
+    /**
+     * The gift box is priced per size and is optional per size: one
+     * bottle may be sold boxed while another of the same fragrance is
+     * not. The boxed price must also beat the bare one, or the choice
+     * offered on the storefront makes no sense.
+     */
+    public function test_a_size_can_be_given_a_gift_box_price(): void
+    {
+        Livewire::test(CreateProduct::class)
+            ->fillForm([
+                'name' => ['ar' => 'عود رويال', 'en' => 'Oud Royale'],
+                'gender' => Gender::Unisex->value,
+                'variants' => [
+                    [
+                        'size_ml' => 50,
+                        'sku' => 'QD-OR-050',
+                        'price' => 2400,
+                        'box_price' => 2750,
+                        'stock_quantity' => 10,
+                        'low_stock_threshold' => 5,
+                        'is_default' => true,
+                        'is_active' => true,
+                    ],
+                    [
+                        'size_ml' => 100,
+                        'sku' => 'QD-OR-100',
+                        'price' => 3200,
+                        'stock_quantity' => 4,
+                        'low_stock_threshold' => 5,
+                        'is_active' => true,
+                    ],
+                ],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $product = Product::query()->firstOrFail();
+
+        $boxed = $product->variants->firstWhere('size_ml', 50);
+        $this->assertTrue($boxed->hasBox());
+        $this->assertSame('2750.00', $boxed->priceFor(withBox: true));
+        $this->assertSame('2400.00', $boxed->priceFor(withBox: false));
+        $this->assertSame(350.0, $boxed->boxSurcharge());
+
+        $bare = $product->variants->firstWhere('size_ml', 100);
+        $this->assertFalse($bare->hasBox());
+        $this->assertNull($bare->boxSurcharge());
+        // Asking for a box it has not got falls back to the bare price;
+        // refusing the sale is CartService's job, not the model's.
+        $this->assertSame('3200.00', $bare->priceFor(withBox: true));
+    }
+
+    public function test_a_gift_box_cannot_cost_less_than_the_bare_bottle(): void
+    {
+        Livewire::test(CreateProduct::class)
+            ->fillForm([
+                'name' => ['ar' => 'عود رويال', 'en' => 'Oud Royale'],
+                'gender' => Gender::Unisex->value,
+                'variants' => [
+                    [
+                        'size_ml' => 50,
+                        'sku' => 'QD-OR-050',
+                        'price' => 2400,
+                        'box_price' => 2000,
+                        'stock_quantity' => 10,
+                        'low_stock_threshold' => 5,
+                        'is_active' => true,
+                    ],
+                ],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['variants.0.box_price']);
+    }
+
     public function test_a_fragrance_cannot_be_saved_without_a_size(): void
     {
         Livewire::test(CreateProduct::class)
