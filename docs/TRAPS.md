@@ -150,6 +150,26 @@ One Arabic trap inside the trap: a count between 3 and 10 takes a plural
 cannot know which it will get. The message says `:min من الأحرف`, which is
 correct for both.
 
+### A new storefront page wears the starter kit's sidebar
+
+`resources/js/app.tsx` picks a layout by component name and falls through to
+`AppLayout` — the signed-in account shell, with Laravel's sidebar, Dashboard,
+Repository and Documentation links. A storefront page has to be named in
+`storefrontPages` to opt out of it. `contact/index` was not, so the contact
+page shipped wrapped in the account shell while being, in every other respect,
+correct.
+
+Two things make this one easy to miss. Inertia renders on the server here, so
+the wrong chrome is in the HTML from the first byte rather than flashing in
+late — a controller test and an `assertInertia` both pass, because the props
+and the component name are right. And a live HTTP check only catches it if you
+grep for what should **not** be there: the run that missed this one grepped the
+same HTML for `Write to us`, found it, and moved on.
+
+When adding a storefront page, add its prefix to `storefrontPages`, then
+confirm against the live page that `Dashboard` and `Documentation` do not
+appear in it.
+
 ### Factory `unique()` exhaustion
 
 `fake()->unique()->randomElement([...6 items])` threw `Maximum retries of 10000

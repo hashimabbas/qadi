@@ -443,3 +443,28 @@ was verified live is how both of its states render.
 
 While looking at the sidebar: _Messages_ had sorted below _Payment settings_.
 The two queues somebody works through daily now sit above the settings page.
+
+---
+
+## Session — 2026-11-28 (continued) — the contact page was wearing the wrong clothes
+
+Hashim sent a screenshot of `/contact` with Laravel's starter-kit sidebar down
+the left of it — Dashboard, Repository, Documentation, beside the brand header.
+
+`app.tsx` chooses a layout by component name and falls through to `AppLayout`;
+a storefront page opts out by being named in the list. `contact/index` was not
+in it. The list is now an array with a comment saying a new page must join it,
+and a `isStorefront()` helper instead of a stack of `case` labels, so the next
+page is added in one obvious place.
+
+Worth being plain about how this got past a live run: Inertia renders on the
+server here, so the account shell was in the HTML I fetched the first time. I
+grepped that HTML for `Write to us`, found it, and called the page verified.
+Checking that the right thing is present is not the same as checking the wrong
+thing is absent. The TRAPS entry says to grep for `Dashboard` on a new
+storefront page, which is the cheap version of that lesson.
+
+Verified after the fix: `/contact`, `/ar/contact`, `/shop` and `/privacy`
+carry none of the three sidebar words, both contact pages still render their
+heading, `/dashboard` still has its shell, and a signed-in customer on
+`/contact` still gets no sidebar.
