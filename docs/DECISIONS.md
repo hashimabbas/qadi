@@ -176,3 +176,19 @@ Sentences keep Laravel's `:name` placeholders rather than being glued together
 in JSX: word order differs between the two languages, and a sentence built from
 three JSX fragments cannot be reordered by a translator. Counts go through
 `choice()`, which knows Arabic has four plural forms where English has two.
+
+### 20. The house's story is told in one place
+
+`/about` does not repeat the story the home page already tells. It reads the
+same `storefront.home.story` lines, so a client edit lands on both pages at
+once and the two can never drift into two accounts of the same business.
+
+What `/about` adds is what the brand book has and the home page has no room
+for: the mission, the vision, the thinking behind the motto, and the mark.
+That copy is the client's own, lifted from `qadi_pdf.pdf` and translated,
+not written here — unlike the legal pages, which say so because they are a
+draft.
+
+The page therefore takes no props and is registered with `Route::inertia`. A
+controller whose only statement is `Inertia::render` is a file to keep in step
+for nothing; when `/about` needs data, it earns a controller then.

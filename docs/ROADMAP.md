@@ -7,9 +7,9 @@ each session, and a wrong line here costs more than a missing one.
 
 ## Start here, next session
 
-**Everything through phase 10 is built**: catalogue, cart, the gift box,
-checkout and orders, the storefront in English and Arabic, the two legal pages
-and the contact page. 177 tests, 1,182 assertions, green. The shop can take an
+**Everything through phase 11 is built**: catalogue, cart, the gift box,
+checkout and orders, the storefront in English and Arabic, the two legal pages,
+the contact page and the house page. 184 tests, 1,306 assertions, green. The shop can take an
 order end to end today, in either language, and answer a question about one.
 
 What is left is in two piles, and the first pile is **not blocked on code**.
@@ -63,6 +63,19 @@ Nothing below can be finished without an answer. All of it is edited at
   `Locale::route()`).
 - Nothing automated may ever accept a payment. A person does, and the order
   records which person — `DECISIONS.md` 15.
+
+### Dead links still in the header and the footer
+
+`/about` and `/contact` are built. These still point nowhere and should either
+be built or removed from `site-footer.tsx`:
+
+- `/collection` — linked from the header and the footer. Probably `/shop`
+  filtered, which would make it a redirect rather than a page.
+- `/shipping`, `/returns` — the terms of sale already answer both; these could
+  redirect to `/terms` with an anchor.
+- `/orders/track` — the customer account area, item 2 above.
+- `/shop?type=discovery`, `/shop?type=gift` — the shop takes no `type`
+  filter, so both land on an unfiltered shop today.
 
 ### Known gaps, independent of the next phase
 
@@ -177,6 +190,20 @@ Nothing below can be finished without an answer. All of it is edited at
   contact details — so a policy can never contradict the checkout.
 - Linked from the footer and from the checkout's consent line.
 
+### Phase 11 — `/about`, the house page
+
+- Built from the client's own brand book, `qadi_pdf.pdf` (14 pages, all of
+  them images — the text was read off rendered pages, not extracted).
+- Mission, vision, the thinking behind "The Art of Fragrance" / «فن العطور»,
+  and a section on the mark that renders the traced logo rather than a
+  picture of it. The story is **not** repeated: it is read from
+  `home.story`, one copy for both pages (`DECISIONS.md` 20).
+- `id="mission"` is load-bearing — the footer has linked `/about#mission`
+  since the storefront was built.
+- `StorefrontLayoutTest` now guards **every** storefront page against the
+  starter-kit shell, in both languages. It was proved to fail by taking
+  `about/` back out of `app.tsx`.
+
 ### Phase 10 — the contact page and the shop's inbox
 
 - `/contact` in both languages. The header and the footer had linked it since
@@ -208,6 +235,7 @@ Nothing below can be finished without an answer. All of it is edited at
 - English is now the required locale on an admin text field, because a
   fragrance with no English name would render blank on the root.
 
+**Test suite at the end of phase 11: 184 tests, 1,306 assertions, green.**
 **Test suite at the end of phase 10: 177 tests, 1,182 assertions, green.**
 **Test suite at the end of phase 9: 155 tests, 1,020 assertions, green.**
 **Test suite at the end of phase 8: 154 tests, 1,013 assertions, green.**

@@ -112,10 +112,10 @@ export function useTranslations() {
         );
 
     /**
-     * A storefront path in the language being read: `/shop` in Arabic,
-     * `/en/shop` in English. Every internal link goes through this —
-     * a bare href would silently drop an English reader back into
-     * Arabic on the next page.
+     * A storefront path in the language being read: `/shop` in English,
+     * `/ar/shop` in Arabic. Every internal link goes through this — a
+     * bare href would silently drop an Arabic reader back into English
+     * on the next page.
      */
     const url = (path: string): string => {
         const clean = path.startsWith('/') ? path : `/${path}`;

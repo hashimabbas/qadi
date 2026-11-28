@@ -102,6 +102,57 @@ return [
         ],
     ],
 
+    'about' => [
+        'title' => 'About QADI',
+        'eyebrow' => 'The House',
+        'heading' => 'The Art of Fragrance',
+        // The motto in the *other* language: it belongs to the identity,
+        // so both pages show both, and the page tags it with its own lang.
+        'motto_other' => 'فن العطور',
+        'intro' => 'At QADI we believe a fragrance is not merely a blend of scents and ingredients. It is an art form.',
+        'philosophy' => 'Our motto reflects how we work: an unforgettable scent asks for vision, for craftsmanship, and for the hand of a true artist. Every bottle tells a story, every scent carries a feeling, and every fragrance is made to outlast the season it was born in.',
+
+        'mission' => [
+            'eyebrow' => 'Our Mission',
+            'heading' => 'Crafting excellence in every scent',
+            'intro' => 'We create premium perfumes that combine exceptional quality, artistic craftsmanship and long-lasting performance, to deliver a luxurious sensory experience.',
+            'ingredients' => 'High-quality ingredients, sourced from the finest fragrance houses.',
+            'lasting' => 'Scents that last, and that are remembered.',
+            'packaging' => 'Packaging as elegant as what it holds.',
+            'service' => 'Exceptional service, and a premium shopping experience.',
+            'innovation' => 'Continuous innovation, never at the cost of quality.',
+        ],
+
+        'vision' => [
+            'eyebrow' => 'Our Vision',
+            'heading' => 'Shaping the future of luxury fragrance',
+            'intro' => 'To become Egypt’s most admired luxury perfume brand, setting new standards in fragrance, craftsmanship and customer experience.',
+            'first_choice' => 'The first choice of those who love a fine fragrance.',
+            'timeless' => 'Timeless scents with an identity of their own.',
+            'recognised' => 'A house known for elegance, exclusivity and innovation.',
+            'confidence' => 'Confidence and self-expression, in every bottle.',
+        ],
+
+        'mark' => [
+            'eyebrow' => 'The Mark',
+            'heading' => 'Anatomy of a timeless mark',
+            'intro' => 'The symbol and the wordmark are drawn to work as one: a single identity, precise and unmistakable.',
+            'circle_title' => 'The circle',
+            'circle_body' => 'A thick, unbroken ring — an ode to luxury, to perfection, and to design that does not date.',
+            'word_title' => 'The word',
+            'word_body' => 'QADI is set in no standard typeface. It was drawn for the house, and the letter A is where that shows most.',
+            'palette_title' => 'The colours',
+            'palette_body' => 'Midnight navy and Arabian gold, with champagne and soft sand kept for the quieter detail.',
+        ],
+
+        'cta' => [
+            'heading' => 'Find the one that is yours',
+            'body' => 'Every fragrance in the house was composed to be worn, not admired from a shelf.',
+            'shop' => 'Explore the collection',
+            'contact' => 'Talk to us',
+        ],
+    ],
+
     'shop' => [
         'title' => 'Shop',
         'eyebrow' => 'The Collection',

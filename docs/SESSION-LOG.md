@@ -468,3 +468,54 @@ Verified after the fix: `/contact`, `/ar/contact`, `/shop` and `/privacy`
 carry none of the three sidebar words, both contact pages still render their
 heading, `/dashboard` still has its shell, and a signed-in customer on
 `/contact` still gets no sidebar.
+
+---
+
+## Session — 2026-11-28 (continued) — `/about`, from the client's brand book
+
+Hashim handed over `qadi_pdf.pdf`, the brand book. All 14 pages are images, so
+there is no text to extract: the pages were rendered to PNG and read. Worth
+knowing for next time — `pdftotext` returns nothing on this file and that is
+not a broken file.
+
+What the book gave, and what went on the page: the story (already on the home
+page), the mission and its five commitments, the vision and its four, the
+thinking behind the motto — "The Art of Fragrance" / «فن العطور» — and the
+anatomy of the mark. The copy is the client's own, translated, not written
+here; that is the difference between this page and the legal ones, which say
+in their own text that they are a draft.
+
+The story is told once. `/about` reads `home.story`, so a client edit lands on
+both pages and the two cannot drift into two accounts of the same business —
+`DECISIONS.md` 20, which also says why the route is a `Route::inertia` and not
+a controller that would only call `Inertia::render`.
+
+`id="mission"` is load-bearing: the footer has linked `/about#mission` since
+the storefront was built. Between this page and the contact page, four dead
+links in the header and footer are now live; the five that remain are listed
+in `ROADMAP.md` with what each one probably wants to be.
+
+**The layout trap, now guarded properly.** Yesterday's fix added `contact/` to
+`app.tsx` and documented the trap; `about/` would have walked into it again.
+`StorefrontLayoutTest` now checks every storefront page in both languages for
+the starter kit's `Documentation` and `Repository`, and the failure message
+names the one line that fixes it. It was proved to fail: `about/` was taken
+back out of `app.tsx`, the assets rebuilt, and the test reported
+`/about is wearing the account shell` before the file was restored.
+
+A detail that guard depends on, and which nearly made it worthless: Inertia
+renders on the server here, so the shell is in the HTML — but SSR renders from
+the **built** bundle. A page added since the last `npm run build` is not in it,
+SSR falls back, and the shell is absent for the wrong reason. The suite has to
+run against a current build for that test to mean anything.
+
+Verified: 184 tests / 1,306 assertions green, pint, PHPStan, `tsc` and
+`vp build` clean. Driven live: `/about` is `lang="en" dir="ltr"` and `/ar/about`
+is `lang="ar" dir="rtl"`, both server-rendered with the mission, vision, mark
+and story in place, neither carrying a sidebar word, the mission anchor
+present, and every link on the Arabic page pointing into `/ar`. The only Latin
+words rendered on the Arabic page are `English` (the switcher), `Fragrance`
+(the English motto, shown on purpose) and `QADI`.
+
+Not verified: how it looks. There is no browser in this session, so the page
+was read as HTML, never seen. Somebody should open it at both widths.

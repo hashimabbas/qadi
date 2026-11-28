@@ -37,6 +37,13 @@ $storefront = function (): void {
     Route::get('products/{slug}', ProductController::class)->name('products.show');
 
     /*
+     * The house. No controller: the page takes no data, and a controller
+     * that only calls `Inertia::render` is a file to keep in step for
+     * nothing. Its words are in `storefront.php` with the rest.
+     */
+    Route::inertia('about', 'about/index')->name('about');
+
+    /*
      * The two pages the checkout's consent line points at. Public, and
      * reachable in both languages like everything else.
      */
