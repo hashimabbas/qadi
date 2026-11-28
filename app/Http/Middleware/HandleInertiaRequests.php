@@ -63,7 +63,7 @@ class HandleInertiaRequests extends Middleware
             'locale' => fn (): array => [
                 'current' => Locale::current(),
                 'direction' => Locale::isRtl() ? 'rtl' : 'ltr',
-                // What React puts in front of its own links: '' or '/en'.
+                // What React puts in front of its own links: '' or '/ar'.
                 'prefix' => Locale::prefix(),
                 'supported' => array_map(
                     fn (string $locale): array => [

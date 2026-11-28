@@ -15,31 +15,30 @@ use Tests\TestCase;
 /**
  * The storefront in two languages.
  *
- * Arabic is the shop's own language and sits at the root; English is the
- * translation and lives under `/en`. The language is in the URL and
- * nowhere else, so a page can be shared, bookmarked and indexed in the
- * language it was read in.
+ * English sits at the root; Arabic is fully translated and lives under
+ * `/ar`. The language is in the URL and nowhere else, so a page can be
+ * shared, bookmarked and indexed in the language it was read in.
  */
 class LocaleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_root_is_arabic_and_the_en_prefix_is_english(): void
+    public function test_the_root_is_english_and_the_ar_prefix_is_arabic(): void
     {
         $this->get('/')->assertInertia(
             fn (AssertableInertia $page) => $page
-                ->where('locale.current', 'ar')
-                ->where('locale.direction', 'rtl')
-                ->where('locale.prefix', '')
-                ->where('translations.nav.shop', 'المتجر'),
-        );
-
-        $this->get('/en')->assertInertia(
-            fn (AssertableInertia $page) => $page
                 ->where('locale.current', 'en')
                 ->where('locale.direction', 'ltr')
-                ->where('locale.prefix', '/en')
+                ->where('locale.prefix', '')
                 ->where('translations.nav.shop', 'Shop'),
+        );
+
+        $this->get('/ar')->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->where('locale.current', 'ar')
+                ->where('locale.direction', 'rtl')
+                ->where('locale.prefix', '/ar')
+                ->where('translations.nav.shop', 'المتجر'),
         );
     }
 
@@ -50,12 +49,12 @@ class LocaleTest extends TestCase
     public function test_the_document_carries_the_language_and_direction(): void
     {
         $this->get('/')
-            ->assertSee('lang="ar"', false)
-            ->assertSee('dir="rtl"', false);
-
-        $this->get('/en')
             ->assertSee('lang="en"', false)
             ->assertSee('dir="ltr"', false);
+
+        $this->get('/ar')
+            ->assertSee('lang="ar"', false)
+            ->assertSee('dir="rtl"', false);
     }
 
     public function test_every_storefront_page_answers_in_both_languages(): void
@@ -65,7 +64,7 @@ class LocaleTest extends TestCase
 
         foreach (['/shop', '/products/oud-royale', '/cart'] as $path) {
             $this->get($path)->assertOk();
-            $this->get('/en'.$path)->assertOk();
+            $this->get('/ar'.$path)->assertOk();
         }
     }
 
@@ -77,24 +76,38 @@ class LocaleTest extends TestCase
             ->create(['stock_quantity' => 5, 'is_active' => true]);
 
         $this->post('/cart', ['variant' => $variant->id]);
-        $arabic = $this->get('/cart')->viewData('page')['flash']['toast']['message'] ?? null;
+        $english = $this->get('/cart')->viewData('page')['flash']['toast']['message'] ?? null;
 
-        $this->post('/en/cart', ['variant' => $variant->id]);
-        $english = $this->get('/en/cart')->viewData('page')['flash']['toast']['message'] ?? null;
+        $this->post('/ar/cart', ['variant' => $variant->id]);
+        $arabic = $this->get('/ar/cart')->viewData('page')['flash']['toast']['message'] ?? null;
 
         $this->assertSame('أُضيف إلى حقيبتك.', $arabic);
         $this->assertSame('Added to your bag.', $english);
     }
 
     /**
-     * A redirect must not drop an English reader back into Arabic, which
-     * is what `route('cart')` on its own would do: the English routes
+     * A redirect must not drop an Arabic reader back into English, which
+     * is what `route('cart')` on its own would do: the Arabic routes
      * carry their own names.
      */
     public function test_a_redirect_keeps_the_reader_in_their_language(): void
     {
-        $this->get('/en/checkout')->assertRedirect('/en/cart');
+        $this->get('/ar/checkout')->assertRedirect('/ar/cart');
         $this->get('/checkout')->assertRedirect('/cart');
+    }
+
+    /**
+     * English lived under `/en` until the root was handed to it, and those
+     * URLs were public. A shop link is mostly query string, so the filters
+     * have to survive the hop.
+     */
+    public function test_the_old_english_urls_are_redirected_to_the_root(): void
+    {
+        $this->get('/en')->assertRedirect('/');
+        $this->get('/en/shop')->assertRedirect('/shop');
+        $this->get('/en/shop?sort=newest')->assertRedirect('/shop?sort=newest');
+
+        $this->assertSame(301, $this->get('/en/cart')->getStatusCode());
     }
 
     public function test_an_order_remembers_the_language_it_was_placed_in(): void
@@ -105,8 +118,8 @@ class LocaleTest extends TestCase
 
         Governorate::factory()->create(['code' => 'cairo', 'is_active' => true]);
 
-        $this->post('/en/cart', ['variant' => $variant->id]);
-        $response = $this->post('/en/checkout', [
+        $this->post('/ar/cart', ['variant' => $variant->id]);
+        $response = $this->post('/ar/checkout', [
             'customer_name' => 'Hasan Ali',
             'customer_phone' => '01012345678',
             'governorate' => 'cairo',
@@ -118,12 +131,12 @@ class LocaleTest extends TestCase
 
         $order = Order::query()->firstOrFail();
 
-        $this->assertSame('en', $order->locale);
+        $this->assertSame('ar', $order->locale);
 
-        // And it sent them to the English confirmation, not the Arabic
+        // And it sent them to the Arabic confirmation, not the English
         // one — `route('orders.show')` alone would have done the latter.
         $response->assertRedirect(
-            "/en/orders/{$order->number}?t={$order->token}",
+            "/ar/orders/{$order->number}?t={$order->token}",
         );
     }
 }

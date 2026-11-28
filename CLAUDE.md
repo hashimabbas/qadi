@@ -29,10 +29,15 @@ These are settled. Do not reopen them without being asked to.
    `:root` and `.dark` in `resources/css/app.css` hold _identical_ values on
    purpose, so inherited shadcn `dark:` utilities resolve the same. Laravel's
    appearance switcher was deleted deliberately — do not restore it.
-2. **Everything customer-facing is bilingual.** Arabic first, English second.
-   Translatable model text lives in JSON columns via `spatie/laravel-translatable`.
-   UI strings live in `lang/ar` + `lang/en`. The page `dir` is driven by locale
-   in `resources/views/app.blade.php`.
+2. **Everything customer-facing is bilingual**, and neither language is
+   optional. **English owns the root** (`/shop`) and Arabic lives under `/ar`
+   — the client's call, 2026-11-28; `DECISIONS.md` 18 has what the swap cost
+   and why it is not worth undoing. `SetLocale::DEFAULT` is the one constant
+   that decides it. Translatable model text lives in JSON columns via
+   `spatie/laravel-translatable`; English is the required locale in the admin
+   because the root would otherwise render blank. UI strings live in `lang/ar`
+   and `lang/en`. The page `dir` is driven by locale in
+   `resources/views/app.blade.php`.
 3. **Money goes through `App\Support\Money`.** EGP, no fraction digits, Latin
    digits in Arabic on purpose. Never format a price inline, never ship a raw
    decimal to React. A resource sends `{amount, formatted}`.

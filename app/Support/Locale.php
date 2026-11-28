@@ -9,8 +9,8 @@ use App\Http\Middleware\SetLocale;
 /**
  * Where a storefront URL points, in the language the visitor is reading.
  *
- * The storefront is registered twice — Arabic at the root, English under
- * `/en` with `en.`-prefixed route names. This is the one place that knows
+ * The storefront is registered twice — English at the root, Arabic under
+ * `/ar` with `ar.`-prefixed route names. This is the one place that knows
  * that, so controllers and mailables name a route and nothing else.
  */
 class Locale
@@ -47,7 +47,7 @@ class Locale
     /**
      * The path prefix the front end puts in front of its own links.
      *
-     * Empty for Arabic, `/en` for English — the same rule the routes
+     * Empty for English, `/ar` for Arabic — the same rule the routes
      * follow, handed to React once in the shared props.
      */
     public static function prefix(?string $locale = null): string

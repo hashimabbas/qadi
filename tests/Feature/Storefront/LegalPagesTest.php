@@ -25,7 +25,7 @@ class LegalPagesTest extends TestCase
     {
         foreach (['/privacy', '/terms'] as $path) {
             $this->get($path)->assertOk();
-            $this->get('/en'.$path)->assertOk();
+            $this->get('/ar'.$path)->assertOk();
         }
     }
 
@@ -35,13 +35,13 @@ class LegalPagesTest extends TestCase
             fn (AssertableInertia $page) => $page
                 ->component('legal/show')
                 ->where('document', 'privacy')
-                ->where('title', 'سياسة الخصوصية')
+                ->where('title', 'Privacy Policy')
                 ->has('sections', 6),
         );
 
-        $this->get('/en/privacy')->assertInertia(
+        $this->get('/ar/privacy')->assertInertia(
             fn (AssertableInertia $page) => $page
-                ->where('title', 'Privacy Policy')
+                ->where('title', 'سياسة الخصوصية')
                 ->has('sections', 6),
         );
     }
@@ -55,7 +55,7 @@ class LegalPagesTest extends TestCase
     {
         Settings::put(['payment_hold_hours' => 72, 'returns_days' => 7]);
 
-        $this->get('/en/terms')->assertInertia(
+        $this->get('/terms')->assertInertia(
             fn (AssertableInertia $page) => $page
                 ->where('title', 'Terms of Sale')
                 // `where` hands a closure a Collection, not an array.
@@ -71,13 +71,13 @@ class LegalPagesTest extends TestCase
     /** Nothing is left reading ":email" when the client has given none. */
     public function test_the_contact_block_is_absent_until_there_is_something_to_quote(): void
     {
-        $this->get('/en/privacy')->assertInertia(
+        $this->get('/privacy')->assertInertia(
             fn (AssertableInertia $page) => $page->where('contact.body', null),
         );
 
         Settings::put(['contact_email' => 'hello@qadi.test']);
 
-        $this->get('/en/privacy')->assertInertia(
+        $this->get('/privacy')->assertInertia(
             fn (AssertableInertia $page) => $page->where(
                 'contact.body',
                 fn (string $body): bool => str_contains($body, 'hello@qadi.test')

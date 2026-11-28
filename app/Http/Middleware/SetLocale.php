@@ -11,30 +11,32 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Decides which language the storefront speaks.
  *
- * Arabic lives at the root — `/shop` — and English under `/en/shop`. The
- * shop's customers read Arabic; English is the translation, and that
- * ordering is the same one the brand book and the admin panel use.
+ * English lives at the root — `/shop` — and Arabic under `/ar/shop`. That
+ * is the client's call, taken on 2026-11-28; it was the other way round
+ * until then, and `DECISIONS.md` 18 records what the swap cost.
  *
  * A locale in the URL and nowhere else means a page can be shared, bookmarked
- * and indexed in the language it was read in. The cookie only decides where
- * `/` sends a returning visitor who typed the bare domain.
+ * and indexed in the language it was read in. The cookie is written for a
+ * returning visitor's sake but nothing reads it yet: `/` always answers in
+ * the default language, which is what keeps the root cacheable.
  */
 class SetLocale
 {
-    public const SUPPORTED = ['ar', 'en'];
+    /** The site's own language first, the translation second. */
+    public const SUPPORTED = ['en', 'ar'];
 
-    /** Arabic is the shop's own language and sits at the root. */
-    public const DEFAULT = 'ar';
+    /** English is the shop's shop window and sits at the root. */
+    public const DEFAULT = 'en';
 
-    /** English is the translation and lives under its own prefix. */
-    public const SECONDARY = 'en';
+    /** Arabic is still fully translated; it lives under its own prefix. */
+    public const SECONDARY = 'ar';
 
     public const COOKIE = 'qadi_locale';
 
     public function handle(Request $request, Closure $next): Response
     {
-        // The route name says which group matched: the English group
-        // carries an `en.` prefix, everything else is the Arabic root.
+        // The route name says which group matched: the secondary group
+        // carries an `ar.` prefix, everything else is the English root.
         $locale = str_starts_with((string) $request->route()?->getName(), self::SECONDARY.'.')
             ? self::SECONDARY
             : self::DEFAULT;

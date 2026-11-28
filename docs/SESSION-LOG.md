@@ -314,3 +314,132 @@ there in the order I would take it, starting with the courier's tariff import.
 
 Nothing was left half-finished. Dev servers were left running on this machine
 (8131 among them); stopping them was outside what the session was allowed to do.
+
+---
+
+## Session — 2026-11-28 — English at the root, Arabic under `/ar`
+
+The client asked for English to be the site's default language. Taken as the
+full swap rather than a redirect at `/`: English now owns the bare address
+(`/shop`), Arabic lives under `/ar/shop`, and the language is still in the URL
+and nowhere else. The half-measure — Arabic keeps the root, `/` bounces new
+visitors to `/en` — was offered and declined, and it would have left the next
+session reading a root that contradicted its own default.
+
+The app code was four lines. `SetLocale::DEFAULT` and `::SECONDARY` were the
+only things that knew which language sat where; `Locale::route()`,
+`Locale::prefix()`, the shared Inertia prop and the React link helper all read
+through them, and the language switch strips whichever prefix it finds rather
+than naming one. Phase 7 built it that way on purpose and the bill came due
+cheaply.
+
+Three things were not free:
+
+- **The old `/en/...` URLs** would have 404ed. They are permanently redirected
+  to the root — and `Route::permanentRedirect` silently dropped the query
+  string, which a bare-path test would never have caught. It is a closure now.
+  In `TRAPS.md`.
+- **The old Arabic URLs cannot be redirected at all.** `/shop` was Arabic and
+  is English today; the old address and the new one are the same string, so
+  nothing can tell an old Arabic link from a new English one. Anything indexed
+  in Arabic under the root answers in English from now on and `/ar` starts
+  from zero. This is the real cost of the swap, it is one-way, and it is
+  written into `DECISIONS.md` 18 so nobody prices a swap back as cheap.
+- **English is the required locale in the admin now**, not Arabic: a fragrance
+  with no English name would render blank on the page the root serves. The
+  English tab comes first in the bilingual field for the same reason.
+
+Verified: 155 tests / 1,020 assertions green, pint, PHPStan, `tsc` and
+`vp build` clean — and driven live over HTTP against MySQL, which is where the
+redirect bug showed up. `/` and `/shop` answer in English with `lang="en"
+dir="ltr"`, `/ar` and `/ar/shop` in Arabic with `lang="ar" dir="rtl"`, both
+rendered server-side; the five legacy `/en` paths 301 with their queries
+intact; `/admin` is still English. Two orders were placed end to end on the
+dev database — QD-10004 in Arabic under `/ar` (name, city, street and notes
+all round-tripping Arabic, confirmation at `/ar/orders/...`) and QD-10005 in
+English at the root. Wayfinder was regenerated with `--with-form`; without
+that flag `tsc` fails on the starter kit's auth pages.
+
+Still open, unchanged by today: the courier's tariff import and the five
+answers the client owes — `ROADMAP.md`.
+
+---
+
+## Session — 2026-11-28 (continued) — the contact page and the shop's inbox
+
+`/contact` exists in both languages and stores what is written there in
+`contact_messages`, worked from `/admin/contact-messages`. The header and the
+footer had pointed at `/contact` since the storefront was built, so this closed
+a dead link rather than adding a destination.
+
+Nothing is emailed anywhere, deliberately. The shop has no inbox this code
+controls, and a message lost in a mail queue is worse than one sitting in a
+list with a badge on it — the admin _is_ the inbox. The queue is oldest-first,
+because in a list of enquiries the oldest is the one that has been ignored
+longest, which is the opposite of how the orders list reads.
+
+Choices worth not re-deriving:
+
+- **Phone required, email optional** — the same bargain the checkout strikes,
+  because the shop answers on WhatsApp. The cost is that `EgyptianPhone`
+  rejects a number from outside Egypt; the shop ships nowhere else, so that
+  trade was already made. If a foreign enquiry ever matters, this is the line
+  to change.
+- **The message records its locale**, like an order, so staff reply in the
+  language it was written in rather than guessing from the name.
+- **No IP address is stored.** The published privacy policy lists what the shop
+  keeps; adding a category of personal data it does not mention would make that
+  page a lie.
+- **Marking handled names the person who did it**, and reopening keeps the
+  note. Delete exists but is labelled for spam — a real message is kept.
+- Five posts a minute per IP. It is the only public endpoint that writes a row
+  with no cart and no purchase behind it.
+- `Field`, `Fieldset` and the input styling moved out of the checkout page into
+  `components/storefront/form.tsx`. Two forms that look different read as two
+  different shops.
+
+**A real bug the green suite hid, found by driving the Arabic page live:** the
+form answered `أدخل رقم موبايل مصري` and `The name field must be at least 3
+characters` in the same error bag. Custom rules were translated; everything
+Laravel generates itself was not, because the project had no
+`lang/ar/validation.php`. **The checkout had the same hole since phase 6** and
+no test saw it — the suite asserted which fields failed, never what the
+sentence said. The new file covers the rules both forms use plus Arabic field
+names, and is trimmed on purpose so missing keys fall back to English key by
+key. A second trap inside it: Arabic pluralises a count of 3–10 and singularises
+11 upwards, and one validation line cannot know which it gets, so the message
+reads `:min من الأحرف`, which is correct for both. Both in `TRAPS.md`.
+
+Verified: 175 tests / 1,170 assertions green, pint and PHPStan clean, `tsc` and
+`vp build` clean. Driven live over HTTP against MySQL: `/contact` and
+`/ar/contact` render server-side with the right `lang`/`dir` and translated
+topic labels; two messages posted end to end, one in Arabic through a UTF-8
+file (name, message and all round-tripping Arabic, phone normalised from
+`+20 101 234 5678` to `01012345678`, locale `ar`) and one in English; a post
+with no consent, a landline and a two-character message rejected with every
+sentence in Arabic; the sixth post in a minute answered 429 and wrote no row.
+
+**The admin screens, driven live afterwards.** An admin user was created for
+this machine — `admin@qadi.test`, `super-admin`, with a generated password left
+in a file outside the repository, never typed as an argument (rule 6). Logging
+in through Fortify's `POST /login` gives Filament a session on the same guard,
+so the panel was then driven over HTTP: the list renders every sender with the
+Arabic name intact, the translated topic badges, the language column and the
+`— waiting` placeholders; the sidebar badge and the _Waiting_ tab badge read
+the same count and both fell from 4 to 3 when one message was handled; the
+record page shows the Arabic body, a `wa.me` link built from the stored number,
+_Mark handled_ and no _Reopen_ while a message waits, and after handling the
+_Handling_ section appears with the staff member's name and note while _Reopen_
+replaces _Mark handled_. The rest of the panel still answers 200.
+
+Two things curl could not do, and what covers them instead: **Filament's tabs,
+search and filters are Livewire state, not URL state** — a request carrying
+`?activeTab=all` or `?tableFilters[...]` renders the default tab, so an earlier
+reading of that output as "the All tab is missing a row" was wrong. They are
+covered by `ContactMessageAdminTest` against the real page class, and tests for
+the search and the topic and language filters were added once this was
+understood. The _Mark handled_ action's own write is covered there too; what
+was verified live is how both of its states render.
+
+While looking at the sidebar: _Messages_ had sorted below _Payment settings_.
+The two queues somebody works through daily now sit above the settings page.

@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Banknote, ChevronLeft, Landmark, ShieldCheck } from 'lucide-react';
 import { useMemo } from 'react';
+import { Field, Fieldset, inputClass } from '@/components/storefront/form';
 import {
     Eyebrow,
     GoldDivider,
@@ -421,56 +422,6 @@ export default function Checkout({
 }
 
 /* ------------------------------------------------------------------ */
-
-const inputClass = cn(
-    'h-12 w-full rounded-sm border border-gold/25 bg-midnight/60 px-4',
-    'text-sand placeholder:text-sand/30',
-    'transition-colors outline-none focus:border-gold',
-);
-
-function Fieldset({
-    legend,
-    children,
-}: {
-    legend: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <fieldset>
-            <legend className="text-[0.68rem] tracking-[0.26em] text-gold uppercase">
-                {legend}
-            </legend>
-            <div className="mt-5 space-y-5">{children}</div>
-        </fieldset>
-    );
-}
-
-function Field({
-    label,
-    hint,
-    error,
-    children,
-}: {
-    label: string;
-    hint?: string;
-    error?: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <label className="block">
-            <span className="mb-2 flex items-baseline justify-between gap-3">
-                <span className="text-sm text-sand/80">{label}</span>
-                {hint && <span className="text-xs text-sand/40">{hint}</span>}
-            </span>
-            {children}
-            {error && (
-                <span className="mt-2 block text-xs text-burgundy-light">
-                    {error}
-                </span>
-            )}
-        </label>
-    );
-}
 
 function Row({
     label,

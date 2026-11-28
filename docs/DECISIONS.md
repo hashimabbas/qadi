@@ -131,21 +131,38 @@ The storefront therefore takes Egyptian addresses only, prices in EGP only, and
 has no country selector. This is a business fact, not a limitation to design
 around; revisit only if the client starts shipping.
 
-### 18. Arabic at the root, English under `/en`
+### 18. English at the root, Arabic under `/ar`
 
-The shop's customers read Arabic, so Arabic is the site and English is the
-translation — the same ordering the brand book and the admin's bilingual tabs
-already use. `/shop` is Arabic; `/en/shop` is English.
+`/shop` is English; `/ar/shop` is Arabic. Both are complete — this is which
+one owns the bare address, not which one exists.
 
 The language lives in the URL and nowhere else. A cookie-only switch would
 serve two languages from one address: unshareable, unbookmarkable, and
-indexable in only one of them. The cookie that `SetLocale` does set decides
-nothing except which language a returning visitor gets at `/`.
+indexable in only one of them. `SetLocale` still writes a locale cookie, but
+nothing reads it, and nothing should without a reason: a root that answers
+differently per visitor cannot be cached or crawled reliably.
 
 Mechanically the storefront is registered twice, because an optional route
-parameter only matches at the end of a URI (see TRAPS). The English group's
-names carry an `en.` prefix and `App\Support\Locale::route()` resolves them,
-so no controller knows the site is bilingual.
+parameter only matches at the end of a URI (see TRAPS). The prefixed group's
+names carry an `ar.` prefix and `App\Support\Locale::route()` resolves them,
+so no controller knows the site is bilingual. One constant decides the whole
+scheme — `SetLocale::DEFAULT`.
+
+**This was the other way round until 2026-11-28**, when the client asked for
+English at the root. What the swap cost, so nobody has to re-derive it:
+
+- The old English URLs (`/en/shop`) are permanently redirected to the root,
+  query string and all. That redirect is in `routes/web.php` and is expected
+  to stay for as long as the old links do.
+- **The old Arabic URLs cannot be redirected and were not.** `/shop` was
+  Arabic and is English now; the old address and the new one are the same
+  string, so there is no way to tell an old Arabic link from a new English
+  one. Anything indexed in Arabic under the root simply answers in English
+  from now on, and `/ar/shop` has to earn its ranking again. This is the real
+  price of the swap and it is one-way — swapping back would cost it twice.
+- A fragrance's **English** name is the required one in the admin now
+  (`App\Filament\Support\Translated`), because a product with no English
+  copy would render blank on the page the root serves. It was Arabic before.
 
 ### 19. React reads strings from one shared bundle, not from props per page
 

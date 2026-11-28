@@ -17,7 +17,7 @@ export interface LocaleOption {
 export interface LocaleProp {
     current: string;
     direction: 'rtl' | 'ltr';
-    /** '' for Arabic, '/en' for English. */
+    /** '' for English, which owns the root, and '/ar' for Arabic. */
     prefix: string;
     supported: LocaleOption[];
 }

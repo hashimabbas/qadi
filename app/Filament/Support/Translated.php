@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Support;
 
+use App\Http\Middleware\SetLocale;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Textarea;
@@ -25,17 +26,18 @@ use Filament\Schemas\Components\Tabs\Tab;
  */
 class Translated
 {
-    /** Locale code => tab label. Arabic first: it is the primary market. */
+    /** Locale code => tab label. English first: it is what the root serves. */
     public const LOCALES = [
-        'ar' => 'العربية',
         'en' => 'English',
+        'ar' => 'العربية',
     ];
 
     /**
      * A single-line translated field, e.g. a product name.
      *
-     * `$required` applies to Arabic only by default: the site must always
-     * have Arabic copy, while English may be filled in later.
+     * `$required` applies to English only by default: English is what the
+     * site's root serves, so a fragrance with no English name would render
+     * blank on the main storefront. Arabic may be filled in after.
      */
     public static function text(
         string $name,
@@ -49,7 +51,7 @@ class Translated
             fn (string $locale) => TextInput::make("{$name}.{$locale}")
                 ->label($label)
                 ->maxLength($maxLength)
-                ->required($required && $locale === 'ar'),
+                ->required($required && $locale === SetLocale::DEFAULT),
         );
     }
 

@@ -38,7 +38,9 @@ class ShopSettings extends Page implements HasSchemas
 
     protected static ?string $title = 'Payment settings';
 
-    protected static ?int $navigationSort = 2;
+    // Last in Sales: the two lists above it are worked daily, this page
+    // is opened when the client changes a fact.
+    protected static ?int $navigationSort = 3;
 
     protected string $view = 'filament.pages.shop-settings';
 

@@ -135,21 +135,26 @@ reference is nullable and nothing is displayed through it.
 
 ## Language
 
-The storefront is bilingual in the URL: Arabic at the root, English under
-`/en` (`DECISIONS.md` 18). `SetLocale` reads which of the two route groups
-matched, sets the application locale, and drops a year-long cookie that only
-decides where a bare `/` sends a returning visitor.
+The storefront is bilingual in the URL: English at the root, Arabic under
+`/ar` (`DECISIONS.md` 18 — it was the reverse until 2026-11-28). `SetLocale`
+reads which of the two route groups matched and sets the application locale.
+It also drops a year-long locale cookie, which nothing reads: the root answers
+in English for everyone, which is what keeps it cacheable.
 
 - **Server strings** live in `lang/{ar,en}` as they always have — the cart's
   toasts, the catalogue's size label, the gift-box label on an order line.
+- **Validation messages**: `lang/ar/validation.php` covers the rules the
+  storefront's forms use, plus Arabic field names. It is a trimmed file on
+  purpose; missing keys fall back to English one key at a time. Without it an
+  Arabic form answers half in English — see TRAPS.
 - **UI strings** live in `lang/{ar,en}/storefront.php` and are shared whole as
   an Inertia prop. React reads them through `useTranslations()`:
   `t('cart.total')`, `choice('shop.results', n)` for counts (Arabic has four
   plural forms), and `url('/shop')` for every internal link, which prefixes
-  `/en` when English is being read.
+  `/ar` when Arabic is being read.
 - **Server-side URLs** go through `App\Support\Locale::route()`, because the
-  English routes carry `en.`-prefixed names. A bare `route('cart')` would send
-  an English reader back into Arabic.
+  Arabic routes carry `ar.`-prefixed names. A bare `route('cart')` would send
+  an Arabic reader back into English.
 - **An order records the locale it was placed in**, so a queued email renders
   in the right language long after the request is gone and staff know which
   language to open a phone call with.

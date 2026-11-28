@@ -103,19 +103,52 @@ in a second `Schema::table` call. The same ordering applies in reverse in
 **before** `$next($request)`, so anything a route's own middleware sets is not
 in place yet. Reading `app()->getLocale()` there eagerly reported the
 application default on every page — the whole storefront answered in English
-while the URL, the `<html lang>` and the routes all said Arabic. A closure
+while the URL, the `<html lang>` and the routes all said otherwise. A closure
 fixes it, because Inertia resolves closures at render time. **Anything a route
 middleware decides must be shared as a closure, never as a value.** Guarded by
-`LocaleTest::test_the_root_is_arabic_and_the_en_prefix_is_english`.
+`LocaleTest::test_the_root_is_english_and_the_ar_prefix_is_arabic`.
 
 ### An optional route parameter only matches at the end of a URI
 
 `Route::prefix('{locale?}')` cannot match `/shop` — Laravel's compiled regex
-allows an omitted segment only in the trailing position, so `/en/shop` worked
+allows an omitted segment only in the trailing position, so `/ar/shop` worked
 and `/shop` was a 404. The storefront is therefore registered twice: once at
-the root for Arabic, once under `/en` with `en.`-prefixed route names, and
+the root for English, once under `/ar` with `ar.`-prefixed route names, and
 `App\Support\Locale::route()` picks the right name. A plain `route('cart')`
-in a controller silently sends an English reader back into Arabic.
+in a controller silently sends an Arabic reader back into English.
+
+### `Route::permanentRedirect` throws the query string away
+
+The legacy `/en/...` redirect looked right and was tested with a bare path.
+Live, `/en/shop?family=oud&sort=newest` landed on `/shop` with no filters —
+Laravel's redirect route substitutes URI parameters into the destination and
+stops there. A shop link is mostly query string, so the redirect is a closure
+that reads `$request->getQueryString()` and appends it. Guarded by
+`LocaleTest::test_the_old_english_urls_are_redirected_to_the_root`, which now
+asserts a path _with_ a query.
+
+### Half an Arabic form: Laravel's own validation messages are English
+
+The contact form's Arabic page returned `أدخل رقم موبايل مصري` and
+`The name field must be at least 3 characters` **in the same error bag**. A
+custom rule and a `messages()` override are translated because the project
+wrote them; everything Laravel generates itself — `required`, `min`, `max`,
+`email`, `enum` — fell back to English because there was no
+`lang/ar/validation.php`. The checkout had the same hole since it was built and
+no test saw it: the suite asserted _which_ fields failed, never what the
+sentence said.
+
+`lang/ar/validation.php` now holds the rules the storefront's two forms use,
+plus an `attributes` list so a message names the field as the customer sees it
+rather than as the column is spelt. It is deliberately not the full published
+file: anything missing falls back to English key by key. Guarded by
+`ContactTest::test_the_arabic_form_answers_entirely_in_arabic`, which rejects
+any run of three Latin letters in the bag.
+
+One Arabic trap inside the trap: a count between 3 and 10 takes a plural
+(`3 أحرف`) and 11 upwards a singular (`11 حرفًا`), and one validation line
+cannot know which it will get. The message says `:min من الأحرف`, which is
+correct for both.
 
 ### Factory `unique()` exhaustion
 

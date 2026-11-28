@@ -205,6 +205,22 @@ export interface PaymentMethodOption {
     label: string;
 }
 
+/** The contact page's topic picker, labelled by the server in the reader's language. */
+export interface ContactTopicOption {
+    value: string;
+    label: string;
+}
+
+/**
+ * The ways to reach the shop that the client has actually filled in.
+ * Each one is null until there is something to print.
+ */
+export interface ContactReach {
+    email: string | null;
+    phone: string | null;
+    whatsapp: string | null;
+}
+
 export interface OrderLine {
     name: string;
     sizeLabel: string;

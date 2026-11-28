@@ -246,15 +246,15 @@ class ShopTest extends TestCase
         $this->get('/shop')->assertInertia(
             fn (AssertableInertia $page) => $page
                 ->where('products.data.0.price.amount', '2400.00')
+                ->where('products.data.0.price.formatted', "EGP\u{a0}2,400"),
+        );
+
+        $this->get('/ar/shop')->assertInertia(
+            fn (AssertableInertia $page) => $page
                 ->where(
                     'products.data.0.price.formatted',
                     "\u{200f}2,400\u{a0}\u{62c}.\u{645}.\u{200f}",
                 ),
-        );
-
-        $this->get('/en/shop')->assertInertia(
-            fn (AssertableInertia $page) => $page
-                ->where('products.data.0.price.formatted', "EGP\u{a0}2,400"),
         );
     }
 }

@@ -1,16 +1,16 @@
 # Roadmap
 
-Status as of **2026-11-27**. Keep this file honest: it is the first thing read
+Status as of **2026-11-28**. Keep this file honest: it is the first thing read
 each session, and a wrong line here costs more than a missing one.
 
 ---
 
 ## Start here, next session
 
-**Everything through phase 8 is built**: catalogue, cart, the gift box,
-checkout and orders, the storefront in Arabic and English, and the two legal
-pages. 154 tests, 1,013 assertions, green. The shop can take an order
-end to end today.
+**Everything through phase 10 is built**: catalogue, cart, the gift box,
+checkout and orders, the storefront in English and Arabic, the two legal pages
+and the contact page. 177 tests, 1,182 assertions, green. The shop can take an
+order end to end today, in either language, and answer a question about one.
 
 What is left is in two piles, and the first pile is **not blocked on code**.
 
@@ -28,6 +28,8 @@ Nothing below can be finished without an answer. All of it is edited at
 4. **Approval of the legal text**, the **returns window** (14 days is the
    placeholder) and the **contact email and phone**. The text is a draft
    written here, not the client's, and a lawyer should read it — `BRIEF.md`.
+   The email and phone are now printed on `/contact` as well, which shows a
+   fallback sentence until they arrive.
 5. **The courier's tariff file** — a sample, in whatever format it arrives in —
    and whether the courier has an API. `BRIEF.md` 13, 14.
 
@@ -40,6 +42,8 @@ Nothing below can be finished without an answer. All of it is edited at
    importer against a CSV of `code,fee,days_min,days_max` and adapt later.
 2. **Customer account area**: order history looked up by phone, tracking,
    saved addresses. Guests already place orders, so this is additive.
+   The contact page's `topic = order` messages are the manual version of
+   this, and how often they arrive is the argument for building it.
 3. **Transactional emails beyond the confirmation**: shipped, delivered,
    cancelled. The order already records its locale, so they render in the
    language the customer bought in.
@@ -52,9 +56,11 @@ Nothing below can be finished without an answer. All of it is edited at
 - `composer test` is the gate, and **a green suite is not evidence** — it has
   now hidden five real bugs in this project. Drive the real routes over HTTP
   against MySQL afterwards. `TRAPS.md` is short and worth the two minutes.
-- The storefront is bilingual **in the URL**: Arabic at `/shop`, English at
-  `/en/shop`. Never write a bare `href="/shop"` in a component (use `url()`)
-  and never `route('cart')` for a storefront redirect (use `Locale::route()`).
+- The storefront is bilingual **in the URL**: English at `/shop`, Arabic at
+  `/ar/shop` — swapped round on 2026-11-28, so an older note that says the
+  opposite is stale. Never write a bare `href="/shop"` in a component (use
+  `url()`) and never `route('cart')` for a storefront redirect (use
+  `Locale::route()`).
 - Nothing automated may ever accept a payment. A person does, and the order
   records which person — `DECISIONS.md` 15.
 
@@ -62,8 +68,10 @@ Nothing below can be finished without an answer. All of it is edited at
 
 - **GE SS Arabic font files** have not been supplied. Cairo is the default and
   `--font-arabic` lists GE SS first, so dropping the files in is a no-code change.
-- **No admin user exists on the dev machine** until someone runs
-  `php artisan qadi:admin`.
+- **An admin user now exists on this dev machine** — `admin@qadi.test`,
+  `super-admin`. Its password was generated into a scratch file outside the
+  repository and is not recorded here; another machine needs
+  `php artisan qadi:admin`, run interactively.
 
 ---
 
@@ -150,8 +158,9 @@ Nothing below can be finished without an answer. All of it is edited at
 
 ### Phase 7 — the storefront in Arabic
 
-- Arabic at the root, English under `/en`; `SetLocale`, `App\Support\Locale`,
-  and the storefront's routes registered twice with `en.`-prefixed names.
+- Both languages in the URL; `SetLocale`, `App\Support\Locale`, and the
+  storefront's routes registered twice with a prefixed name on the secondary
+  group. Arabic owned the root as built; **phase 9 swapped that**.
 - `lang/{ar,en}/storefront.php` — every word the storefront says — shared whole
   as an Inertia prop and read through `useTranslations()`: `t`, `choice` for
   Arabic's four plural forms, and `url()` for every internal link.
@@ -168,6 +177,39 @@ Nothing below can be finished without an answer. All of it is edited at
   contact details — so a policy can never contradict the checkout.
 - Linked from the footer and from the checkout's consent line.
 
+### Phase 10 — the contact page and the shop's inbox
+
+- `/contact` in both languages. The header and the footer had linked it since
+  the storefront was built; it was a dead link until now.
+- `contact_messages`: name, phone, optional email, topic, the message, and
+  **the language it was written in**, so staff answer in it. No IP address —
+  the published privacy policy lists what the shop keeps, and this would have
+  made that page a lie.
+- The page prints only the direct lines the client has filled in. All three are
+  still blank, so today it shows one sentence instead of an empty block.
+- Admin at `/admin/contact-messages`: a _Waiting_ queue oldest-first with a
+  navigation badge, a WhatsApp action that opens the sender's own number, and
+  _Mark handled_ which records which person did it. No create. Delete exists,
+  for spam only.
+- The POST is throttled to five a minute per IP — the only public endpoint that
+  writes a row with no purchase behind it.
+- **`lang/ar/validation.php`**, written because the Arabic form answered half in
+  English. It fixes the checkout's messages at the same time. See TRAPS.
+
+### Phase 9 — English at the root, Arabic under `/ar`
+
+- The client asked for English to own the bare address. `SetLocale::DEFAULT`
+  is the one constant that decides it, so the swap was four lines of app code
+  — the architecture was built for this (`DECISIONS.md` 18).
+- The old `/en/...` URLs are permanently redirected to the root, query string
+  included. **The old Arabic URLs were not and cannot be**: `/shop` was
+  Arabic and is English now, so the old and new addresses are the same
+  string. Arabic has to earn its ranking again under `/ar`.
+- English is now the required locale on an admin text field, because a
+  fragrance with no English name would render blank on the root.
+
+**Test suite at the end of phase 10: 177 tests, 1,182 assertions, green.**
+**Test suite at the end of phase 9: 155 tests, 1,020 assertions, green.**
 **Test suite at the end of phase 8: 154 tests, 1,013 assertions, green.**
 **Test suite at the end of phase 7: 150 tests, 960 assertions, green.**
 **Test suite at the end of phase 6: 144 tests, 905 assertions, green.**
