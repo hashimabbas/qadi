@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Filament\Widgets\LatestOrders;
+use App\Filament\Widgets\NeedsAttention;
+use App\Filament\Widgets\ShopPulse;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -63,6 +66,13 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
+                // Order matters: what needs doing, then how the shop is
+                // doing, then a way into the orders themselves. The greeting
+                // card goes last — it is the least useful thing on the page,
+                // and until now it was the only thing on it.
+                NeedsAttention::class,
+                ShopPulse::class,
+                LatestOrders::class,
                 AccountWidget::class,
             ])
             ->middleware([
