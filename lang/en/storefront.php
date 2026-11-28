@@ -23,6 +23,8 @@ return [
         'shop' => 'Shop',
         'about' => 'About',
         'contact' => 'Contact',
+        // Kept for the account icon, which is out of the header until
+        // customer accounts exist. BRIEF 17: the shop is guest-first.
         'account' => 'Account',
         'cart' => 'Bag',
         'brand_home' => 'QADI — home',

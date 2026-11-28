@@ -68,6 +68,28 @@ class StorefrontLayoutTest extends TestCase
         }
     }
 
+    /**
+     * The header promises nothing the shop cannot keep.
+     *
+     * The account icon pointed at `/login`, which is Fortify's — the shop
+     * has no customer accounts and BRIEF 17 says it is guest-first. A
+     * customer who followed it signed in and landed on the starter kit's
+     * placeholder dashboard. The icon is out until accounts exist; the
+     * `nav.account` strings stay for when they do.
+     */
+    public function test_the_storefront_header_offers_no_account_door(): void
+    {
+        foreach (['/', '/ar'] as $path) {
+            $content = (string) $this->get($path)->assertOk()->getContent();
+
+            $this->assertStringNotContainsString(
+                'href="/login"',
+                $content,
+                "{$path} still shows the account icon — the shop has no customer accounts to send anyone to.",
+            );
+        }
+    }
+
     /** The account area keeps the shell it is for. */
     public function test_the_account_area_still_has_its_shell(): void
     {

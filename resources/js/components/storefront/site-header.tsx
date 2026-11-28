@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Menu, ShoppingBag, User, X } from 'lucide-react';
+import { Menu, ShoppingBag, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { QadiLockup } from '@/components/brand/qadi-mark';
 import { useTranslations } from '@/lib/i18n';
@@ -64,9 +64,6 @@ export function SiteHeader() {
 
                 <div className="flex items-center gap-1">
                     <LanguageSwitch />
-                    <IconButton label={t('nav.account')} href="/login">
-                        <User className="size-[1.15rem]" />
-                    </IconButton>
                     <IconButton
                         label={t('nav.cart')}
                         href={url('/cart')}
