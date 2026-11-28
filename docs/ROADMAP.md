@@ -9,8 +9,24 @@ each session, and a wrong line here costs more than a missing one.
 
 **Everything through phase 11 is built**: catalogue, cart, the gift box,
 checkout and orders, the storefront in English and Arabic, the two legal pages,
-the contact page and the house page. 187 tests, 1,318 assertions, green. The shop can take an
-order end to end today, in either language, and answer a question about one.
+the contact page and the house page. 187 tests, 1,318 assertions, green. The
+shop can take an order end to end today, in either language, and answer a
+question about one.
+
+> **The code is not on `main`.** Phases 9 to 11 live on the branch
+> `contact-page-and-english-default`, pushed to `origin`, four commits ahead of
+> `main` at `396b903`. Merge it or open a pull request before building on top,
+> or the next branch starts from a shop whose root is still Arabic.
+
+**Two things a human has to do before the next feature**, because this session
+could not:
+
+- **Look at the storefront in a browser**, at desktop and phone width. Four
+  pages are new or changed and none of them has been seen by anybody: `/about`,
+  `/contact`, and the Arabic typography everywhere now that Cairo actually
+  carries Arabic glyphs. The `font-display` slots are the ones to check —
+  the home page's Arabic motto and the price figures.
+- **Decide what happens to `main`**, above.
 
 What is left is in two piles, and the first pile is **not blocked on code**.
 
@@ -51,7 +67,7 @@ Nothing below can be finished without an answer. All of it is edited at
    both language trees, and `hreflang` pairs — the URL scheme is already right
    for it (`DECISIONS.md` 18).
 
-### Before touching anything, know these three
+### Before touching anything, know these four
 
 - `composer test` is the gate, and **a green suite is not evidence** — it has
   now hidden five real bugs in this project. Drive the real routes over HTTP
@@ -63,6 +79,11 @@ Nothing below can be finished without an answer. All of it is edited at
   `Locale::route()`).
 - Nothing automated may ever accept a payment. A person does, and the order
   records which person — `DECISIONS.md` 15.
+- **A new storefront page needs two lines elsewhere**: its prefix in
+  `storefrontPages` in `resources/js/app.tsx`, or it ships wearing the starter
+  kit's sidebar, and its route registered inside the `$storefront` closure so
+  both languages get it. `StorefrontLayoutTest` catches the first, but only
+  against a current `npm run build` — SSR renders from the built bundle.
 
 ### Dead links still in the header and the footer
 

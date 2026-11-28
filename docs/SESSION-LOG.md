@@ -571,3 +571,60 @@ Noticed, not changed: Archivo ships 28 face declarations (seven weights, roman
 and italic, two formats) and `public/hot` is left over from a `npm run dev`
 somewhere — with it present, Laravel serves assets from the Vite dev server
 rather than the build.
+
+---
+
+## Session end — 2026-11-28
+
+Six pieces of work landed, each written up above: English took the root and
+Arabic moved to `/ar`; the contact page and the shop's inbox; the starter
+kit's sidebar taken off the contact page; `/about` built from the client's
+brand book; and Cairo made the Arabic face in fact rather than in name.
+
+**Where the project stands.** The shop takes an order end to end in either
+language, answers a question about one from `/admin/contact-messages`, and now
+has the three pages a visitor looks for before buying — the house, contact, and
+the legal pair. 187 tests, 1,318 assertions, green; pint, PHPStan, `tsc` and
+`vp build` clean; every feature driven live over HTTP against MySQL, and the
+admin panel driven in a real signed-in session.
+
+**Five bugs a green suite hid, all five found only by driving the thing.** The
+suite grew from 154 tests to 187 and every one of these has a regression test:
+
+1. `Route::permanentRedirect` silently drops the query string, so the legacy
+   `/en/shop?family=oud` landed on an unfiltered shop.
+2. The contact page shipped wrapped in the starter kit's account shell,
+   because a new storefront page has to be named in `app.tsx`.
+3. An Arabic form answered with translated custom messages and untranslated
+   Laravel ones in the same error bag — no `lang/ar/validation.php` existed,
+   and the checkout had the same hole since phase 6.
+4. Cairo was being downloaded and preloaded with no Arabic glyphs in it; the
+   Arabic storefront had been rendering in a system font since phase 0.
+5. A Tailwind font utility outranks `:lang(ar)`, so the home page's Arabic
+   motto fell past every named face to the system's cursive.
+
+All five are in `TRAPS.md`, which is the reason that file exists. The pattern
+worth carrying: **the live run only catches what you grep for.** Number 2 was
+sitting in HTML this session had already fetched and read — it was found by a
+screenshot, because the check looked for what should be there and never for
+what should not.
+
+**What this session could not do**, and is owed:
+
+- **Nobody has seen the pages.** No browser here. `/about`, `/contact` and the
+  Arabic typography have been read as HTML only.
+- **The work is on a branch**, `contact-page-and-english-default`, pushed, four
+  commits ahead of `main`. `main` is untouched at `396b903`.
+- An admin user, `admin@qadi.test` with `super-admin`, now exists on this dev
+  machine. Its generated password sits in a scratch file outside the
+  repository, which a reboot may clear; another machine wants
+  `php artisan qadi:admin`, run interactively.
+
+**Left running on this machine**: a Vite dev server on 5173, which is not this
+session's and which `public/hot` points at. Every `php artisan serve` this
+session started was stopped.
+
+**The next session starts at `ROADMAP.md`.** The short version: merge the
+branch, look at the storefront in a browser, then build the courier tariff
+import — and the bank account is still the client answer that matters most,
+because without it the shop can only take cash.
