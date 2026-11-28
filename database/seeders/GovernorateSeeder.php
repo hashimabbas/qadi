@@ -8,55 +8,75 @@ use App\Models\Governorate;
 use Illuminate\Database\Seeder;
 
 /**
- * Egypt's 27 governorates with starting delivery rates.
+ * Egypt's 27 governorates at RN Express's rates.
  *
- * Rates are grouped by how far the courier has to go — Greater Cairo and
- * Alexandria, then the Delta and Canal, then Upper Egypt, then the
- * frontier governorates. They are a starting point the shop edits in the
- * admin as its courier tariff changes; the seeder never overwrites a
- * rate that has already been set.
+ * The figures are the courier's own tariff (`trans_prices.pdf`,
+ * 2026-11-28), not estimates. Its nine bands, in working days rather
+ * than its headline hours: pickup runs four days a week and closes at
+ * 5pm, so a Wednesday-evening order does not leave before Saturday and
+ * "48 hours" would be a promise the shop breaks once a week.
+ *
+ * Two kinds of row carry an exception, each marked where it sits. Cairo,
+ * Giza and Suez are priced by district and cannot be one number each;
+ * Matrouh, New Valley and North Sinai are in no band at all and ship
+ * unlisted, because an order the shop cannot cost is worse than an order
+ * it cannot take.
+ *
+ * The shop edits all of this in the admin as the tariff changes, and the
+ * seeder never overwrites a rate that already exists — an existing
+ * database was moved onto these figures by the `apply_rn_express_tariff`
+ * migration instead.
  */
 class GovernorateSeeder extends Seeder
 {
-    /** @var list<array{string, string, string, int, int, int}> */
+    /** @var list<array{string, string, string, int, int, int, bool}> */
     private const GOVERNORATES = [
-        // code, English, Arabic, fee, min days, max days
-        ['cairo', 'Cairo', 'القاهرة', 50, 1, 2],
-        ['giza', 'Giza', 'الجيزة', 50, 1, 2],
-        ['qalyubia', 'Qalyubia', 'القليوبية', 55, 2, 3],
-        ['alexandria', 'Alexandria', 'الإسكندرية', 60, 2, 3],
+        // code, English, Arabic, fee, min days, max days, listed
+        // Split by district in the tariff: 70 central, 75 outer Cairo, 80
+        // outer Giza. They hold the lower figure until zones exist, so the
+        // shop absorbs the difference on an outlying address.
+        ['cairo', 'Cairo', 'القاهرة', 70, 2, 4, true],
+        ['giza', 'Giza', 'الجيزة', 70, 2, 4, true],
 
-        ['beheira', 'Beheira', 'البحيرة', 65, 2, 4],
-        ['gharbia', 'Gharbia', 'الغربية', 65, 2, 4],
-        ['dakahlia', 'Dakahlia', 'الدقهلية', 65, 2, 4],
-        ['monufia', 'Monufia', 'المنوفية', 65, 2, 4],
-        ['kafr-el-sheikh', 'Kafr El Sheikh', 'كفر الشيخ', 70, 2, 4],
-        ['sharqia', 'Sharqia', 'الشرقية', 65, 2, 4],
-        ['damietta', 'Damietta', 'دمياط', 70, 2, 4],
+        ['alexandria', 'Alexandria', 'الإسكندرية', 95, 2, 4, true],
+        ['qalyubia', 'Qalyubia', 'القليوبية', 95, 2, 4, true],
+        ['dakahlia', 'Dakahlia', 'الدقهلية', 95, 2, 4, true],
+        ['gharbia', 'Gharbia', 'الغربية', 95, 2, 4, true],
+        ['sharqia', 'Sharqia', 'الشرقية', 95, 2, 4, true],
+        ['beheira', 'Beheira', 'البحيرة', 95, 2, 4, true],
+        ['kafr-el-sheikh', 'Kafr El Sheikh', 'كفر الشيخ', 95, 2, 4, true],
+        ['monufia', 'Monufia', 'المنوفية', 95, 2, 4, true],
 
-        ['port-said', 'Port Said', 'بورسعيد', 70, 2, 4],
-        ['ismailia', 'Ismailia', 'الإسماعيلية', 70, 2, 4],
-        ['suez', 'Suez', 'السويس', 70, 2, 4],
+        // Ain Sokhna lies in Suez but in the 160 band; 100 until zones.
+        ['suez', 'Suez', 'السويس', 100, 2, 4, true],
+        ['ismailia', 'Ismailia', 'الإسماعيلية', 100, 2, 4, true],
+        ['port-said', 'Port Said', 'بورسعيد', 100, 2, 4, true],
+        ['damietta', 'Damietta', 'دمياط', 100, 2, 4, true],
 
-        ['fayoum', 'Fayoum', 'الفيوم', 70, 3, 5],
-        ['beni-suef', 'Beni Suef', 'بني سويف', 70, 3, 5],
-        ['minya', 'Minya', 'المنيا', 75, 3, 5],
-        ['asyut', 'Asyut', 'أسيوط', 75, 3, 5],
-        ['sohag', 'Sohag', 'سوهاج', 80, 3, 6],
-        ['qena', 'Qena', 'قنا', 80, 3, 6],
-        ['luxor', 'Luxor', 'الأقصر', 85, 4, 6],
-        ['aswan', 'Aswan', 'أسوان', 90, 4, 7],
+        ['fayoum', 'Fayoum', 'الفيوم', 110, 3, 5, true],
+        ['beni-suef', 'Beni Suef', 'بني سويف', 110, 3, 5, true],
+        ['minya', 'Minya', 'المنيا', 110, 3, 5, true],
 
-        ['red-sea', 'Red Sea', 'البحر الأحمر', 110, 4, 7],
-        ['new-valley', 'New Valley', 'الوادي الجديد', 120, 5, 8],
-        ['matrouh', 'Matrouh', 'مطروح', 110, 4, 7],
-        ['north-sinai', 'North Sinai', 'شمال سيناء', 120, 5, 8],
-        ['south-sinai', 'South Sinai', 'جنوب سيناء', 120, 5, 8],
+        ['asyut', 'Asyut', 'أسيوط', 115, 3, 5, true],
+        ['sohag', 'Sohag', 'سوهاج', 115, 3, 5, true],
+        ['qena', 'Qena', 'قنا', 115, 3, 5, true],
+        ['luxor', 'Luxor', 'الأقصر', 115, 3, 5, true],
+        ['aswan', 'Aswan', 'أسوان', 115, 3, 5, true],
+
+        ['red-sea', 'Red Sea', 'البحر الأحمر', 160, 4, 7, true],
+        ['south-sinai', 'South Sinai', 'جنوب سيناء', 160, 4, 7, true],
+
+        // In no band of the tariff at all. The fee is the nearest band's,
+        // kept only so the row is not zero; it is never charged while the
+        // governorate stays unlisted.
+        ['matrouh', 'Matrouh', 'مطروح', 160, 4, 7, false],
+        ['new-valley', 'New Valley', 'الوادي الجديد', 160, 4, 7, false],
+        ['north-sinai', 'North Sinai', 'شمال سيناء', 160, 4, 7, false],
     ];
 
     public function run(): void
     {
-        foreach (self::GOVERNORATES as $index => [$code, $en, $ar, $fee, $min, $max]) {
+        foreach (self::GOVERNORATES as $index => [$code, $en, $ar, $fee, $min, $max, $listed]) {
             Governorate::firstOrCreate(
                 ['code' => $code],
                 [
@@ -64,7 +84,7 @@ class GovernorateSeeder extends Seeder
                     'shipping_fee' => $fee,
                     'delivery_days_min' => $min,
                     'delivery_days_max' => $max,
-                    'is_active' => true,
+                    'is_active' => $listed,
                     'sort_order' => $index,
                 ],
             );

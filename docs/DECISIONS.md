@@ -192,3 +192,46 @@ draft.
 The page therefore takes no props and is registered with `Route::inertia`. A
 controller whose only statement is `Inertia::render` is a file to keep in step
 for nothing; when `/about` needs data, it earns a controller then.
+
+### 21. Shipping rates are the courier's, and a governorate the courier has not priced is not for sale
+
+Every rate in `governorates` was invented until 2026-11-28 — a plausible
+starting point put in before the shop had a courier. RN Express's tariff
+(`trans_prices.pdf`) came in 25 to 50 EGP higher on every line, so each order
+outside Cairo had been losing the shop money since the first one, silently:
+nothing failed, nothing was logged, the figures were simply wrong.
+
+Twenty-one governorates map to one band each and now carry the courier's
+figure. Three do not, and they are different problems:
+
+- **Cairo, Giza and Suez are priced by district.** The tariff charges 70 for
+  central Cairo and Giza, 75 for outer Cairo, 80 for outer Giza, and puts Ain
+  Sokhna — which lies inside Suez governorate — in the 160 band while Suez
+  itself is 100. One number per governorate cannot say that, so they are left
+  as they are until a zone field exists. The customer will pick their own zone
+  from the tariff's own wording, which is the client's call (2026-11-28): the
+  tariff never defines "outskirts", and the shop should not guess at an address
+  it cannot see.
+- **Matrouh, New Valley and North Sinai appear in no band at all.** They ship
+  inactive rather than priced at a guess. An order the shop cannot cost is
+  worse than an order it cannot take, and `is_active` already removes a
+  governorate from both the checkout list and the request's validation, so no
+  new mechanism was needed.
+
+The quoted window is the tariff's in **working days**, not its headline hours.
+The courier collects four days a week — Saturday, Sunday, Tuesday, Wednesday,
+last pickup 5pm — so an order placed on Wednesday evening does not leave before
+Saturday. "48 hours" is a promise that breaks itself once a week.
+
+Existing databases were moved by a migration, not by the seeder: the seeder
+deliberately never overwrites a rate, because the shop edits rates in the admin
+and a seeder that clobbered them would undo that work on every deploy. The
+seeder's own figures were updated too, so a fresh install starts correct.
+
+`ShippingTariffTest` holds the tariff as assertions. It is meant to fail when
+somebody edits a rate without the courier having changed one — the only way
+this class of bug announces itself.
+
+**Still open, and not this decision's to settle:** whether the customer pays
+the courier's figure exactly or a margin over it, what the courier charges to
+collect cash on delivery, and the three split governorates' zones.

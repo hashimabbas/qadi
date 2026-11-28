@@ -45,16 +45,32 @@ Nothing below can be finished without an answer. All of it is edited at
    written here, not the client's, and a lawyer should read it — `BRIEF.md`.
    The email and phone are now printed on `/contact` as well, which shows a
    fallback sentence until they arrive.
-5. **The courier's tariff file** — a sample, in whatever format it arrives in —
-   and whether the courier has an API. `BRIEF.md` 13, 14.
+5. **Three answers about shipping**, now that RN Express's tariff has
+   arrived (`trans_prices.pdf`, applied 2026-11-28 — `DECISIONS.md` 21):
+    - **From the client:** does the customer pay the courier's figure exactly,
+      or a margin over it? The courier bills 25 EGP per return and 60 EGP for
+      a pickup under 7 orders, and nothing covers those today. This blocks the
+      zone work, because it changes every figure.
+    - **From the courier:** what does collecting cash on delivery cost? The
+      tariff is silent and most orders are cash.
+    - **From the courier:** 48 hours from when — pickup, or registration?
 
 ### Buildable now, in the order I would take them
 
-1. **The courier tariff import** is the next real feature, and the sample file
-   decides its shape. A Filament action that reads the file, shows a diff
-   against the 27 governorates, and applies it in a transaction. Never a silent
-   overwrite of live fees. If the sample is still not here tomorrow, build the
-   importer against a CSV of `code,fee,days_min,days_max` and adapt later.
+1. **Shipping zones.** The tariff is in (`DECISIONS.md` 21): 21 governorates
+   carry the courier's real figure and 3 unquoted ones are unlisted. What is
+   left is the 3 priced by district — Cairo, Giza and Suez. A `zones` table
+   under `governorates`, a second select on checkout that appears only for a
+   governorate that has zones, and the chosen zone stored on the order so the
+   shop can later compare it against what the courier actually billed. The
+   customer picks their own zone, in the tariff's own wording, by the client's
+   decision. **Waiting on the margin answer above** — it changes every figure,
+   and the rates should not be typed in twice.
+
+    An import screen is not worth building yet: the tariff is a one-page
+    price list that changes rarely, and the admin already edits rates. Build
+    it when the shop has changed rates by hand more than twice.
+
 2. **Customer account area**: order history looked up by phone, tracking,
    saved addresses. Guests already place orders, so this is additive.
    The contact page's `topic = order` messages are the manual version of
