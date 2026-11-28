@@ -9,7 +9,7 @@ each session, and a wrong line here costs more than a missing one.
 
 **Everything through phase 11 is built**: catalogue, cart, the gift box,
 checkout and orders, the storefront in English and Arabic, the two legal pages,
-the contact page and the house page. 184 tests, 1,306 assertions, green. The shop can take an
+the contact page and the house page. 187 tests, 1,318 assertions, green. The shop can take an
 order end to end today, in either language, and answer a question about one.
 
 What is left is in two piles, and the first pile is **not blocked on code**.
@@ -79,8 +79,11 @@ be built or removed from `site-footer.tsx`:
 
 ### Known gaps, independent of the next phase
 
-- **GE SS Arabic font files** have not been supplied. Cairo is the default and
-  `--font-arabic` lists GE SS first, so dropping the files in is a no-code change.
+- **GE SS Arabic font files** have not been supplied. Cairo is the Arabic face
+  the shop ships, and GE SS is **no longer named in any stack**: with no files
+  in the project, naming it only handed the page to a private copy installed
+  on one visitor's machine. Adding it later is now a small code change — an
+  `@font-face` plus putting GE SS first in `--font-arabic` — not a no-op.
 - **An admin user now exists on this dev machine** — `admin@qadi.test`,
   `super-admin`. Its password was generated into a scratch file outside the
   repository and is not recorded here; another machine needs
@@ -235,7 +238,7 @@ be built or removed from `site-footer.tsx`:
 - English is now the required locale on an admin text field, because a
   fragrance with no English name would render blank on the root.
 
-**Test suite at the end of phase 11: 184 tests, 1,306 assertions, green.**
+**Test suite at the end of phase 11: 187 tests, 1,318 assertions, green.**
 **Test suite at the end of phase 10: 177 tests, 1,182 assertions, green.**
 **Test suite at the end of phase 9: 155 tests, 1,020 assertions, green.**
 **Test suite at the end of phase 8: 154 tests, 1,013 assertions, green.**

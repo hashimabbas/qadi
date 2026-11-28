@@ -13,10 +13,8 @@ export default defineConfig({
             refresh: true,
             fonts: [
                 // QADI brand typography. 'GE SS' is a licensed Arabic
-                // face and is not served by Bunny, so Cairo is the agreed
-                // Arabic default. If the licensed GE SS files are ever
-                // added to the project, they take precedence via the
-                // --font-arabic stack in app.css.
+                // face, is not served by Bunny and is not in the project,
+                // so Cairo is the Arabic face the shop actually ships.
                 bunny('Archivo', {
                     weights: [100, 300, 400, 500, 600, 700, 900],
                     styles: ['normal', 'italic'],
@@ -25,7 +23,16 @@ export default defineConfig({
                     weights: [400, 700],
                 }),
                 bunny('Cairo', {
-                    weights: [200, 300, 400, 500, 600, 700, 900],
+                    // The five the storefront actually sets: light
+                    // through bold. 200 and 900 were being downloaded
+                    // and preloaded for nothing, which pays for the
+                    // Arabic subset below twice over.
+                    weights: [300, 400, 500, 600, 700],
+                    // Without this the plugin's default, `['latin']`,
+                    // fetches a Cairo with no Arabic glyphs in it — the
+                    // whole Arabic storefront then fell through to
+                    // whatever sans the reader's system happens to have.
+                    subsets: ['arabic', 'latin'],
                 }),
             ],
         }),

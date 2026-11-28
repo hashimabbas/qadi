@@ -519,3 +519,55 @@ words rendered on the Arabic page are `English` (the switcher), `Fragrance`
 
 Not verified: how it looks. There is no browser in this session, so the page
 was read as HTML, never seen. Somebody should open it at both widths.
+
+---
+
+## Session — 2026-11-28 (continued) — Cairo, and why Arabic was not in it
+
+Hashim asked to make sure Cairo is the main Arabic face, and to leave the
+decorative faces alone. Checking rather than assuming turned up two faults,
+both silent, both live.
+
+**Cairo had no Arabic in it.** `bunny('Cairo', { weights })` defaults `subsets`
+to `['latin']`. The shop was downloading _and preloading_ seven weights of a
+Cairo whose `unicode-range` ended at U+00FF. Every stack named Cairo and not
+one Arabic character could reach it; the Arabic storefront has been rendering
+in whatever sans the reader's operating system supplies since phase 0.
+
+**And a font utility outranks `:lang(ar)`.** That rule is in the base layer,
+`.font-sans` and `.font-display` are in utilities, same specificity, later
+wins. So the home page's own motto — `font-display`, Dancing Script, no Arabic
+glyphs either — fell past every named face to the system's cursive.
+
+Fixed with one idea rather than a specificity fight: **Cairo sits in every
+stack**, directly behind the Latin face it partners. Fallback is per glyph, so
+Archivo and Dancing Script still set every Latin character exactly as before,
+and only what they cannot draw reaches Cairo. That is how the decorative face
+was left as it is while Arabic still became Cairo — `--font-display` is still
+`'Dancing Script'` first, and Latin is untouched.
+
+Two smaller decisions alongside:
+
+- **GE SS is out of the stacks.** The brand book specifies it, the files are
+  not in the project, and naming it meant a visitor with a private copy
+  installed read a different shop from everybody else. `ROADMAP.md` no longer
+  claims that dropping the files in is a no-code change, because it isn't now.
+- **Cairo's weights trimmed to 300–700**, the five the storefront actually
+  sets. 200 and 900 were being fetched and preloaded for nothing, which pays
+  for the Arabic subset twice: preload links went 25 → 28 in total, not 25 →
+  32, and the Arabic now works.
+
+Verified: 187 tests / 1,318 assertions green, the whole static gate clean, and
+the served pages checked directly — Cairo now ships 10 Arabic-capable faces at
+weights 300, 400, 500, 600 and 700, carrying `U+0600-06FF`; before the change
+that count was zero. `TypographyTest` guards both halves, because nothing
+looks broken when this is wrong: Arabic still renders, in a font nobody chose.
+
+Not verified: how it looks. No browser here. The thing to check by eye is the
+Arabic home page's motto and the price figures, which are the `font-display`
+slots.
+
+Noticed, not changed: Archivo ships 28 face declarations (seven weights, roman
+and italic, two formats) and `public/hot` is left over from a `npm run dev`
+somewhere — with it present, Laravel serves assets from the Vite dev server
+rather than the build.

@@ -13,21 +13,34 @@
     /* ---------------------------------------------------------------
      * Typography — QADI brand book
      * Archivo .......... English primary
-     * Dancing Script ... English secondary / decorative
-     * Cairo ............ Arabic default. The brand book specifies the
-     *                    licensed GE SS face; it is listed first so it
-     *                    is used automatically if those files are ever
-     *                    installed, with Cairo as the shipping default.
+     * Dancing Script ... English decorative. Latin only, on purpose.
+     * Cairo ............ Arabic, everywhere, full stop.
+     *
+     * Cairo sits in *every* stack, right behind the Latin face it
+     * partners. A browser falls back per glyph, so Latin still renders
+     * in Archivo or Dancing Script exactly as before and only the Arabic
+     * characters — which neither face can draw — reach Cairo. Without
+     * that, an element carrying `font-sans` or `font-display` on an
+     * Arabic page fell past both faces to whatever the operating system
+     * calls a sans or a cursive, which is how the home page's own motto
+     * was being set in an unknown font.
+     *
+     * The brand book specifies the licensed GE SS face for Arabic. It is
+     * deliberately **not** in these stacks: the files are not in the
+     * project, and naming it would hand the page to a private copy on
+     * one visitor's machine while everybody else read Cairo. When the
+     * licensed files arrive, add an @font-face and put GE SS first here.
      * ------------------------------------------------------------- */
     --font-sans:
-        'Archivo', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
-        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+        'Archivo', 'Cairo', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
 
-    --font-display: 'Dancing Script', 'Archivo', cursive;
+    /* Dancing Script stays exactly what it was — the decorative Latin
+       face. Cairo only picks up the Arabic it cannot set. */
+    --font-display: 'Dancing Script', 'Cairo', 'Archivo', cursive;
 
-    --font-arabic:
-        'GE SS Two', 'GE SS Text', 'Cairo', 'Archivo', ui-sans-serif, system-ui,
-        sans-serif;
+    --font-arabic: 'Cairo', 'Archivo', ui-sans-serif, system-ui, sans-serif;
 
     /* ---------------------------------------------------------------
      * Brand palette — raw values straight from the brand book.
@@ -165,8 +178,12 @@
         @apply bg-background text-foreground;
     }
 
-    /* Arabic copy always renders in the Arabic brand face, whether the
-     * whole page is Arabic or a single element is marked lang="ar". */
+    /* Arabic copy renders in Cairo, whether the whole page is Arabic or
+     * a single element is marked lang="ar".
+     *
+     * This lives in the base layer, so a Tailwind font utility outranks
+     * it — that is why Cairo is in those stacks too rather than being
+     * defended with specificity here. Both routes lead to Cairo. */
     :lang(ar) {
         font-family: var(--font-arabic);
     }

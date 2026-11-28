@@ -170,6 +170,31 @@ When adding a storefront page, add its prefix to `storefrontPages`, then
 confirm against the live page that `Dashboard` and `Documentation` do not
 appear in it.
 
+### The Arabic font was loaded without any Arabic in it
+
+Two faults, both silent, both at once.
+
+`bunny('Cairo', { weights: [...] })` in `vite.config.ts` defaults `subsets` to
+`['latin']`. The shop was downloading, and preloading, a Cairo whose
+`unicode-range` stopped at U+00FF — no Arabic glyph in the file. Every stack
+pointed at Cairo and no Arabic character ever reached it.
+
+And a Tailwind font utility beats the `:lang(ar)` rule. `:lang(ar)` lives in
+the base layer, `.font-sans` and `.font-display` in utilities, and both have
+the same specificity, so the later one wins. The home page's own motto —
+`font-display`, Dancing Script, which has no Arabic either — fell past every
+named face to the operating system's idea of a cursive.
+
+Both are fixed by the same idea rather than by a specificity fight: **Cairo is
+in every stack**, directly behind the Latin face it partners. Fallback is
+per glyph, so Latin still renders in Archivo or Dancing Script exactly as
+before, and only the characters those faces cannot draw reach Cairo.
+
+Nothing looks broken when this is wrong — Arabic still renders, in a font
+nobody chose. `TypographyTest` checks that a served page carries a Cairo
+`@font-face` with `U+0600-06FF` in it, and that every stack in `app.css`
+names Cairo.
+
 ### Factory `unique()` exhaustion
 
 `fake()->unique()->randomElement([...6 items])` threw `Maximum retries of 10000
