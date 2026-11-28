@@ -628,3 +628,12 @@ session started was stopped.
 branch, look at the storefront in a browser, then build the courier tariff
 import — and the bank account is still the client answer that matters most,
 because without it the shop can only take cash.
+
+### Addendum — the branch was merged
+
+`contact-page-and-english-default` went into `main` fast-forward and was
+pushed: `main` is now `b88ffff`, and the two names point at the same commit.
+Nothing was rebuilt or re-tested for the merge because the tree did not change.
+Two lines above are now history rather than instruction — `main` is no longer
+at `396b903`, and merging the branch is no longer the next session's first move.
+Looking at the storefront in a browser still is.

@@ -13,12 +13,12 @@ the contact page and the house page. 187 tests, 1,318 assertions, green. The
 shop can take an order end to end today, in either language, and answer a
 question about one.
 
-> **The code is not on `main`.** Phases 9 to 11 live on the branch
-> `contact-page-and-english-default`, pushed to `origin`, four commits ahead of
-> `main` at `396b903`. Merge it or open a pull request before building on top,
-> or the next branch starts from a shop whose root is still Arabic.
+> **It is all on `main`.** Phases 9 to 11 were merged fast-forward on
+> 2026-11-28 and pushed; `main` is at `b88ffff`. Branch from `main`, not from
+> `contact-page-and-english-default` — the two are the same commit, and the
+> branch is spent.
 
-**Two things a human has to do before the next feature**, because this session
+**One thing a human has to do before the next feature**, because this session
 could not:
 
 - **Look at the storefront in a browser**, at desktop and phone width. Four
@@ -26,7 +26,6 @@ could not:
   `/contact`, and the Arabic typography everywhere now that Cairo actually
   carries Arabic glyphs. The `font-display` slots are the ones to check —
   the home page's Arabic motto and the price figures.
-- **Decide what happens to `main`**, above.
 
 What is left is in two piles, and the first pile is **not blocked on code**.
 
