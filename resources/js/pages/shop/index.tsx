@@ -1,12 +1,17 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BrandButton } from '@/components/storefront/button';
+import { Select } from '@/components/storefront/form';
 import {
     Eyebrow,
     GoldDivider,
     LatticeBackdrop,
 } from '@/components/storefront/ornaments';
-import { ProductCard } from '@/components/storefront/product-card';
+import {
+    ProductCard,
+    ProductCardSkeleton,
+} from '@/components/storefront/product-card';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -33,8 +38,41 @@ interface Props {
 }
 
 export default function ShopIndex({ products, filters, options }: Props) {
-    const { t, url } = useTranslations();
+    const { t, choice, url } = useTranslations();
     const [open, setOpen] = useState(false);
+
+    /**
+     * Whether the grid is being re-fetched.
+     *
+     * Every filter was a silent request: the old results sat there
+     * unchanged for as long as the round trip took, so a slow connection
+     * looked exactly like a filter that does nothing. Inertia's own
+     * progress bar is a hairline at the very top of the window, which
+     * nobody looking at a filter panel is watching.
+     *
+     * Only visits to this same path count — clicking into a fragrance is
+     * also a visit, and replacing the grid with skeletons on the way out
+     * of the page would flash for no reason.
+     */
+    const [busy, setBusy] = useState(false);
+
+    useEffect(() => {
+        const here = (event: Event): boolean => {
+            const visit = (event as CustomEvent).detail?.visit;
+
+            return visit?.url?.pathname === window.location.pathname;
+        };
+
+        const offStart = router.on('start', (event) => {
+            if (here(event)) setBusy(true);
+        });
+        const offFinish = router.on('finish', () => setBusy(false));
+
+        return () => {
+            offStart();
+            offFinish();
+        };
+    }, []);
 
     /**
      * Every filter change is a visit to the same URL with new query
@@ -105,6 +143,12 @@ export default function ShopIndex({ products, filters, options }: Props) {
                         onOpenFilters={() => setOpen(true)}
                     />
 
+                    <ActiveFilters
+                        filters={filters}
+                        options={options}
+                        onApply={apply}
+                    />
+
                     <div className="mt-8 grid gap-10 lg:grid-cols-[16rem_1fr]">
                         <aside className="hidden lg:block">
                             <FilterPanel
@@ -115,7 +159,25 @@ export default function ShopIndex({ products, filters, options }: Props) {
                         </aside>
 
                         <div>
-                            {products.data.length === 0 ? (
+                            {/* Said once, out loud, for a reader who cannot
+                                see the grid dim. */}
+                            <p aria-live="polite" className="sr-only">
+                                {busy
+                                    ? t('shop.loading')
+                                    : choice(
+                                          'shop.results',
+                                          products.meta.total,
+                                      )}
+                            </p>
+
+                            {busy ? (
+                                <SkeletonGrid
+                                    count={Math.max(
+                                        products.data.length || 6,
+                                        3,
+                                    )}
+                                />
+                            ) : products.data.length === 0 ? (
                                 <EmptyState
                                     onReset={() => router.get(url('/shop'))}
                                 />
@@ -129,6 +191,17 @@ export default function ShopIndex({ products, filters, options }: Props) {
                                             />
                                         ))}
                                     </div>
+
+                                    {products.meta.total > 0 && (
+                                        <p className="mt-10 text-center text-xs tracking-[0.14em] text-sand/40 uppercase">
+                                            {t('shop.showing', {
+                                                from: products.meta.from ?? 0,
+                                                to: products.meta.to ?? 0,
+                                                total: products.meta.total,
+                                            })}
+                                        </p>
+                                    )}
+
                                     <Pagination links={products.meta.links} />
                                 </>
                             )}
@@ -170,10 +243,41 @@ function Toolbar({
 }) {
     const { t, choice } = useTranslations();
     const [term, setTerm] = useState(filters.q ?? '');
+    const typed = useRef(false);
 
     // Keep the box in step when the URL changes from elsewhere (back
     // button, a cleared filter) without fighting what is being typed.
     useEffect(() => setTerm(filters.q ?? ''), [filters.q]);
+
+    /**
+     * Searches as the customer types, a beat behind them.
+     *
+     * Enter still works, and had to before — which meant somebody who
+     * typed a note and then looked at the grid saw nothing happen and
+     * concluded the search was broken. 450ms is long enough that a whole
+     * word is one request rather than six.
+     *
+     * `typed` guards the first run: this effect also fires when the box
+     * is synced from the URL above, and without it every arrival on a
+     * filtered page would re-request the page it is already showing.
+     */
+    useEffect(() => {
+        if (!typed.current) return;
+
+        const current = filters.q ?? '';
+
+        if (term.trim() === current) return;
+
+        const timer = window.setTimeout(
+            () => onApply({ q: term.trim() || null }),
+            450,
+        );
+
+        return () => window.clearTimeout(timer);
+        // `onApply` is rebuilt on every filter change; depending on it
+        // would restart the timer mid-word.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [term, filters.q]);
 
     return (
         <div className="flex flex-wrap items-center gap-4 border-y border-gold/15 py-5">
@@ -181,18 +285,34 @@ function Toolbar({
                 className="relative flex-1 basis-64"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    onApply({ q: term || null });
+                    onApply({ q: term.trim() || null });
                 }}
             >
                 <Search className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-sand/40" />
                 <input
                     type="search"
                     value={term}
-                    onChange={(event) => setTerm(event.target.value)}
+                    onChange={(event) => {
+                        typed.current = true;
+                        setTerm(event.target.value);
+                    }}
                     placeholder={t('shop.search')}
                     aria-label={t('shop.search_label')}
                     className="h-11 w-full rounded-sm border border-gold/20 bg-midnight/60 ps-11 pe-4 text-sm text-sand transition-colors outline-none placeholder:text-sand/35 focus:border-gold"
                 />
+                {term && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            typed.current = true;
+                            setTerm('');
+                        }}
+                        aria-label={t('shop.clear_search')}
+                        className="absolute end-3 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-sand/45 transition-colors hover:text-gold"
+                    >
+                        <X className="size-3.5" />
+                    </button>
+                )}
             </form>
 
             <p className="hidden text-xs tracking-[0.14em] text-sand/50 uppercase sm:block">
@@ -201,17 +321,17 @@ function Toolbar({
 
             <label className="flex items-center gap-2">
                 <span className="sr-only">{t('shop.sort_by')}</span>
-                <select
+                <Select
                     value={filters.sort}
                     onChange={(event) => onApply({ sort: event.target.value })}
-                    className="h-11 rounded-sm border border-gold/20 bg-midnight/60 px-3 text-sm text-sand outline-none focus:border-gold"
+                    className="h-11 w-auto"
                 >
                     {options.sorts.map((sort) => (
-                        <option key={sort} value={sort} className="bg-midnight">
+                        <option key={sort} value={sort}>
                             {SORT_KEYS[sort] ? t(SORT_KEYS[sort]) : sort}
                         </option>
                     ))}
-                </select>
+                </Select>
             </label>
 
             <button
@@ -511,13 +631,14 @@ function EmptyState({ onReset }: { onReset: () => void }) {
             <p className="mx-auto mt-4 max-w-sm text-sm text-sand/55">
                 {t('shop.empty_body')}
             </p>
-            <button
-                type="button"
+            <BrandButton
+                variant="ghost"
+                size="md"
                 onClick={onReset}
-                className="mt-8 inline-flex h-11 items-center rounded-sm border border-gold/45 px-7 text-xs tracking-[0.18em] text-champagne uppercase hover:bg-gold/10"
+                className="mt-8"
             >
                 {t('shop.clear')}
-            </button>
+            </BrandButton>
         </div>
     );
 }
@@ -566,5 +687,134 @@ function Pagination({ links }: { links: PageLink[] }) {
                 );
             })}
         </nav>
+    );
+}
+
+/* ------------------------------------------------------------------ */
+
+/**
+ * What is actually being filtered on, as removable chips.
+ *
+ * The panel already shows this — on a desktop, scrolled to, one group at
+ * a time. On a phone it is behind a drawer, so the only hint that three
+ * filters are narrowing the grid was a number on the Filters button. A
+ * customer who cannot see why the shop has four bottles in it decides the
+ * shop has four bottles.
+ */
+function ActiveFilters({
+    filters,
+    options,
+    onApply,
+}: {
+    filters: ShopFilters;
+    options: ShopOptions;
+    onApply: (changes: Partial<ShopFilters>) => void;
+}) {
+    const { t } = useTranslations();
+
+    const chips: { key: string; label: string; clear: Partial<ShopFilters> }[] =
+        [];
+
+    if (filters.q) {
+        chips.push({
+            key: 'q',
+            label: `“${filters.q}”`,
+            clear: { q: null },
+        });
+    }
+
+    const family = options.families.find(
+        (item) => item.slug === filters.family,
+    );
+
+    if (family) {
+        chips.push({
+            key: 'family',
+            label: family.name,
+            clear: { family: null },
+        });
+    }
+
+    const gender = options.genders.find(
+        (item) => item.value === filters.gender,
+    );
+
+    if (gender) {
+        chips.push({
+            key: 'gender',
+            label: gender.label,
+            clear: { gender: null },
+        });
+    }
+
+    const occasion = options.occasions.find(
+        (item) => item.slug === filters.occasion,
+    );
+
+    if (occasion) {
+        chips.push({
+            key: 'occasion',
+            label: occasion.name,
+            clear: { occasion: null },
+        });
+    }
+
+    // One chip for the pair: they are a single range, and clearing half
+    // of it leaves a filter nobody asked for.
+    if (filters.min !== null || filters.max !== null) {
+        chips.push({
+            key: 'price',
+            label: t('shop.price_between', {
+                min: filters.min ?? options.priceRange.minFormatted,
+                max: filters.max ?? options.priceRange.maxFormatted,
+            }),
+            clear: { min: null, max: null },
+        });
+    }
+
+    if (filters.inStock) {
+        chips.push({
+            key: 'inStock',
+            label: t('shop.in_stock_only'),
+            clear: { inStock: false },
+        });
+    }
+
+    if (chips.length === 0) return null;
+
+    return (
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="text-[0.66rem] tracking-[0.22em] text-sand/40 uppercase">
+                {t('shop.active_filters')}
+            </span>
+
+            {chips.map((chip) => (
+                <button
+                    key={chip.key}
+                    type="button"
+                    onClick={() => onApply(chip.clear)}
+                    aria-label={t('shop.remove_filter', { filter: chip.label })}
+                    className={cn(
+                        'inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/5',
+                        'py-1.5 ps-3.5 pe-2.5 text-xs text-champagne',
+                        'transition-colors hover:border-gold hover:bg-gold/15',
+                    )}
+                >
+                    {chip.label}
+                    <X className="size-3 text-gold/70" aria-hidden="true" />
+                </button>
+            ))}
+        </div>
+    );
+}
+
+/** The grid's silhouette while the next page of results is in flight. */
+function SkeletonGrid({ count }: { count: number }) {
+    return (
+        <div className="grid gap-7 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: count }, (_, index) => (
+                <ProductCardSkeleton key={index} />
+            ))}
+        </div>
     );
 }

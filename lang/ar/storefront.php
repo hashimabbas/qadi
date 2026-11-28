@@ -27,6 +27,7 @@ return [
         'account' => 'حسابي',
         'cart' => 'الحقيبة',
         'brand_home' => 'القاضي — الصفحة الرئيسية',
+        'skip' => 'تجاوز إلى المحتوى',
         'open_menu' => 'فتح القائمة',
         'close_menu' => 'إغلاق القائمة',
     ],
@@ -36,7 +37,11 @@ return [
         'house' => 'البيت',
         'service' => 'الخدمة',
         'all_fragrances' => 'كل العطور',
+        // Kept for a curated collection page; there is no route for
+        // one, so nothing links here. See the comment in site-footer.
         'maison_collection' => 'مجموعة البيت',
+        // `?type=` is not a shop filter — the link showed the whole
+        // catalogue — and the house sells no discovery set yet.
         'discovery_sets' => 'أطقم التجربة',
         'gift_guide' => 'دليل الهدايا',
         'our_story' => 'قصتنا',
@@ -44,6 +49,7 @@ return [
         'contact' => 'تواصل معنا',
         'shipping' => 'الشحن والتوصيل',
         'returns' => 'الإرجاع',
+        // Waits on the customer account area, ROADMAP item 2.
         'track_order' => 'تتبّع طلبك',
         'privacy' => 'سياسة الخصوصية',
         'terms' => 'شروط البيع',
@@ -191,6 +197,11 @@ return [
         'pagination' => 'الصفحات',
         'from_price' => 'يبدأ من',
         'with_gift_box' => ':price مع علبة الهدية',
+        'clear_search' => 'مسح البحث',
+        'active_filters' => 'التصفية حسب',
+        'remove_filter' => 'إزالة :filter',
+        'price_between' => ':min – :max',
+        'loading' => 'جاري تحميل العطور…',
         'sold_out' => 'نفدت الكمية',
     ],
 
@@ -209,6 +220,8 @@ return [
         'sold_out' => 'نفدت الكمية',
         'decrease' => 'إنقاص الكمية',
         'increase' => 'زيادة الكمية',
+        'previous_image' => 'الصورة السابقة',
+        'next_image' => 'الصورة التالية',
         'view_image' => 'عرض الصورة :number',
         'assurance_delivery' => 'التوصيل داخل مصر خلال ٢–٤ أيام',
         'assurance_authentic' => 'أصلي ومختوم ومضمون',
@@ -228,6 +241,9 @@ return [
         'browse' => 'تصفّح المجموعة',
         'continue' => 'متابعة التسوّق',
         'clear' => 'إفراغ الحقيبة',
+        'clear_confirm' => 'إفراغ الحقيبة بالكامل؟',
+        'clear_yes' => 'نعم، أفرغها',
+        'clear_no' => 'احتفظ بها',
         'remove' => 'حذف :product',
         'decrease' => 'إنقاص الكمية',
         'increase' => 'زيادة الكمية',

@@ -1,7 +1,19 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Banknote, ChevronLeft, Landmark, ShieldCheck } from 'lucide-react';
-import { useMemo } from 'react';
-import { Field, Fieldset, inputClass } from '@/components/storefront/form';
+import {
+    Banknote,
+    ChevronLeft,
+    Landmark,
+    Loader2,
+    ShieldCheck,
+} from 'lucide-react';
+import { useMemo, useRef } from 'react';
+import { BrandButton } from '@/components/storefront/button';
+import {
+    Field,
+    Fieldset,
+    inputClass,
+    Select,
+} from '@/components/storefront/form';
 import {
     Eyebrow,
     GoldDivider,
@@ -58,9 +70,41 @@ export default function Checkout({
         [governorates, data.governorate],
     );
 
+    const form = useRef<HTMLFormElement>(null);
+
+    /**
+     * Takes the customer to the first thing that is wrong.
+     *
+     * Validation errors render beside their own field, and the form is
+     * tall enough on a phone that a rejected postcode three fields up is
+     * off screen: the button was pressed, the page did not move, and
+     * nothing appeared to happen. Inertia does not scroll on a failed
+     * request, by design — it would throw away the reader's position on
+     * every other kind of reply.
+     *
+     * The alert is found rather than the field, because the fields are
+     * uncontrolled as far as this page is concerned and only the error
+     * marks which one the server objected to.
+     */
+    const goToFirstError = () => {
+        requestAnimationFrame(() => {
+            const alert = form.current?.querySelector('[role="alert"]');
+
+            if (!alert) return;
+
+            alert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            const field = alert
+                .closest('label')
+                ?.querySelector<HTMLElement>('input, select, textarea');
+
+            field?.focus({ preventScroll: true });
+        });
+    };
+
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
-        post(url('/checkout'));
+        post(url('/checkout'), { onError: goToFirstError });
     };
 
     return (
@@ -94,6 +138,7 @@ export default function Checkout({
                     </header>
 
                     <form
+                        ref={form}
                         onSubmit={submit}
                         className="mt-14 grid gap-12 lg:grid-cols-[1.25fr_0.75fr] lg:gap-16"
                     >
@@ -165,7 +210,7 @@ export default function Checkout({
                                     label={t('checkout.governorate')}
                                     error={errors.governorate}
                                 >
-                                    <select
+                                    <Select
                                         value={data.governorate}
                                         onChange={(e) =>
                                             setData(
@@ -173,7 +218,11 @@ export default function Checkout({
                                                 e.target.value,
                                             )
                                         }
-                                        className={cn(inputClass, 'pe-10')}
+                                        aria-invalid={
+                                            errors.governorate
+                                                ? true
+                                                : undefined
+                                        }
                                     >
                                         <option value="">
                                             {t('checkout.choose_governorate')}
@@ -182,12 +231,11 @@ export default function Checkout({
                                             <option
                                                 key={item.code}
                                                 value={item.code}
-                                                className="bg-midnight"
                                             >
                                                 {item.name} — {item.fee}
                                             </option>
                                         ))}
-                                    </select>
+                                    </Select>
                                 </Field>
 
                                 <Field
@@ -314,7 +362,10 @@ export default function Checkout({
                                     <span>{consent}</span>
                                 </label>
                                 {errors.accept_terms && (
-                                    <p className="mt-2 text-xs text-burgundy-light">
+                                    <p
+                                        role="alert"
+                                        className="mt-2 text-xs text-burgundy-light"
+                                    >
                                         {errors.accept_terms}
                                     </p>
                                 )}
@@ -392,22 +443,27 @@ export default function Checkout({
                                 )}
                             </dl>
 
-                            <button
+                            <BrandButton
                                 type="submit"
+                                size="block"
                                 disabled={processing}
                                 className={cn(
-                                    'mt-7 h-13 w-full rounded-sm text-[0.78rem] font-semibold tracking-[0.2em] uppercase transition-transform duration-300',
-                                    processing
-                                        ? 'cursor-wait border border-sand/20 text-sand/40'
-                                        : 'bg-[image:var(--gradient-gold)] text-midnight hover:-translate-y-0.5',
+                                    'mt-7',
+                                    processing && 'cursor-wait',
                                 )}
                             >
+                                {processing && (
+                                    <Loader2
+                                        aria-hidden="true"
+                                        className="me-3 size-4 animate-spin"
+                                    />
+                                )}
                                 {t(
                                     processing
                                         ? 'checkout.placing'
                                         : 'checkout.place',
                                 )}
-                            </button>
+                            </BrandButton>
 
                             <p className="mt-4 flex items-center justify-center gap-2 text-xs text-sand/40">
                                 <ShieldCheck className="size-3.5 text-gold/70" />

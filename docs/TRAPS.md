@@ -11,6 +11,9 @@ suite**. Read this before writing tests, not after.
    An Inertia prop of the wrong _shape_ passes every server-side assertion.
 3. **Test requests do not look like browser requests.** A test passes real PHP
    types; a browser form posts strings.
+4. **Nothing follows a link.** Every test renders one page and reads its props.
+   An `href` is just a string in a React component until somebody clicks it,
+   and six of them pointed at nothing for weeks. See below.
 
 So: after every feature, seed realistic data and drive the real routes over HTTP
 against the live MySQL server with a cookie jar and a CSRF header. Then state
@@ -202,6 +205,44 @@ reached` at 13 products. The slug already carries a uniqueness suffix, so the
 name does not need `unique()`.
 
 ---
+
+### A link is not tested by rendering the page it is on
+
+The header, the footer and the home page's primary gold button carried four
+hrefs with no route behind them — `/collection`, `/shipping`, `/returns`,
+`/orders/track`, each a 404 in both languages — and two query strings the shop
+ignores, `?type=gift` and `?type=discovery`, which showed the whole catalogue
+while claiming to filter it. The storefront's furniture is on every page, so
+these shipped more often than any other bug in the project.
+
+Every one of them survived a suite that renders pages and asserts on props,
+because an `href` is a prop like any other and `assertSee` on a page that
+_contains_ a link says nothing about where the link goes. `DECISIONS.md` 22 has
+what each now points at and why.
+
+**How to catch it:** `ChromeLinksTest` holds the chrome's destinations as a
+list and fetches each one in both languages. Beyond that, crawl: fetch every
+storefront page, pull every internal `href` out of the HTML, and fetch those
+too. It takes a minute and it is the only thing that would have found this.
+
+A second lesson in the same pass: `/shop?occasion=special` resolves _and_
+filters, so it looked like the right fix for the Gift Guide — but the
+controller validates the slug against the `occasions` table, which staff edit
+in the admin. A hardcoded filter in shared furniture is a dependency on a row
+nobody knows is load-bearing; it was dropped rather than shipped.
+
+### A translation key can exist, be correct in both languages, and never be called
+
+`shop.with_gift_box` was written as `:price with gift box` and
+`:price مع علبة الهدية`, and `ProductCard` printed
+`{product.boxPrice.formatted} with gift box` as prose in the component instead.
+Arabic readers got an English clause in the middle of an Arabic card, on the
+shop grid, the home page and every product's related row.
+
+Nothing failed: the key is valid, the page renders, and no test compares a
+rendered card against the locale it was rendered in. **Grep for the English
+you expect to find in `lang/en` and nowhere else** — a bare English word inside
+a `.tsx` file under `pages/` or `components/storefront/` is the whole bug.
 
 ## Environment traps
 

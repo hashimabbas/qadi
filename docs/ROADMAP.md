@@ -10,22 +10,37 @@ each session, and a wrong line here costs more than a missing one.
 **Everything through phase 12 is built**: catalogue, cart, the gift box,
 checkout and orders, the storefront in English and Arabic, the two legal pages,
 the contact page, the house page, a back office that opens on real numbers, and
-the courier's real shipping rates. 213 tests, 1,423 assertions, green. The shop
+the courier's real shipping rates. 216 tests, 1,445 assertions, green. The shop
 can take an order end to end today, in either language, answer a question about
 one, and charge what the delivery actually costs.
+
+The storefront then had a UX and UI pass — keyboard focus, a skip link, an
+active nav item, a language switch that survives a phone, loading state and
+filter chips on the shop, sticky bars for the bag and the buy button, a
+guarded empty-bag, and one definition for the two buttons. It also found six
+links in the header and footer that went nowhere; `DECISIONS.md` 22 and
+`TRAPS.md` have that story, and `ChromeLinksTest` now guards it.
 
 > **Everything is on `main`**, which has no other branches: the two old ones
 > were merged and deleted on 2026-11-28. Branch from `main`.
 
-**One thing a human has to do before the next feature**, because no session so
-far could:
+**Two things before the next feature**, neither of which a session can do for
+itself:
 
-- **Look at the storefront in a browser**, at desktop and phone width. Several
-  pages are new or changed and none of them has been seen by anybody: `/about`,
-  `/contact`, the admin dashboard's three widgets, and the Arabic typography
-  everywhere now that Cairo actually carries Arabic glyphs. The `font-display`
-  slots are the ones to check — the home page's Arabic motto and the price
-  figures.
+- **Look at the storefront in a browser**, at desktop and phone width. Nothing
+  here has been seen by anybody: `/about`, `/contact`, the admin dashboard's
+  three widgets, the Arabic typography everywhere now that Cairo carries Arabic
+  glyphs, and everything the UX pass added — which is mostly motion, hover and
+  phone-width behaviour, none of which can be read out of the HTML a server
+  sends. Worth checking specifically: the mobile menu sliding, the sticky bars
+  on the bag and on a product, the shop's skeletons while a filter is applied,
+  the filter chips wrapping in Arabic, and the `font-display` slots — the home
+  page's Arabic motto and the price figures.
+
+- **Two tests need the SSR process running**, and fail without it on a clean
+  tree: `npm run build:ssr`, then `php artisan inertia:start-ssr`, then
+  `composer test`. `AboutTest` and `StorefrontLayoutTest` assert on
+  server-rendered HTML. This is not a broken suite.
 
 What is left is in two piles, and the first pile is **not blocked on code**.
 
@@ -44,8 +59,17 @@ Nothing below can be finished without an answer. All of it is edited at
    placeholder) and the **contact email and phone**. The text is a draft
    written here, not the client's, and a lawyer should read it — `BRIEF.md`.
    The email and phone are now printed on `/contact` as well, which shows a
-   fallback sentence until they arrive.
-5. **Three answers about shipping**, now that RN Express's tariff has
+   fallback sentence until they arrive. The footer printed an invented
+   telephone number until 2026-11-28 and now prints none — `DECISIONS.md` 22.
+5. **The house's own social handles**, and whether `hello@qadi.com` is a real
+   address. The footer's three icons point at Instagram and Facebook
+   themselves, which is a placeholder and now says so in a comment.
+6. **Whether the newsletter signup is real.** The form on the home page has no
+   route behind it and swallows the address it is given: a visitor types an
+   email, presses Subscribe, and nothing happens anywhere. It needs either a
+   mailing list to post to or to come off the page — it should not stay as it
+   is, and which of the two is the client's call, not a code decision.
+7. **Three answers about shipping**, now that RN Express's tariff has
    arrived (`trans_prices.pdf`, applied 2026-11-28 — `DECISIONS.md` 21):
     - **From the client:** does the customer pay the courier's figure exactly,
       or a margin over it? The courier bills 25 EGP per return and 60 EGP for
@@ -84,9 +108,10 @@ Nothing below can be finished without an answer. All of it is edited at
 
 ### Before touching anything, know these four
 
-- `composer test` is the gate, and **a green suite is not evidence** — it has
-  now hidden five real bugs in this project. Drive the real routes over HTTP
-  against MySQL afterwards. `TRAPS.md` is short and worth the two minutes.
+- `composer test` is the gate, and **a green suite is not evidence** — every
+  bug in `TRAPS.md`, nineteen of them now, shipped past one. Drive the real
+  routes over HTTP against MySQL afterwards, and crawl the links while you are
+  there. `TRAPS.md` is short and worth the two minutes.
 - The storefront is bilingual **in the URL**: English at `/shop`, Arabic at
   `/ar/shop` — swapped round on 2026-11-28, so an older note that says the
   opposite is stale. Never write a bare `href="/shop"` in a component (use

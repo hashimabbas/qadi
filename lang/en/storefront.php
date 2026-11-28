@@ -28,6 +28,7 @@ return [
         'account' => 'Account',
         'cart' => 'Bag',
         'brand_home' => 'QADI — home',
+        'skip' => 'Skip to content',
         'open_menu' => 'Open menu',
         'close_menu' => 'Close menu',
     ],
@@ -37,7 +38,11 @@ return [
         'house' => 'The House',
         'service' => 'Service',
         'all_fragrances' => 'All Fragrances',
+        // Kept for a curated collection page; there is no route for
+        // one, so nothing links here. See the comment in site-footer.
         'maison_collection' => 'The Maison Collection',
+        // `?type=` is not a shop filter — the link showed the whole
+        // catalogue — and the house sells no discovery set yet.
         'discovery_sets' => 'Discovery Sets',
         'gift_guide' => 'Gift Guide',
         'our_story' => 'Our Story',
@@ -45,6 +50,7 @@ return [
         'contact' => 'Contact',
         'shipping' => 'Shipping & Delivery',
         'returns' => 'Returns',
+        // Waits on the customer account area, ROADMAP item 2.
         'track_order' => 'Track Your Order',
         'privacy' => 'Privacy Policy',
         'terms' => 'Terms of Sale',
@@ -192,6 +198,11 @@ return [
         'pagination' => 'Pagination',
         'from_price' => 'from',
         'with_gift_box' => ':price with gift box',
+        'clear_search' => 'Clear the search',
+        'active_filters' => 'Filtering by',
+        'remove_filter' => 'Remove :filter',
+        'price_between' => ':min – :max',
+        'loading' => 'Loading fragrances…',
         'sold_out' => 'Sold out',
     ],
 
@@ -210,6 +221,8 @@ return [
         'sold_out' => 'Sold out',
         'decrease' => 'Decrease quantity',
         'increase' => 'Increase quantity',
+        'previous_image' => 'Previous image',
+        'next_image' => 'Next image',
         'view_image' => 'View image :number',
         'assurance_delivery' => 'Delivered across Egypt in 2–4 days',
         'assurance_authentic' => 'Authentic, sealed and guaranteed',
@@ -229,6 +242,9 @@ return [
         'browse' => 'Browse the collection',
         'continue' => 'Continue shopping',
         'clear' => 'Empty the bag',
+        'clear_confirm' => 'Empty the whole bag?',
+        'clear_yes' => 'Yes, empty it',
+        'clear_no' => 'Keep it',
         'remove' => 'Remove :product',
         'decrease' => 'Decrease quantity',
         'increase' => 'Increase quantity',

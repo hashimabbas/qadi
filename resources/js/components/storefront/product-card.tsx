@@ -22,6 +22,9 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                 'bg-gradient-to-b from-[#0B1745] to-[#070F38]',
                 'transition-all duration-500 hover:border-gold/55',
                 'hover:shadow-[0_28px_60px_-28px_rgba(197,143,71,0.45)]',
+                // The whole card is one link, so the ring belongs on the
+                // card rather than on the name inside it.
+                'focus-visible:border-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold',
             )}
         >
             <span
@@ -57,6 +60,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                             src={product.image.card}
                             alt=""
                             loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-contain"
                         />
                     ) : (
@@ -115,10 +119,43 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                             className="size-3.5 text-gold/70"
                             strokeWidth={1.4}
                         />
-                        {product.boxPrice.formatted} with gift box
+                        {/* `shop.with_gift_box` was written in both
+                            languages and then never called: this line was
+                            English prose in the component, so an Arabic
+                            reader got "with gift box" mid-sentence. */}
+                        {t('shop.with_gift_box', {
+                            price: product.boxPrice.formatted,
+                        })}
                     </p>
                 )}
             </div>
         </Link>
+    );
+}
+
+/**
+ * The card's own silhouette, shown while a filtered grid is being
+ * fetched.
+ *
+ * It mirrors the real card's box so the grid does not resize when the
+ * results land, and it lives here rather than in the shop page so the
+ * two cannot drift apart.
+ */
+export function ProductCardSkeleton() {
+    return (
+        <div
+            aria-hidden="true"
+            className="flex flex-col overflow-hidden rounded-sm border border-gold/10 bg-gradient-to-b from-[#0B1745] to-[#070F38]"
+        >
+            <div className="flex items-center justify-center px-8 pt-8">
+                <div className="h-56 w-28 skeleton rounded-sm bg-gold/5" />
+            </div>
+            <div className="flex flex-col items-center gap-3 p-8 pt-6">
+                <div className="h-2 w-20 skeleton rounded-full bg-gold/5" />
+                <div className="h-4 w-36 skeleton rounded-full bg-gold/5" />
+                <div className="h-3 w-48 skeleton rounded-full bg-gold/5" />
+                <div className="mt-4 h-4 w-24 skeleton rounded-full bg-gold/5" />
+            </div>
+        </div>
     );
 }

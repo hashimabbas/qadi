@@ -1,19 +1,39 @@
 import { Link } from '@inertiajs/react';
-import { Facebook, Instagram, Mail, MapPin, Phone } from 'lucide-react';
+import { Facebook, Instagram, Mail, MapPin } from 'lucide-react';
 import { QadiMark, QadiWordmark } from '@/components/brand/qadi-mark';
 import { useTranslations } from '@/lib/i18n';
 import { GoldDivider, LatticeBackdrop } from './ornaments';
 
-/** Keys and paths; the words come from `storefront.footer`. */
+/**
+ * Keys and paths; the words come from `storefront.footer`.
+ *
+ * Every href here was checked against `route:list` and then driven over
+ * HTTP. Four of them answered 404 — `/collection`, `/shipping`,
+ * `/returns` and `/orders/track` — and two more, `?type=discovery` and
+ * `?type=gift`, were quietly ignored: `type` is not one of the shop's
+ * filters, so both "links" showed the whole catalogue. A footer is the
+ * one piece of furniture on every page, which made these the most-shipped
+ * broken links in the project, and a suite that renders pages rather than
+ * following links could not see any of it.
+ *
+ * What is left either has a route or is a clause of a page that does:
+ * delivery and returns are both sections of the terms of sale until they
+ * are given pages of their own. Tracking an order waits on the customer
+ * account area — `ROADMAP.md`.
+ *
+ * The Gift Guide went with them, and not because it 404'd.
+ * `/shop?occasion=special` is a filter the controller validates against
+ * the `occasions` table, which staff edit in the admin: rename that slug
+ * and a link in the footer of every page starts bouncing customers back
+ * with "the selected occasion is invalid". The shop's own filter panel
+ * offers the occasions from the database, which is the only place that
+ * cannot fall out of step with it. One honest row is better than a
+ * second that depends on a row nobody knows is load-bearing.
+ */
 const columns = [
     {
         key: 'shop',
-        links: [
-            { key: 'all_fragrances', href: '/shop' },
-            { key: 'maison_collection', href: '/collection' },
-            { key: 'discovery_sets', href: '/shop?type=discovery' },
-            { key: 'gift_guide', href: '/shop?type=gift' },
-        ],
+        links: [{ key: 'all_fragrances', href: '/shop' }],
     },
     {
         key: 'house',
@@ -26,9 +46,8 @@ const columns = [
     {
         key: 'service',
         links: [
-            { key: 'shipping', href: '/shipping' },
-            { key: 'returns', href: '/returns' },
-            { key: 'track_order', href: '/orders/track' },
+            { key: 'shipping', href: '/terms' },
+            { key: 'returns', href: '/terms' },
             { key: 'privacy', href: '/privacy' },
             { key: 'terms', href: '/terms' },
         ],
@@ -56,6 +75,11 @@ export function SiteFooter() {
                         <p className="mt-5 max-w-sm text-sm leading-relaxed text-sand/60">
                             {t('home.story.three')}
                         </p>
+                        {/* The handles are the client's to give. Until
+                            they arrive these point at the networks
+                            themselves and the address is the one on the
+                            brand book — all three are placeholders, and
+                            the roadmap says so. */}
                         <div className="mt-7 flex items-center gap-3">
                             <SocialLink
                                 href="https://instagram.com"
@@ -103,14 +127,18 @@ export function SiteFooter() {
 
                 <div className="mt-16 flex flex-col items-center gap-6 border-t border-gold/10 pt-10 text-center">
                     <GoldDivider width="w-20" />
+                    {/* The telephone number that used to sit beside the
+                        city was `+20 100 000 0000` — an invented number,
+                        printed as fact on every page of the shop, which a
+                        customer would have dialled. The real one is a
+                        blank the client has still to fill in, and
+                        `/contact` already says so rather than guessing.
+                        One line of truth is better than two with a lie in
+                        it. */}
                     <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-sand/55">
                         <span className="inline-flex items-center gap-2">
                             <MapPin className="size-3.5 text-gold/70" />
                             {t('footer.city')}
-                        </span>
-                        <span className="inline-flex items-center gap-2">
-                            <Phone className="size-3.5 text-gold/70" />
-                            <span dir="ltr">+20 100 000 0000</span>
                         </span>
                     </div>
                     <p className="text-xs tracking-[0.18em] text-sand/40 uppercase">

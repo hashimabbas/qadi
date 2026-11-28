@@ -235,3 +235,54 @@ this class of bug announces itself.
 **Still open, and not this decision's to settle:** whether the customer pays
 the courier's figure exactly or a margin over it, what the courier charges to
 collect cash on delivery, and the three split governorates' zones.
+
+### 22. A link in the storefront's furniture has to go somewhere
+
+Found by driving the real routes rather than by a test, 2026-11-28. The header,
+the footer and the home page's primary gold button carried hrefs that had never
+had a route behind them:
+
+| Linked from                    | Target            | What the customer got           |
+| ------------------------------ | ----------------- | ------------------------------- |
+| header nav, hero's gold button | `/collection`     | 404, in both languages          |
+| footer, Service                | `/shipping`       | 404                             |
+| footer, Service                | `/returns`        | 404                             |
+| footer, Service                | `/orders/track`   | 404                             |
+| footer, Shop                   | `?type=gift`      | the whole catalogue, unfiltered |
+| footer, Shop                   | `?type=discovery` | the whole catalogue, unfiltered |
+
+Nothing had ever failed. Every storefront test renders a page and reads its
+props; not one of them followed a link, and the chrome is the only thing that
+appears on all of it — which made these the most frequently shipped broken
+links in the project. `ChromeLinksTest` is the guard: it walks every
+destination the header and footer offer, in both languages, and asserts the
+four unbuilt paths are still unbuilt, so the day one is built the test says so
+rather than leaving its row pointed at a substitute.
+
+Where they now point, and why:
+
+- **`/collection` is gone from the navigation**, and the hero's button goes to
+  `/shop`. The shop _is_ the collection — `shop.eyebrow` reads "The
+  Collection", `shop.heading` "Every Fragrance". `nav.collection` and
+  `footer.maison_collection` stay in both language files, commented, for the
+  day a curated page exists.
+- **Delivery and returns point at `/terms`**, which has a clause for each
+  ("Delivery", "Cancelling and returning"). They deserve pages of their own;
+  until then a page that answers the question beats a 404.
+- **Tracking an order is out of the footer** until the customer account area
+  exists — `ROADMAP.md` item 2.
+- **The Gift Guide is out, and not because it 404'd.**
+  `/shop?occasion=special` is a filter `ShopController` validates against the
+  `occasions` table, and staff edit occasions in the admin: rename that slug
+  and a link in the footer of every page starts bouncing customers back with
+  "the selected occasion is invalid". The shop's own filter panel reads the
+  occasions from the database, which is the only place that cannot fall out of
+  step with them. A footer row is not worth a hidden dependency on an editable
+  row.
+
+The same pass took the telephone number out of the footer. It was
+`+20 100 000 0000` — invented, and printed as fact on every page of the shop,
+where a customer would have dialled it. The real one is still a blank the
+client has to fill, and `/contact` already says so rather than guessing. The
+social handles and `hello@qadi.com` are placeholders too, and now say so in a
+comment.

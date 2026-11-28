@@ -47,6 +47,51 @@ route (routes/web.php)
 that file changes in the same commit, or the page breaks silently in the browser
 while every PHP test still passes.
 
+## Storefront UI layer
+
+Below the pages there is a small amount of shared furniture, and it is shared
+on purpose: the same two buttons had been written out by hand in six places and
+drifted into three heights, two shadows and only one with the gold sweep.
+
+| File                                     | What it owns                                               |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| `components/storefront/button.tsx`       | `BrandLink` / `BrandButton` — the gold and ghost buttons   |
+| `components/storefront/form.tsx`         | `inputClass`, `fieldClass`, `Fieldset`, `Field`, `Select`  |
+| `components/storefront/ornaments.tsx`    | `GoldDivider`, `Eyebrow`, `LatticeBackdrop`, `LightShaft`  |
+| `components/storefront/product-card.tsx` | the catalogue card and its loading `ProductCardSkeleton`   |
+| `components/storefront/reveal.tsx`       | `Reveal` — scroll-triggered entrance                       |
+| `components/storefront/site-header.tsx`  | the header, its drawer, the bag badge, the language switch |
+| `components/storefront/site-footer.tsx`  | the footer and every path it advertises                    |
+| `components/brand/qadi-mark.tsx`         | the logo, traced from the designer's PDF                   |
+
+Rules that hold the layer together:
+
+- **A button goes through `BrandLink` or `BrandButton`**, and a `<select>`
+  through `Select`. Writing the classes out again is how they drifted.
+- **`Select` wraps a native `<select>` on purpose.** On a phone it opens the
+  system picker, which beats any list this shop could draw, and the
+  governorate list is long. What it replaces is only the chrome: a native
+  select draws the system's arrow and an `<option>` inherits the operating
+  system's menu colours rather than the page's.
+- **A field error is a `role="alert"`.** It is what a screen reader needs, and
+  it is also how `checkout/index.tsx` finds the first rejected field to scroll
+  to — Inertia does not scroll on a failed request, by design.
+- **`Reveal`'s resting state is the visible one.** It renders with no
+  `data-revealed` attribute and only hides anything once it is running on the
+  client, so the server's HTML — and a page whose bundle failed — shows
+  everything. It uses a layout effect so nothing flashes between hydration and
+  the observer attaching, and it respects `prefers-reduced-motion`.
+- **Focus is one gold ring**, declared once on `:focus-visible` in the base
+  layer. Almost every control sets `outline-none` and repaints focus as a
+  border colour that is nearly invisible on midnight; a `<Link>` got nothing.
+- **Every path in the header and footer has a test.** `ChromeLinksTest` fetches
+  each one in both languages. Six of them pointed at nothing for weeks, because
+  no test had ever followed a link — `DECISIONS.md` 22, `TRAPS.md`.
+
+Motion lives in `resources/css/app.css` as named utilities — `animate-rise`,
+`animate-float`, `animate-pan`, `animate-pop`, `reveal`, `skeleton` — and all
+of it is disabled under `prefers-reduced-motion`.
+
 ## Data model
 
 ```
@@ -179,9 +224,18 @@ One dark design. Brand tokens in `resources/css/app.css`:
 | `--color-sand`      | `#e8dcc7` | neutral text                   |
 
 Type: **Archivo** (Latin), **Dancing Script** (display), **Cairo** (Arabic).
-`--font-arabic` lists `GE SS Two`/`GE SS Text` first — the brand's licensed face.
-Dropping those files in makes them take effect with no code change; until then
-Cairo is the shipping default.
+
+Cairo sits in _every_ stack, immediately behind the Latin face it partners — a
+browser falls back per glyph, so Latin still renders in Archivo or Dancing
+Script and only the Arabic characters, which neither face can draw, reach
+Cairo. Without that, an element carrying `font-sans` or `font-display` on an
+Arabic page fell past both faces to whatever the operating system calls a sans.
+
+The brand book specifies the licensed **GE SS** face for Arabic, and it is
+deliberately **not** in any stack: the files are not in the project, and naming
+it would hand the page to a private copy on one visitor's machine while
+everybody else read Cairo. When the licensed files arrive, add an `@font-face`
+and put GE SS first — that is a code change, not a drop-in.
 
 `:root` and `.dark` carry identical values so inherited shadcn `dark:` utilities
 cannot drift. `@custom-variant rtl` / `ltr` handle direction; `:lang(ar)` swaps

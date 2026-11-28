@@ -7,6 +7,9 @@ import {
     Trash2,
     TriangleAlert,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BrandLink } from '@/components/storefront/button';
+import { Select } from '@/components/storefront/form';
 import {
     Eyebrow,
     GoldDivider,
@@ -51,7 +54,9 @@ export default function CartPage({ cart, governorates }: Props) {
                 </div>
             </section>
 
-            <section className="pb-28">
+            {/* Extra room at the bottom on a phone: the sticky bar below
+                is fixed and would otherwise sit over the last line. */}
+            <section className="pb-44 lg:pb-28">
                 <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
                     {cart.isEmpty ? (
                         <EmptyBag />
@@ -68,7 +73,7 @@ export default function CartPage({ cart, governorates }: Props) {
                                     ))}
                                 </ul>
 
-                                <div className="mt-6 flex justify-between">
+                                <div className="mt-6 flex items-center justify-between gap-4">
                                     <Link
                                         href={url('/shop')}
                                         className="text-xs tracking-[0.16em] text-gold uppercase underline-offset-4 hover:underline"
@@ -76,17 +81,7 @@ export default function CartPage({ cart, governorates }: Props) {
                                         {t('cart.continue')}
                                     </Link>
 
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            router.delete(url('/cart'), {
-                                                preserveScroll: true,
-                                            })
-                                        }
-                                        className="text-xs tracking-[0.16em] text-sand/45 uppercase underline-offset-4 hover:text-burgundy-light hover:underline"
-                                    >
-                                        {t('cart.clear')}
-                                    </button>
+                                    <ClearBag />
                                 </div>
                             </div>
 
@@ -95,6 +90,8 @@ export default function CartPage({ cart, governorates }: Props) {
                     )}
                 </div>
             </section>
+
+            {!cart.isEmpty && <StickyBar cart={cart} />}
         </StorefrontLayout>
     );
 }
@@ -105,15 +102,43 @@ function Line({ line, maxPerLine }: { line: CartLine; maxPerLine: number }) {
     const { t, url } = useTranslations();
     const ceiling = Math.min(maxPerLine, line.availableQuantity ?? maxPerLine);
 
-    const setQuantity = (quantity: number) =>
+    /**
+     * One request at a time per line.
+     *
+     * The steppers fire a request per press and the quantity only moves
+     * when the server answers, so three quick presses on `+` sent three
+     * requests that each asked for the same quantity — and the figure on
+     * screen went up by one. The line dims and the controls lock until
+     * the answer lands.
+     */
+    const [pending, setPending] = useState(false);
+
+    const change = (quantity: number) =>
         router.patch(
             url(`/cart/items/${line.id}`),
             { quantity },
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onStart: () => setPending(true),
+                onFinish: () => setPending(false),
+            },
         );
 
+    const remove = () =>
+        router.delete(url(`/cart/items/${line.id}`), {
+            preserveScroll: true,
+            onStart: () => setPending(true),
+            onFinish: () => setPending(false),
+        });
+
     return (
-        <li className="flex gap-5 py-7">
+        <li
+            className={cn(
+                'flex gap-5 py-7 transition-opacity duration-200',
+                pending && 'pointer-events-none opacity-50',
+            )}
+            aria-busy={pending}
+        >
             <Link
                 href={url(`/products/${line.product.slug}`)}
                 className="grid size-24 shrink-0 place-items-center rounded-sm border border-gold/15 bg-midnight/50 p-2"
@@ -176,7 +201,8 @@ function Line({ line, maxPerLine }: { line: CartLine; maxPerLine: number }) {
                     <div className="inline-flex items-center rounded-sm border border-gold/20">
                         <StepButton
                             label={t('cart.decrease')}
-                            onClick={() => setQuantity(line.quantity - 1)}
+                            disabled={pending}
+                            onClick={() => change(line.quantity - 1)}
                         >
                             <Minus className="size-3.5" />
                         </StepButton>
@@ -185,8 +211,8 @@ function Line({ line, maxPerLine }: { line: CartLine; maxPerLine: number }) {
                         </span>
                         <StepButton
                             label={t('cart.increase')}
-                            disabled={line.quantity >= ceiling}
-                            onClick={() => setQuantity(line.quantity + 1)}
+                            disabled={pending || line.quantity >= ceiling}
+                            onClick={() => change(line.quantity + 1)}
                         >
                             <Plus className="size-3.5" />
                         </StepButton>
@@ -194,11 +220,8 @@ function Line({ line, maxPerLine }: { line: CartLine; maxPerLine: number }) {
 
                     <button
                         type="button"
-                        onClick={() =>
-                            router.delete(url(`/cart/items/${line.id}`), {
-                                preserveScroll: true,
-                            })
-                        }
+                        onClick={remove}
+                        disabled={pending}
                         aria-label={t('cart.remove', {
                             product: line.product.name,
                         })}
@@ -270,25 +293,19 @@ function Summary({
                 >
                     {t('cart.governorate')}
                 </label>
-                <select
+                <Select
                     id="governorate"
                     value={cart.governorate?.code ?? ''}
                     onChange={(event) => choose(event.target.value)}
-                    className="mt-2 h-11 w-full rounded-sm border border-gold/20 bg-midnight/60 px-3 text-sm text-sand outline-none focus:border-gold"
+                    className="mt-2 h-11"
                 >
-                    <option value="" className="bg-midnight">
-                        {t('cart.select_governorate')}
-                    </option>
+                    <option value="">{t('cart.select_governorate')}</option>
                     {governorates.map((governorate) => (
-                        <option
-                            key={governorate.code}
-                            value={governorate.code}
-                            className="bg-midnight"
-                        >
+                        <option key={governorate.code} value={governorate.code}>
                             {governorate.name} — {governorate.fee}
                         </option>
                     ))}
-                </select>
+                </Select>
 
                 {cart.governorate && (
                     <p className="mt-2 text-xs text-sand/45">
@@ -323,17 +340,9 @@ function Summary({
                 </span>
             </div>
 
-            <Link
-                href={url('/checkout')}
-                className={cn(
-                    'mt-7 grid h-13 w-full place-items-center rounded-sm',
-                    'bg-[image:var(--gradient-gold)] text-[0.78rem] font-semibold tracking-[0.2em] text-midnight uppercase',
-                    'transition-transform duration-300 hover:-translate-y-0.5',
-                    'shadow-[0_18px_40px_-18px_rgba(197,143,71,0.7)]',
-                )}
-            >
+            <BrandLink href={url('/checkout')} size="block" className="mt-7">
                 {t('cart.checkout')}
-            </Link>
+            </BrandLink>
 
             <p className="mt-3 text-center text-xs text-sand/40">
                 {t('cart.cod_note')}
@@ -376,12 +385,113 @@ function EmptyBag() {
             <p className="mx-auto mt-4 max-w-sm text-sm text-sand/55">
                 {t('cart.empty_body')}
             </p>
-            <Link
-                href={url('/shop')}
-                className="mt-8 inline-flex h-12 items-center rounded-sm bg-[image:var(--gradient-gold)] px-8 text-xs font-semibold tracking-[0.18em] text-midnight uppercase"
-            >
+            <BrandLink href={url('/shop')} size="md" className="mt-8">
                 {t('cart.browse')}
-            </Link>
+            </BrandLink>
         </div>
+    );
+}
+
+/**
+ * The total and the way out, pinned to the bottom of a phone screen.
+ *
+ * The summary panel is the second column of a two-column grid, which on
+ * a phone means it is underneath the whole list of bottles: a bag with
+ * five lines in it put the checkout button three screens down, and the
+ * total — the one number anybody wants while editing a bag — nowhere in
+ * view. Desktop keeps the panel and never sees this.
+ */
+function StickyBar({ cart }: { cart: Cart }) {
+    const { t, url } = useTranslations();
+
+    return (
+        <div
+            className={cn(
+                'fixed inset-x-0 bottom-0 z-40 lg:hidden',
+                'border-t border-gold/20 bg-midnight/95 backdrop-blur-xl',
+                // Clear of the home indicator on an iPhone.
+                'px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]',
+            )}
+        >
+            <div className="mb-3 flex items-baseline justify-between">
+                <span className="text-[0.7rem] tracking-[0.2em] text-sand/60 uppercase">
+                    {t('cart.total')}
+                </span>
+                <span className="text-xl font-light text-champagne">
+                    {cart.totals.total.formatted}
+                </span>
+            </div>
+
+            {/* Said plainly rather than left to the customer to notice at
+                checkout: until a governorate is chosen the total is the
+                bottles alone. */}
+            {!cart.totals.shipping && (
+                <p className="mb-3 text-xs text-sand/45">
+                    {t('cart.select_governorate')}
+                </p>
+            )}
+
+            <BrandLink href={url('/checkout')} size="block">
+                {t('cart.checkout')}
+            </BrandLink>
+        </div>
+    );
+}
+
+/**
+ * Empties the bag, but not on one press.
+ *
+ * It was a single unguarded click sitting a few pixels from "Continue
+ * shopping", and it throws away everything the customer has chosen with
+ * nothing to undo it — the bag is server-side, so a reload does not
+ * bring it back. The second press is the confirmation, in place, rather
+ * than a dialog over a page with eight words on it.
+ */
+function ClearBag() {
+    const { t, url } = useTranslations();
+    const [asking, setAsking] = useState(false);
+
+    // Think better of it: the question withdraws on its own, so a bag
+    // left open on a phone is not one tap from being emptied.
+    useEffect(() => {
+        if (!asking) return;
+
+        const timer = window.setTimeout(() => setAsking(false), 5000);
+
+        return () => window.clearTimeout(timer);
+    }, [asking]);
+
+    if (!asking) {
+        return (
+            <button
+                type="button"
+                onClick={() => setAsking(true)}
+                className="text-xs tracking-[0.16em] text-sand/45 uppercase underline-offset-4 hover:text-burgundy-light hover:underline"
+            >
+                {t('cart.clear')}
+            </button>
+        );
+    }
+
+    return (
+        <span className="flex items-center gap-3 text-xs tracking-[0.12em] uppercase">
+            <span className="text-sand/60">{t('cart.clear_confirm')}</span>
+            <button
+                type="button"
+                onClick={() =>
+                    router.delete(url('/cart'), { preserveScroll: true })
+                }
+                className="text-burgundy-light underline underline-offset-4"
+            >
+                {t('cart.clear_yes')}
+            </button>
+            <button
+                type="button"
+                onClick={() => setAsking(false)}
+                className="text-sand/45 underline-offset-4 hover:text-sand hover:underline"
+            >
+                {t('cart.clear_no')}
+            </button>
+        </span>
     );
 }

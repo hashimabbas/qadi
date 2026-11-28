@@ -9,7 +9,8 @@ import {
     ShieldCheck,
     Truck,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BrandButton } from '@/components/storefront/button';
 import {
     Eyebrow,
     GoldDivider,
@@ -39,8 +40,21 @@ export default function ProductShow({ product, related }: Props) {
     const [quantity, setQuantity] = useState(1);
     const [withBox, setWithBox] = useState(false);
     const [imageIndex, setImageIndex] = useState(0);
+    // Tracked here rather than through useForm: the request is sent with
+    // `router.post`, whose progress a separate useForm instance would not
+    // reflect — the button would never show that it is working.
+    //
+    // It lives on the page rather than inside the buy bar because there
+    // are two of them now — the one in the column and the one pinned to
+    // the bottom of a phone — and they must not disagree about whether a
+    // request is in flight.
+    const [adding, setAdding] = useState(false);
 
     const activeImage = product.gallery[imageIndex];
+
+    // The sticky bar watches the real buy bar and only appears once it
+    // has been scrolled past, so the two are never on screen together.
+    const buyBarRef = useRef<HTMLDivElement>(null);
 
     // Sizes are priced separately, so one size may be sold boxed while
     // another is not. Switching to a size with no box drops the choice
@@ -52,6 +66,26 @@ export default function ProductShow({ product, related }: Props) {
      * leaving the gallery alone when that picture was never uploaded —
      * both box slots are optional.
      */
+    const addToBag = useCallback(() => {
+        if (!variant) return;
+
+        // The server is the only place that decides whether the shop can
+        // actually supply this size and quantity.
+        router.post(
+            url('/cart'),
+            {
+                variant: variant.id,
+                quantity,
+                with_box: withBox && variant.boxPrice != null,
+            },
+            {
+                preserveScroll: true,
+                onStart: () => setAdding(true),
+                onFinish: () => setAdding(false),
+            },
+        );
+    }, [quantity, url, variant, withBox]);
+
     const chooseBox = (next: boolean) => {
         setWithBox(next);
 
@@ -154,9 +188,11 @@ export default function ProductShow({ product, related }: Props) {
                             <PriceBlock variant={variant} withBox={boxed} />
 
                             <BuyBar
+                                ref={buyBarRef}
                                 variant={variant}
                                 quantity={quantity}
-                                withBox={boxed}
+                                adding={adding}
+                                onAdd={addToBag}
                                 onQuantity={setQuantity}
                             />
 
@@ -170,6 +206,18 @@ export default function ProductShow({ product, related }: Props) {
             {product.story && <Story story={product.story} />}
 
             {related.data.length > 0 && <RelatedRow products={related.data} />}
+
+            {/* Room for the bar, so it never covers the footer. */}
+            <div aria-hidden="true" className="h-24 lg:hidden" />
+
+            <StickyBuyBar
+                product={product}
+                variant={variant}
+                withBox={boxed}
+                adding={adding}
+                onAdd={addToBag}
+                watch={buyBarRef}
+            />
         </StorefrontLayout>
     );
 }
@@ -187,11 +235,44 @@ function Gallery({
     index: number;
     onSelect: (index: number) => void;
 }) {
-    const { t } = useTranslations();
+    const { t, locale } = useTranslations();
+    const count = product.gallery.length;
+
+    /**
+     * Steps through the gallery, wrapping at both ends.
+     *
+     * `direction` is the reader's own — in Arabic the left arrow moves
+     * forward, because the thumbnails below run the other way and an
+     * arrow that disagreed with them would feel broken.
+     */
+    const step = (delta: number) => onSelect((index + delta + count) % count);
+
+    const forward = locale.direction === 'rtl' ? -1 : 1;
 
     return (
         <div>
-            <div className="relative overflow-hidden rounded-sm border border-gold/15 bg-gradient-to-b from-[#0B1745] to-[#070F38]">
+            <div
+                className="group relative overflow-hidden rounded-sm border border-gold/15 bg-gradient-to-b from-[#0B1745] to-[#070F38]"
+                // A gallery is a widget, and the arrow keys are how one
+                // is read without a mouse. The thumbnails are buttons and
+                // remain the route for anybody tabbing through.
+                role={count > 1 ? 'group' : undefined}
+                aria-label={count > 1 ? product.name : undefined}
+                tabIndex={count > 1 ? 0 : undefined}
+                onKeyDown={(event) => {
+                    if (count < 2) return;
+
+                    if (event.key === 'ArrowRight') {
+                        event.preventDefault();
+                        step(forward);
+                    }
+
+                    if (event.key === 'ArrowLeft') {
+                        event.preventDefault();
+                        step(-forward);
+                    }
+                }}
+            >
                 <div
                     aria-hidden="true"
                     className="absolute inset-0 -z-10 bg-gold/10 blur-[110px]"
@@ -199,14 +280,36 @@ function Gallery({
                 <div className="grid aspect-[4/5] place-items-center p-10">
                     {activeImage ? (
                         <img
+                            // Keyed on the source so a switch between the
+                            // bare bottle and the boxed one fades rather
+                            // than swapping in place.
+                            key={activeImage.full ?? activeImage.card}
                             src={activeImage.full ?? activeImage.card}
                             alt={product.name}
-                            className="max-h-full w-auto object-contain"
+                            className="max-h-full w-auto animate-rise object-contain transition-transform duration-700 group-hover:scale-[1.04]"
                         />
                     ) : (
                         <PerfumeBottle className="max-h-full w-auto" />
                     )}
                 </div>
+
+                {count > 1 && (
+                    <>
+                        <GalleryArrow
+                            side="start"
+                            label={t('product.previous_image')}
+                            onClick={() => step(-forward)}
+                        />
+                        <GalleryArrow
+                            side="end"
+                            label={t('product.next_image')}
+                            onClick={() => step(forward)}
+                        />
+                        <p className="absolute start-1/2 bottom-4 -translate-x-1/2 rounded-full border border-gold/20 bg-midnight/70 px-3 py-1 text-[0.65rem] text-sand/60 tabular-nums rtl:translate-x-1/2">
+                            {index + 1} / {count}
+                        </p>
+                    </>
+                )}
             </div>
 
             {product.gallery.length > 1 && (
@@ -429,43 +532,27 @@ function PriceBlock({
 }
 
 function BuyBar({
+    ref,
     variant,
     quantity,
-    withBox,
+    adding,
+    onAdd,
     onQuantity,
 }: {
+    ref: React.Ref<HTMLDivElement>;
     variant: Variant | undefined;
     quantity: number;
-    withBox: boolean;
+    adding: boolean;
+    onAdd: () => void;
     onQuantity: (value: number) => void;
 }) {
-    const { t, url } = useTranslations();
-    // Tracked here rather than through useForm: the request is sent with
-    // `router.post`, whose progress a separate useForm instance would not
-    // reflect — the button would never show that it is working.
-    const [adding, setAdding] = useState(false);
+    const { t } = useTranslations();
 
     const soldOut = !variant || !variant.inStock;
     const disabled = soldOut || adding;
 
-    const addToBag = () => {
-        if (!variant) return;
-
-        // The server is the only place that decides whether the shop can
-        // actually supply this size and quantity.
-        router.post(
-            url('/cart'),
-            { variant: variant.id, quantity, with_box: withBox },
-            {
-                preserveScroll: true,
-                onStart: () => setAdding(true),
-                onFinish: () => setAdding(false),
-            },
-        );
-    };
-
     return (
-        <div className="mt-9 flex flex-wrap items-stretch gap-4">
+        <div ref={ref} className="mt-9 flex flex-wrap items-stretch gap-4">
             <div className="inline-flex items-center rounded-sm border border-gold/25">
                 <QuantityButton
                     label={t('product.decrease')}
@@ -486,30 +573,22 @@ function BuyBar({
                 </QuantityButton>
             </div>
 
-            <button
-                type="button"
-                onClick={addToBag}
+            <BrandButton
+                onClick={onAdd}
                 disabled={disabled}
-                className={cn(
-                    'group relative h-13 flex-1 overflow-hidden rounded-sm px-10',
-                    'text-[0.78rem] font-semibold tracking-[0.2em] uppercase',
-                    disabled
-                        ? 'cursor-not-allowed border border-sand/20 text-sand/35'
-                        : 'bg-[image:var(--gradient-gold)] text-midnight shadow-[0_18px_40px_-18px_rgba(197,143,71,0.7)]',
-                )}
+                className="flex-1"
+                // Sold out is a statement, not a disabled control: the
+                // greyed-out treatment carries the shape of the gold
+                // button and reads as something still waiting to be
+                // pressed.
+                variant={soldOut ? 'ghost' : 'gold'}
             >
-                {!disabled && (
-                    <span
-                        aria-hidden="true"
-                        className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 group-hover:translate-x-full"
-                    />
-                )}
                 {soldOut
                     ? t('product.sold_out')
                     : adding
                       ? t('product.adding')
                       : t('product.add_to_bag')}
-            </button>
+            </BrandButton>
         </div>
     );
 }
@@ -664,5 +743,140 @@ function RelatedRow({ products }: { products: ProductCardData[] }) {
                 </div>
             </div>
         </section>
+    );
+}
+
+/* ------------------------------------------------------------------ */
+
+/**
+ * The price and the button, pinned to the bottom of a phone screen.
+ *
+ * On a phone the column is one long scroll — photograph, name, story,
+ * sizes, box, price, button — and the pyramid, the story and four related
+ * fragrances come after it. A customer reading to the end had to scroll
+ * back up past all of it to buy anything.
+ *
+ * It appears only once the real buy bar has left the screen, so the page
+ * never shows two ways to do the same thing at once.
+ */
+function StickyBuyBar({
+    product,
+    variant,
+    withBox,
+    adding,
+    onAdd,
+    watch,
+}: {
+    product: ProductDetail;
+    variant: Variant | undefined;
+    withBox: boolean;
+    adding: boolean;
+    onAdd: () => void;
+    watch: React.RefObject<HTMLDivElement | null>;
+}) {
+    const { t } = useTranslations();
+    const [show, setShow] = useState(false);
+
+    useEffect(() => {
+        const node = watch.current;
+
+        if (!node) return;
+
+        const observer = new IntersectionObserver(
+            ([entry]) => setShow(!entry.isIntersecting),
+            { threshold: 0 },
+        );
+
+        observer.observe(node);
+
+        return () => observer.disconnect();
+    }, [watch]);
+
+    if (!variant) return null;
+
+    const price =
+        withBox && variant.boxPrice ? variant.boxPrice : variant.price;
+    const soldOut = !variant.inStock;
+
+    return (
+        <div
+            className={cn(
+                'fixed inset-x-0 bottom-0 z-40 lg:hidden',
+                'border-t border-gold/20 bg-midnight/95 backdrop-blur-xl',
+                'px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+                'transition-transform duration-300',
+                show ? 'translate-y-0' : 'translate-y-full',
+            )}
+            // Out of the tab order while it is off screen: the real buy
+            // bar is the one that should be reachable.
+            aria-hidden={!show}
+        >
+            <div className="flex items-center gap-4">
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs text-sand/60">
+                        {product.name}
+                    </p>
+                    <p className="text-lg font-light text-champagne">
+                        {price.formatted}
+                        <span className="ms-2 text-xs text-sand/45">
+                            {variant.sizeLabel}
+                        </span>
+                    </p>
+                </div>
+
+                <BrandButton
+                    onClick={onAdd}
+                    disabled={soldOut || adding}
+                    tabIndex={show ? undefined : -1}
+                    size="md"
+                    variant={soldOut ? 'ghost' : 'gold'}
+                >
+                    {soldOut
+                        ? t('product.sold_out')
+                        : adding
+                          ? t('product.adding')
+                          : t('product.add_to_bag')}
+                </BrandButton>
+            </div>
+        </div>
+    );
+}
+
+/** One of the gallery's two arrows. Always reachable, never in the way. */
+function GalleryArrow({
+    side,
+    label,
+    onClick,
+}: {
+    side: 'start' | 'end';
+    label: string;
+    onClick: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-label={label}
+            className={cn(
+                'absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full',
+                'border border-gold/25 bg-midnight/70 text-sand/70 backdrop-blur-sm',
+                'transition-all duration-300 hover:border-gold hover:text-gold',
+                // Shown on a touch screen, which has no hover, and faded
+                // in on a desktop so it does not sit over the bottle.
+                'opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100',
+                side === 'start' ? 'start-3' : 'end-3',
+            )}
+        >
+            <ChevronLeft
+                className={cn(
+                    'size-5',
+                    // The glyph points one way; the other arrow is the
+                    // same glyph turned round, in both directions.
+                    side === 'start'
+                        ? 'rtl:rotate-180'
+                        : 'rotate-180 rtl:rotate-0',
+                )}
+            />
+        </button>
     );
 }

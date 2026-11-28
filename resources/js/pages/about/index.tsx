@@ -1,10 +1,11 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { QadiMark } from '@/components/brand/qadi-mark';
 import {
     Eyebrow,
     GoldDivider,
     LatticeBackdrop,
 } from '@/components/storefront/ornaments';
+import { BrandLink } from '@/components/storefront/button';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { useTranslations } from '@/lib/i18n';
 
@@ -175,18 +176,12 @@ export default function About() {
                         </p>
 
                         <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
-                            <Link
-                                href={url('/shop')}
-                                className="rounded-sm bg-[image:var(--gradient-gold)] px-10 py-4 text-xs tracking-[0.22em] text-midnight uppercase transition-transform duration-300 hover:-translate-y-0.5"
-                            >
+                            <BrandLink href={url('/shop')}>
                                 {t('about.cta.shop')}
-                            </Link>
-                            <Link
-                                href={url('/contact')}
-                                className="rounded-sm border border-gold/35 px-10 py-4 text-xs tracking-[0.22em] text-sand/80 uppercase transition-colors duration-300 hover:border-gold hover:text-gold"
-                            >
+                            </BrandLink>
+                            <BrandLink href={url('/contact')} variant="ghost">
                                 {t('about.cta.contact')}
-                            </Link>
+                            </BrandLink>
                         </div>
                     </div>
                 </div>

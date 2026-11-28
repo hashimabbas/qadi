@@ -784,3 +784,121 @@ feature and they wait on one answer from the client — whether the customer pay
 the courier's figure exactly or a margin over it — because it changes every
 rate and they should not be typed in twice. The bank account is still the
 answer that matters most: without it the shop can only take cash.
+
+---
+
+## Session — 2026-11-28 (continued) — the interface, and the links that went nowhere
+
+Asked for the storefront's UX and UI to be made better and more modern without
+touching the logic behind it. No PHP changed except language files and one new
+test; no controller, model, service or migration was touched.
+
+### The links were the real defect
+
+The pass started as polish and found a product bug in the first live run. Four
+hrefs in the header, the footer and the home page's primary gold button had
+never had a route behind them — `/collection`, `/shipping`, `/returns`,
+`/orders/track` — and two more, `?type=gift` and `?type=discovery`, resolved
+while being ignored outright. The chrome is the only thing on every page, which
+made these the most frequently shipped broken links in the project, and 213
+green tests had never followed one. `DECISIONS.md` 22 has where each now points
+and why; `TRAPS.md` has how to catch it. `ChromeLinksTest` is the guard.
+
+The footer's telephone number went too: `+20 100 000 0000`, invented, printed
+as fact on every page, and the kind of thing a customer dials.
+
+### An Arabic card was speaking English
+
+`ProductCard` printed `{price} with gift box` as prose in the component while
+`shop.with_gift_box` sat written and translated in both language files, never
+called. Verified live after the fix: `/shop` renders the English clause five
+times and no Arabic, `/ar/shop` the Arabic seven times and no English.
+
+### What was built, and what each thing fixes
+
+- **A keyboard ring.** Nearly every control in the storefront sets
+  `outline-none` and repaints focus as a border colour that is close to
+  invisible on midnight; a `<Link>` got nothing at all. One gold
+  `:focus-visible` ring in the base layer.
+- **A skip link**, a `<main id="main">` for it to reach, and `aria-current` on
+  the navigation — the header had no way to say which page you were on.
+- **The language switch is visible on a phone.** It was `hidden sm:block`: the
+  one control that changes language disappeared on exactly the devices most of
+  this shop's customers use.
+- **The mobile drawer behaves.** Escape closes it, the body behind it stops
+  scrolling, it closes on navigation (Inertia keeps the header mounted, so it
+  used to stay open over the page it opened), and its height is a grid row
+  rather than the `max-h-96` guess that would have clipped a sixth item.
+- **The shop says it is working.** Every filter was a silent request: the old
+  results sat unchanged for the round trip, so a slow connection looked exactly
+  like a filter that does nothing. Skeleton cards, a live region, and the
+  search now runs 450ms after typing instead of only on Enter.
+- **Active filters are chips**, each removable. On a phone they were behind a
+  drawer with a number on a button, so a customer looking at four bottles had
+  no way to see why.
+- **The bag cannot be emptied by one stray tap**, and a line locks while its
+  quantity request is in flight — three presses on `+` used to send three
+  requests that each asked for the same number.
+- **A sticky bar on a phone** for the bag's total and for the product's price
+  and button. Both were the second column of a two-column grid, which on a
+  phone means underneath everything: a five-line bag put Checkout three screens
+  down, and a customer who read a product to the end had to scroll back past
+  the pyramid, the story and four related fragrances to buy it. The product's
+  bar watches the real buy bar and only appears once it has scrolled away.
+- **The gallery has arrows, a counter and arrow keys**, and in Arabic the left
+  arrow moves forward, because the thumbnails run that way.
+- **Checkout takes you to the first thing that is wrong.** Errors render beside
+  their field and Inertia does not scroll on a failed request, so a rejected
+  phone number three fields up was off screen and the button appeared to do
+  nothing. Every field error is now a `role="alert"`, which is both what a
+  screen reader needs and how the page finds the field to focus.
+- **Native selects wear the brand.** A `<select>` draws the system's arrow and
+  an `<option>` inherits the operating system's menu colours; `Select` in
+  `storefront/form.tsx` fixes both once. Native on purpose — on a phone it
+  opens the system picker, and the governorate list is long.
+- **Two buttons, one definition.** `BrandLink` and `BrandButton`. The same two
+  shapes had been written out by hand in six places and drifted into three
+  heights, two shadows and only one with the gold sweep.
+- **Sections arrive as they are scrolled to.** `Reveal` — an intersection
+  observer, with the _visible_ state as the resting one, so the server's HTML
+  and a page whose bundle failed both show everything. The hero's CSS-only
+  `animate-rise` fires on load, which for a section three screens down means it
+  finished before the reader got there.
+- Toasts flip to the start edge in Arabic; a gold scrollbar; a gold selection.
+
+### A bug of my own, caught live
+
+The active-nav check tested `href === '/'` to recognise home. In English home
+resolves to `/`, so it worked. In Arabic it resolves to `/ar`, every Arabic
+path is inside it, and `/ar/shop` lit **both** Home and Shop. Which item is
+home is a fact about the navigation list, not about the string the locale
+builds from it, so it is passed in. Verified after the fix: one item lit per
+page, in both languages.
+
+### What was verified live, and what was not
+
+`composer test` passes — 216 tests, 1,445 assertions — and the storefront was
+driven over HTTP against MySQL with a real cookie jar: a bottle added to the
+bag, the bag priced, the checkout rendered with its governorates, and a
+deliberately empty submit rejected with its six errors. Then every storefront
+page in both languages was crawled, every internal href pulled out of the HTML
+and fetched: **16 pages, zero broken links.**
+
+Two things to be plain about:
+
+- **The two pre-existing test failures were not failures.** `AboutTest` and
+  `StorefrontLayoutTest` assert on server-rendered HTML, so they need the SSR
+  process: `npm run build:ssr` then `php artisan inertia:start-ssr`. Without it
+  they fail on a clean tree too. Worth knowing before a session spends an hour
+  on it.
+- **Checkout's validation errors do not appear in the SSR pass**, which is
+  correct rather than broken: `useForm` holds them as client state. They are in
+  the page props and the markup is in the shipped bundle, and that is as far as
+  this could be checked without a browser.
+
+### Still a human's job
+
+Nobody has yet looked at any of this in a browser. Everything above was read
+out of the HTML the server sent; a hover, a transition, a drawer sliding and
+the Arabic type at phone width cannot be read that way. The roadmap's standing
+item still stands.

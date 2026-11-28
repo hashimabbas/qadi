@@ -6,7 +6,10 @@ export default function StorefrontLayout({ children }: PropsWithChildren) {
     return (
         <div className="flex min-h-screen flex-col bg-midnight text-sand">
             <SiteHeader />
-            <main className="flex-1">{children}</main>
+            {/* The skip link in the header targets this. */}
+            <main id="main" className="flex-1">
+                {children}
+            </main>
             <SiteFooter />
         </div>
     );

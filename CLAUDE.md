@@ -44,13 +44,22 @@ These are settled. Do not reopen them without being asked to.
 4. **Search translatable columns through `App\Support\TranslatedSearch`.**
    A plain `LIKE` on a JSON column is case-sensitive in MySQL and
    case-insensitive in the SQLite test database. See `docs/TRAPS.md`.
-5. **A green test suite is not evidence.** It has hidden three real bugs in this
-   project. After each feature, drive the real routes over HTTP against the live
-   MySQL server before calling it done. If you could not see it rendered, say so.
+5. **A green test suite is not evidence.** Every bug in `docs/TRAPS.md` — all
+   nineteen of them — shipped past one. (The count in this line was "three"
+   for several sessions, which is its own lesson: `TRAPS.md` is the tally, not
+   a number written here.) After each feature, drive the real routes over HTTP
+   against the live MySQL server before calling it done. If you could not see
+   it rendered, say so.
 6. **Never commit secrets.** `.env` is ignored and stays ignored. No passwords
    in command lines, in docs, or in commit messages.
 7. **Comments explain _why_, never _what_.** Every non-obvious line carries the
    reason it exists. Match the existing tone — plain, specific, no filler.
+8. **A link must go somewhere, and something must prove it.** Six hrefs in the
+   header and footer pointed at routes that had never existed, on every page,
+   through a green suite — no test had ever followed a link. A path added to
+   `site-header.tsx` or `site-footer.tsx` goes into `ChromeLinksTest` in the
+   same commit, and a filter hardcoded into shared furniture is a dependency on
+   a database row staff can edit. `DECISIONS.md` 22, `TRAPS.md`.
 
 ---
 
@@ -79,6 +88,15 @@ php artisan db:seed --class=DemoCatalogSeeder   # 5 demo fragrances, idempotent
 `composer test` is the gate. Do not report work finished until it passes **and**
 you have exercised the feature live.
 
+**Two tests need the SSR process running** and fail without it on a clean tree
+— `AboutTest` and `StorefrontLayoutTest` assert on server-rendered HTML. Before
+concluding the suite is broken:
+
+```bash
+npm run build:ssr                 # builds the client and the SSR bundle
+php artisan inertia:start-ssr     # leave it running, then composer test
+```
+
 ---
 
 ## Layout
@@ -91,7 +109,10 @@ app/Services/            CartService and friends — business rules live here
 app/Support/             Money, TranslatedSearch
 app/Enums/               Gender, NoteLayer
 resources/js/pages/      Inertia pages, one per route
-resources/js/components/storefront/   brand furniture (header, cards, ornaments)
+resources/js/components/storefront/   brand furniture — header, footer, cards,
+                         ornaments, and the shared controls: button.tsx
+                         (BrandLink/BrandButton), form.tsx (Field, Select),
+                         reveal.tsx. ARCHITECTURE.md has the rules.
 resources/js/components/brand/        the logo, traced from the designer's PDF
 resources/js/types/catalog.ts         the contract between PHP resources and React
 lang/{ar,en}/            UI strings
@@ -120,6 +141,17 @@ boring to use). They are not alternatives here; each is used where it excels.
 - Laravel paginator: the numbered buttons are in `meta.links`; top-level `links`
   is `{first,last,prev,next}`. Reading the wrong one throws in the browser.
 - Prefer portable SQL. `<=>` is MySQL-only and breaks the SQLite suite.
+- **Storefront buttons go through `BrandLink` / `BrandButton`** and selects
+  through `Select` (`components/storefront/`). Hand-written classes are how the
+  same two buttons drifted into three heights and two shadows.
+- **A field error renders as `role="alert"`.** Screen readers need it, and
+  checkout finds the first one to scroll a rejected field into view.
+- **No English prose inside a component.** Every customer-facing word comes
+  from `lang/{ar,en}/storefront.php` through `t()`. A key can be written,
+  translated and still never called — that shipped an English clause onto the
+  Arabic shop grid. Grep `components/storefront/` and `pages/` for English.
+- Motion is a named utility in `app.css`, never an inline keyframe, and
+  everything is disabled under `prefers-reduced-motion`.
 
 ## Feature workflow
 

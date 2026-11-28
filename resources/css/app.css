@@ -178,6 +178,66 @@
         @apply bg-background text-foreground;
     }
 
+    /* The keyboard ring. Almost every control in the storefront sets
+     * `outline-none` and then paints its own focus with a border colour,
+     * which a sighted keyboard user can barely see against midnight and a
+     * `<Link>` never got at all. One gold ring, drawn only for keyboard
+     * focus, so a mouse click does not leave it behind. */
+    :focus-visible {
+        outline: 2px solid var(--color-gold);
+        outline-offset: 2px;
+        border-radius: 2px;
+    }
+
+    /* The header is fixed and 5rem tall, so an in-page anchor used to
+     * land with its heading underneath it. */
+    html {
+        scroll-behavior: smooth;
+    }
+
+    [id] {
+        scroll-margin-top: 6rem;
+    }
+
+    ::selection {
+        background: var(--color-gold);
+        color: var(--color-midnight);
+    }
+
+    /* The browser's default scrollbar is a grey slab on a near-black
+     * page — the one piece of chrome the brand could not reach. */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--color-gold) 45%, transparent)
+            transparent;
+    }
+
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: var(--color-midnight);
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: color-mix(in srgb, var(--color-gold) 35%, transparent);
+        border: 3px solid var(--color-midnight);
+        border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: color-mix(in srgb, var(--color-gold) 60%, transparent);
+    }
+
+    /* A native select on Windows and Android draws its own arrow in the
+     * system's colours and ignores the page. Stripped here once, so every
+     * select in the shop can wear a gold chevron instead. */
+    select {
+        appearance: none;
+    }
+
     /* Arabic copy renders in Cairo, whether the whole page is Arabic or
      * a single element is marked lang="ar".
      *
@@ -235,6 +295,68 @@
 
 @utility animate-float {
     animation: qadi-float 7s ease-in-out infinite;
+}
+
+/* Sections arrive as they are scrolled to rather than all at once on
+ * load. `Reveal` adds `data-revealed` when the element enters the
+ * viewport; until then it sits low and transparent. The resting state is
+ * the *visible* one, so a page rendered on the server without
+ * JavaScript, or a crawler reading it, shows everything. */
+@utility reveal {
+    &:not([data-revealed='false']) {
+        opacity: 1;
+        transform: none;
+    }
+
+    &[data-revealed='false'] {
+        opacity: 0;
+        transform: translateY(1.5rem);
+    }
+
+    transition:
+        opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The bag badge, when the count changes. Short and small — it is a
+ * confirmation, not an announcement. */
+@keyframes qadi-pop {
+    0% {
+        transform: scale(0.4);
+        opacity: 0;
+    }
+    60% {
+        transform: scale(1.25);
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@utility animate-pop {
+    animation: qadi-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* The sweep across a skeleton while the grid is being re-fetched. */
+@keyframes qadi-shimmer {
+    from {
+        background-position: -140% 0;
+    }
+    to {
+        background-position: 240% 0;
+    }
+}
+
+@utility skeleton {
+    background-image: linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in srgb, var(--color-gold) 9%, transparent) 50%,
+        transparent 100%
+    );
+    background-size: 220% 100%;
+    animation: qadi-shimmer 1.8s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

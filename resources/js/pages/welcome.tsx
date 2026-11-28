@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import {
     ChevronDown,
     Droplet,
@@ -8,6 +8,7 @@ import {
     Sparkles,
 } from 'lucide-react';
 import { QadiWordmark } from '@/components/brand/qadi-mark';
+import { BrandLink } from '@/components/storefront/button';
 import {
     Eyebrow,
     GoldDivider,
@@ -15,6 +16,7 @@ import {
     LightShaft,
 } from '@/components/storefront/ornaments';
 import { ProductCard } from '@/components/storefront/product-card';
+import { Reveal } from '@/components/storefront/reveal';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -110,12 +112,15 @@ function Hero() {
                     </p>
 
                     <div className="mt-10 flex animate-rise flex-wrap justify-center gap-4 [animation-delay:320ms] lg:justify-start">
-                        <GoldButton href={url('/collection')}>
+                        {/* Was `/collection`, which has no route: the
+                            loudest button on the shop's front page
+                            answered with a 404. */}
+                        <BrandLink href={url('/shop')}>
                             {t('home.discover')}
-                        </GoldButton>
-                        <GhostButton href={url('/about')}>
+                        </BrandLink>
+                        <BrandLink href={url('/about')} variant="ghost">
                             {t('home.our_story')}
-                        </GhostButton>
+                        </BrandLink>
                     </div>
 
                     <ul className="mt-12 flex animate-rise flex-wrap justify-center gap-x-10 gap-y-6 [animation-delay:400ms] lg:justify-start">
@@ -196,7 +201,7 @@ function Story() {
         <section id="story" className="relative py-28 sm:py-36">
             <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
                 <div className="grid gap-14 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
-                    <div>
+                    <Reveal>
                         <Eyebrow>{t('home.story.eyebrow')}</Eyebrow>
                         <h2 className="mt-5 text-[clamp(2rem,4vw,3.1rem)] leading-[1.1] font-light text-sand">
                             {t('home.story.title_lead')}
@@ -206,18 +211,20 @@ function Story() {
                             </span>
                         </h2>
                         <GoldDivider className="mt-8" width="w-16" />
-                    </div>
+                    </Reveal>
 
-                    <GoldFramedPanel>
-                        <div className="space-y-6 text-[0.98rem] leading-[1.9] text-sand/75">
-                            <p>{t('home.story.one')}</p>
-                            <p>{t('home.story.two')}</p>
-                            <p className="font-display text-2xl text-champagne">
-                                {t('home.story.pull')}
-                            </p>
-                            <p>{t('home.story.three')}</p>
-                        </div>
-                    </GoldFramedPanel>
+                    <Reveal delay={120}>
+                        <GoldFramedPanel>
+                            <div className="space-y-6 text-[0.98rem] leading-[1.9] text-sand/75">
+                                <p>{t('home.story.one')}</p>
+                                <p>{t('home.story.two')}</p>
+                                <p className="font-display text-2xl text-champagne">
+                                    {t('home.story.pull')}
+                                </p>
+                                <p>{t('home.story.three')}</p>
+                            </div>
+                        </GoldFramedPanel>
+                    </Reveal>
                 </div>
             </div>
         </section>
@@ -246,7 +253,7 @@ function Collection({ products }: { products: ProductCardData[] }) {
             />
 
             <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
-                <header className="text-center">
+                <Reveal as="header" className="text-center">
                     <Eyebrow>{t('home.collection.eyebrow')}</Eyebrow>
                     <h2 className="mt-5 text-[clamp(2rem,4.4vw,3.4rem)] leading-tight font-light text-sand">
                         {t('home.collection.title_lead')}{' '}
@@ -257,18 +264,22 @@ function Collection({ products }: { products: ProductCardData[] }) {
                     <div className="mt-7 flex justify-center">
                         <GoldDivider width="w-28" />
                     </div>
-                </header>
+                </Reveal>
 
                 <div className="mt-16 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-                    {products.map((product) => (
-                        <ProductCard key={product.slug} product={product} />
+                    {products.map((product, index) => (
+                        // Staggered, so the row builds rather than
+                        // appearing as one block.
+                        <Reveal key={product.slug} delay={index * 90}>
+                            <ProductCard product={product} />
+                        </Reveal>
                     ))}
                 </div>
 
                 <div className="mt-14 flex justify-center">
-                    <GhostButton href={url('/shop')}>
+                    <BrandLink href={url('/shop')} variant="ghost">
                         {t('home.collection.explore')}
-                    </GhostButton>
+                    </BrandLink>
                 </div>
             </div>
         </section>
@@ -290,8 +301,12 @@ function Pillars() {
         <section className="relative py-28 sm:py-32">
             <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
                 <div className="grid gap-12 sm:grid-cols-3">
-                    {pillars.map(({ icon: Icon, key }) => (
-                        <div key={key} className="group text-center">
+                    {pillars.map(({ icon: Icon, key }, index) => (
+                        <Reveal
+                            key={key}
+                            delay={index * 110}
+                            className="group text-center"
+                        >
                             <div className="mx-auto grid size-24 place-items-center rounded-full border border-gold/35 transition-all duration-500 group-hover:border-gold group-hover:shadow-[0_0_38px_-8px_rgba(197,143,71,0.5)]">
                                 <Icon
                                     className="size-8 text-gold"
@@ -304,7 +319,7 @@ function Pillars() {
                             <p className="mx-auto mt-4 max-w-xs text-sm leading-relaxed text-sand/60">
                                 {t(`home.pillars.${key}_body`)}
                             </p>
-                        </div>
+                        </Reveal>
                     ))}
                 </div>
             </div>
@@ -325,7 +340,7 @@ function Newsletter() {
             />
             <LatticeBackdrop className="-z-10 opacity-[0.05]" />
 
-            <div className="mx-auto max-w-2xl px-5 text-center sm:px-8">
+            <Reveal className="mx-auto max-w-2xl px-5 text-center sm:px-8">
                 <Eyebrow>{t('home.newsletter.eyebrow')}</Eyebrow>
                 <h2 className="mt-5 text-[clamp(1.6rem,3.2vw,2.4rem)] leading-tight font-light text-sand">
                     {t('home.newsletter.title')}
@@ -358,60 +373,12 @@ function Newsletter() {
                 <p className="mt-4 text-xs text-sand/40">
                     {t('home.newsletter.note')}
                 </p>
-            </div>
+            </Reveal>
         </section>
     );
 }
 
 /* ------------------------------------------------------------------ */
-
-function GoldButton({
-    href,
-    children,
-}: {
-    href: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <Link
-            href={href}
-            className={cn(
-                'group relative inline-flex h-13 items-center justify-center overflow-hidden',
-                'rounded-sm bg-[image:var(--gradient-gold)] px-9',
-                'text-[0.78rem] font-semibold tracking-[0.2em] text-midnight uppercase',
-                'transition-transform duration-300 hover:-translate-y-0.5',
-                'shadow-[0_18px_40px_-18px_rgba(197,143,71,0.7)]',
-            )}
-        >
-            <span
-                aria-hidden="true"
-                className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 group-hover:translate-x-full"
-            />
-            {children}
-        </Link>
-    );
-}
-
-function GhostButton({
-    href,
-    children,
-}: {
-    href: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <Link
-            href={href}
-            className={cn(
-                'inline-flex h-13 items-center justify-center rounded-sm px-9',
-                'border border-gold/45 text-[0.78rem] tracking-[0.2em] text-champagne uppercase',
-                'transition-all duration-300 hover:border-gold hover:bg-gold/10',
-            )}
-        >
-            {children}
-        </Link>
-    );
-}
 
 function GoldFramedPanel({ children }: { children: React.ReactNode }) {
     return (
