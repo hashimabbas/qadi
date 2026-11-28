@@ -7,25 +7,25 @@ each session, and a wrong line here costs more than a missing one.
 
 ## Start here, next session
 
-**Everything through phase 11 is built**: catalogue, cart, the gift box,
+**Everything through phase 12 is built**: catalogue, cart, the gift box,
 checkout and orders, the storefront in English and Arabic, the two legal pages,
-the contact page and the house page. 187 tests, 1,318 assertions, green. The
-shop can take an order end to end today, in either language, and answer a
-question about one.
+the contact page, the house page, a back office that opens on real numbers, and
+the courier's real shipping rates. 213 tests, 1,423 assertions, green. The shop
+can take an order end to end today, in either language, answer a question about
+one, and charge what the delivery actually costs.
 
-> **It is all on `main`.** Phases 9 to 11 were merged fast-forward on
-> 2026-11-28 and pushed; `main` is at `b88ffff`. Branch from `main`, not from
-> `contact-page-and-english-default` — the two are the same commit, and the
-> branch is spent.
+> **Everything is on `main`**, which has no other branches: the two old ones
+> were merged and deleted on 2026-11-28. Branch from `main`.
 
-**One thing a human has to do before the next feature**, because this session
-could not:
+**One thing a human has to do before the next feature**, because no session so
+far could:
 
-- **Look at the storefront in a browser**, at desktop and phone width. Four
+- **Look at the storefront in a browser**, at desktop and phone width. Several
   pages are new or changed and none of them has been seen by anybody: `/about`,
-  `/contact`, and the Arabic typography everywhere now that Cairo actually
-  carries Arabic glyphs. The `font-display` slots are the ones to check —
-  the home page's Arabic motto and the price figures.
+  `/contact`, the admin dashboard's three widgets, and the Arabic typography
+  everywhere now that Cairo actually carries Arabic glyphs. The `font-display`
+  slots are the ones to check — the home page's Arabic motto and the price
+  figures.
 
 What is left is in two piles, and the first pile is **not blocked on code**.
 

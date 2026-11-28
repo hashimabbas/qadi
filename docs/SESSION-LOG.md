@@ -637,3 +637,150 @@ Nothing was rebuilt or re-tested for the merge because the tree did not change.
 Two lines above are now history rather than instruction — `main` is no longer
 at `396b903`, and merging the branch is no longer the next session's first move.
 Looking at the storefront in a browser still is.
+
+## Session — 2026-11-28 (continued) — the back office, and what the courier really charges
+
+Six pieces of work, and the last one found a bug that had been costing the
+shop money on every order since the first.
+
+### The branch landed, and the repository has one name again
+
+`contact-page-and-english-default` went into `main` fast-forward — `main` held
+nothing the branch lacked, so no merge commit and a straight history. Then both
+it and `feat/orders-i18n-legal` were deleted, locally and on `origin`, with
+`git branch -d` rather than `-D`: the lowercase flag refuses to delete
+unmerged work, so its accepting the delete is the last proof nothing was lost.
+`main` is now the only branch.
+
+The warning at the head of `ROADMAP.md` said the code was **not** on `main`.
+After the merge that was the one line in the file that would send a reader the
+wrong way, so it says the opposite now. `SESSION-LOG.md` kept its entry and got
+an addendum instead: a log records what a session saw, not the repository as it
+stands.
+
+### Signing in put staff on a page with nothing on it
+
+The storefront header's account icon pointed at Fortify's `/login`, which sends
+everyone to `config('fortify.home')` — the starter kit's placeholder dashboard,
+four grey rectangles and a link to Laravel's documentation. Nothing links from
+there to the panel, so the back office looked missing. It was not: the panel
+declares no `authGuard`, so it rides the same `web` session and the visitor was
+**already authenticated for it**. Only the destination was wrong.
+
+`App\Http\Responses\LoginResponse` now asks `canAccessPanel()` — the same gate
+that guards the panel, not a hand-written list of roles that would drift from
+it — and redirects accordingly. Three cases the obvious version gets wrong are
+covered: an admin whose address is unverified cannot open the panel and must
+not be thrown at it, an intended URL still outranks the default, and a customer
+without a role keeps the dashboard.
+
+### The header stopped promising a room that does not exist
+
+That same account icon was a door to nothing. `BRIEF.md` 17 settled that the
+shop is guest-first — an order carries its own copy of name, phone and address
+precisely so it never depends on an account — and no customer account area was
+ever built. The icon is out until one is. It also broke the bilingual rule on
+its own: `href="/login"` was written literally while every neighbour goes
+through `url()`, so an Arabic visitor was pulled out of `/ar` onto an English
+page. The `nav.account` strings stay in both locales, commented with why.
+
+The test asserts the absence — and was checked for teeth, which is the lesson
+this header already taught once: `href="/cart"`, `/shop`, `/about` and
+`/contact` still render in the same SSR output while `/login` is zero, so the
+assertion cannot pass on an empty page.
+
+### The dashboard says something now
+
+It held one card, Filament's greeting. Three widgets, in the order somebody
+opening the panel in the morning needs them:
+
+- **Needs you** — a queue, not a scoreboard: transfers waiting for a person to
+  confirm them, holds that have run out, unanswered contact messages, and sizes
+  still listed with no stock behind them. Each is a link to the list that holds
+  the work, and each goes grey with a tick when there is none. Four noisy zeros
+  would teach staff to stop reading the page.
+- **The last 30 days** — every figure against the 30 days before it, because 40
+  orders is neither good nor bad on its own. Money counts only once it is real
+  (`PaymentStatus::Paid`): an unconfirmed transfer is not revenue, which is
+  DECISIONS 15 expressed in arithmetic. Growth from an empty window says so in
+  words instead of dividing by zero, and no paid orders gives no average rather
+  than an average of nothing.
+- **Latest orders** — five rows, the row itself the link. It repeats columns
+  from `OrdersTable` rather than reusing it (that table searches, filters and
+  acts, none of which belongs on a dashboard) but reads its colours off the
+  same enums, so the two cannot drift.
+
+The tests render the widgets through Livewire rather than inspecting classes: a
+stat that divides by zero or reads a column that does not exist throws in the
+render and nowhere else. The **empty shop is tested first**, because that is
+the state every install starts in and the one a seeded dev database hides.
+
+### Every shipping rate in the database was invented
+
+RN Express's tariff arrived as a scanned PDF — no extractable text, so it was
+rendered to images and read. Nine bands. Against them, every rate in
+`governorates` was a placeholder put in before the shop had a courier, **25 to
+50 EGP under the real price**. Qalyubia billed 55 against 95; the Red Sea 110
+against 160. Nothing had ever failed and nothing had been logged, because a
+number that is simply wrong breaks nothing.
+
+Twenty-one governorates map to one band each and now carry the courier's
+figure. Three are in no band at all — Matrouh, New Valley, North Sinai — and
+ship unlisted rather than priced at a guess. Three more are priced _by
+district_ and cannot be one number each: 70 central Cairo and Giza, 75 outer
+Cairo, 80 outer Giza, and Ain Sokhna — inside Suez governorate — in the 160
+band while Suez itself is 100. Those three are untouched until a zone field
+exists. The client's answer, when asked how to tell central from outlying, was
+to let the customer choose: the tariff never defines "outskirts", and the shop
+should not guess at an address it cannot see.
+
+The quoted window is in **working days**, not the tariff's headline hours.
+Pickup runs four days a week and closes at 5pm, so a Wednesday-evening order
+does not leave before Saturday, and "48 hours" is a promise that breaks itself
+once a week.
+
+A migration moved the existing database; the seeder still refuses to overwrite
+a rate, because the shop edits rates in the admin and a seeder that clobbered
+them would undo that work on every deploy. `down()` restores the exact
+placeholders rather than another guess. `ShippingTariffTest` holds the tariff
+as assertions, so it fails when somebody edits a rate without the courier
+having changed one — the only way this class of bug announces itself.
+
+Three things the tariff raises that are **not** code, written into DECISIONS 21
+so they are not lost: the courier bills 25 EGP per return and 60 EGP for a
+pickup under seven orders and nothing covers either today; it is silent about
+what collecting cash costs, while most orders are cash; and it disclaims
+liquids and breakables entirely — "under the sender's full responsibility" —
+which is exactly what this shop sells, while the published exchange page
+promises the customer a remedy the shop may not be able to recover from anyone.
+
+### What was verified live, and what was not
+
+The tariff work was driven over HTTP against MySQL, not only in tests: a real
+cart was built, the checkout page offered 24 governorates at the new figures
+with the three unquoted ones absent, and **an order actually placed to Qalyubia
+was billed 95.00 where it would have been 55.00**. The test order was deleted
+afterwards; the shop is back to five.
+
+The dashboard widgets were **not** rendered over HTTP. Creating a throwaway
+admin was refused by this environment, and the password from the earlier
+session had been deleted on purpose. The nearest available check was used
+instead — Livewire renders the widget rather than inspecting its class — and it
+is said here plainly because "the tests pass" has been wrong about this project
+before.
+
+### Left behind
+
+- `trans_prices.pdf` is in the project folder but **git-ignored**: it carries
+  the courier's phone numbers, and the rates it sets live in the seeder and in
+  DECISIONS 21. Ignored by name, not by `*.pdf`, because the brand book is
+  tracked and a blanket rule would claim otherwise.
+- A written plan for the shipping zones exists outside the repository, as a
+  page shared with the client. Its substance is in DECISIONS 21 and in the
+  roadmap; nothing depends on the page.
+
+**The next session starts at `ROADMAP.md`.** Shipping zones are the next real
+feature and they wait on one answer from the client — whether the customer pays
+the courier's figure exactly or a margin over it — because it changes every
+rate and they should not be typed in twice. The bank account is still the
+answer that matters most: without it the shop can only take cash.
