@@ -52,3 +52,8 @@ yarn-error.log
 
 # Spatie Media Library's scratch space for image conversions.
 /storage/media-library
+
+# The courier's tariff, which carries RN Express's own phone numbers. The
+# rates it sets are in the seeder and in DECISIONS.md 21; the file itself
+# stays out of the repository. Keep a copy somewhere the shop can find it.
+/trans_prices.pdf
