@@ -248,6 +248,24 @@ export interface OrderTransfer {
     message: string;
 }
 
+/**
+ * An order as one row on `/orders/track`.
+ *
+ * Thinner than `Order` on purpose: the lookup finds orders from a phone
+ * number alone, so the list carries nothing that is not needed to tell
+ * one of your own orders from another. The address and the bottles are
+ * on the order's own page.
+ */
+export interface OrderSummary {
+    number: string;
+    /** Formatted server-side, like money — see `OrderSummaryResource`. */
+    placedOn: string;
+    status: { value: string; label: string };
+    payment: { methodLabel: string; status: string; statusLabel: string };
+    total: Money;
+    itemCount: number;
+}
+
 export interface Order {
     number: string;
     placedAt: string;

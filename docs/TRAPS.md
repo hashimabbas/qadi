@@ -244,6 +244,39 @@ rendered card against the locale it was rendered in. **Grep for the English
 you expect to find in `lang/en` and nowhere else** — a bare English word inside
 a `.tsx` file under `pages/` or `components/storefront/` is the whole bug.
 
+### `/orders/track` is an order numbered "track"
+
+`Route::get('orders/{order}')` was registered before the new `orders/track`,
+and Laravel matches in the order routes are declared. `/orders/track` resolved
+to the confirmation page looking for an order whose number is `track`, found
+none, and returned 404 — the same 404 a dead link gives, on a page that had
+just been built and tested. The group goes **above** the checkout group in
+`routes/web.php`, and the comment there says why.
+
+Worth remembering generally: every static path under a segment that also takes
+a route parameter has this problem, and nothing warns about it.
+
+### A cookie read off a test response cannot be handed back
+
+`$this->withCookie('bag_token', $value)` looks like "the browser sends this
+cookie". It is not: `MakesHttpRequests::prepareCookiesForRequest()` **encrypts
+every value it is given**, because that is what the application's own
+`EncryptCookies` middleware will undo. Passing it the encrypted value read off
+a previous response encrypts it twice, and `$request->cookie()` then returns
+the inner ciphertext — a non-empty string that looks plausible and matches
+nothing.
+
+The failure is quiet in a specific way: the cookie arrives, nothing throws, and
+the feature simply behaves as though it were absent. `CartMemoryTest` hands
+back the plain token off the `carts` row and asserts separately that the
+response set the cookie at all.
+
+A second trap in the same file: the `CookieJar` is a singleton the test keeps
+between requests, and `AddQueuedCookiesToResponse` does not unqueue what it
+applies. A cookie queued by the first request reappears in the headers of the
+second, so a response header is not evidence about the request that produced
+it — assert on `Cookie::queued()` instead.
+
 ## Environment traps
 
 ### Git Bash mangles Arabic in a command line

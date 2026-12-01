@@ -45,7 +45,7 @@ These are settled. Do not reopen them without being asked to.
    A plain `LIKE` on a JSON column is case-sensitive in MySQL and
    case-insensitive in the SQLite test database. See `docs/TRAPS.md`.
 5. **A green test suite is not evidence.** Every bug in `docs/TRAPS.md` — all
-   nineteen of them — shipped past one. (The count in this line was "three"
+   twenty-one of them — shipped past one. (The count in this line was "three"
    for several sessions, which is its own lesson: `TRAPS.md` is the tally, not
    a number written here.) After each feature, drive the real routes over HTTP
    against the live MySQL server before calling it done. If you could not see

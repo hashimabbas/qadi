@@ -902,3 +902,107 @@ Nobody has yet looked at any of this in a browser. Everything above was read
 out of the HTML the server sent; a hover, a transition, a drawer sliding and
 the Arabic type at phone width cannot be read that way. The roadmap's standing
 item still stands.
+
+---
+
+## Session — 2026-12-01 — picking up where the customer left off
+
+**Asked for by the client's own test**, not by the roadmap. He placed order
+QD-10006, closed the tab on purpose, and found he could not get back to it:
+
+> `http://127.0.0.1:8000/orders/QD-10006?t=ac39bf73-…`
+
+That URL is the whole proof of ownership. Lose it and the order is gone — and
+on a bank transfer that means the buyer can no longer read the account number
+or tell the shop the money has gone out. He asked for the two things that fix
+it without forcing anybody to register. Reading the code first turned up three
+separate places where the thread is dropped, not one:
+
+1. the bag's token lived only in the session, and the session lasts 120 minutes;
+2. the checkout form is not saved anywhere — not a character of it;
+3. the order page accepts the session, the URL token or an account, and the
+   first two die with the tab.
+
+Two of the three were built. On his instruction the lookup takes the phone
+number alone, with the order number optional: "if he cannot remember the order
+number, the phone is the better choice."
+
+### What was built
+
+- **`bag_token`**, an encrypted 60-day cookie beside the session key.
+  `CartService::find()` reads the session first and the cookie second, and
+  seats the cookie's token back in the session when it finds a bag that still
+  exists. A pruned token is ignored rather than adopted — otherwise every later
+  request carries a bag that cannot be found while `current()` quietly makes a
+  second one. Signing in clears the cookie along with the session key.
+  `DECISIONS.md` 24.
+- **`/orders/track`** — `OrderLookupController`, a phone number, an optional
+  order number, and a list when a repeat customer has several. A match writes
+  the order numbers into the session, so the confirmation pages open afterwards
+  with no token in the URL. The POST redirects rather than renders, so a
+  refresh shows the same list instead of searching again.
+- **`App\Support\PlacedOrders`** — the session key `placed_orders` was spelled
+  in `CheckoutController` and would now have been spelled again in the lookup.
+  Two spellings of that key is a bug nobody sees until a customer cannot open
+  their own order.
+- **`OrderSummaryResource`**, deliberately thinner than `OrderResource`: number,
+  date, status, total, item count. No address, no telephone, no bottles. The
+  lookup finds orders from a phone number, and a phone number is not hard to
+  come by.
+- The footer's `/orders/track` row is back, and its row in `ChromeLinksTest`
+  moved out of "still unbuilt" and into the contract — which is the exact
+  thing `DECISIONS.md` 22 asked a later session to do.
+
+### The trade-off, said plainly
+
+A phone number alone opens an order. That was the client's call and it is the
+right one for this shop — but it means anyone who knows a number can see that
+it has orders. What is paid for it: throttled per IP and per phone, counted
+before the query so a miss costs an attacker what a hit does; one failure
+message for every kind of miss, because distinguishing a wrong phone from a
+wrong order number answers the question an enumerator is asking; and a list
+that says almost nothing. `DECISIONS.md` 23. **If a WhatsApp sender ever
+arrives for the payment notices, a code on this page is the first thing it
+should buy.**
+
+### Two traps, both new to `TRAPS.md`
+
+- **`/orders/track` is an order numbered "track"** unless the static route is
+  declared above `orders/{order}`. It resolved to the confirmation page, found
+  no such order and returned 404 — the same 404 a dead link gives, on a page
+  that had just been written.
+- **A cookie read off a test response cannot be handed back.** The test client
+  encrypts every value given to `withCookie()`, so an already-encrypted one is
+  encrypted twice and arrives as a plausible string that matches nothing.
+  Three tests failed exactly as though the feature did not work. The jar is
+  also a singleton between requests in a test, so a queued cookie reappears in
+  the next response's headers.
+
+### Verified
+
+`composer test` green — 229 tests, 1,542 assertions, with the SSR process
+running. Then both features over HTTP against MySQL:
+
+- a bottle added to a bag, **the session cookie deleted from the jar by hand**,
+  and the bag and the header badge both still there on the next request;
+- `/orders/QD-10006` 404 from a cold jar, then the client's own phone number
+  posted to `/orders/track`, the list coming back with his four orders, and
+  QD-10006 opening with its bank details and **no token in the URL** — the
+  exact dead end he hit, now a way out;
+- `+20 101 234 5678` and `10006` typed loosely, landing straight on the order;
+- a stranger's number: the generic message, and QD-10006 still 404.
+
+Arabic `/ar/orders/track` was checked for English leakage — none — and both
+`/shop` and `/ar/shop` carry the footer's new link.
+
+### Where it stopped
+
+The other two layers of the same idea are not built and are written up as
+ROADMAP item 2: **remembering the address that was typed** (a customer who
+leaves mid-checkout still retypes everything) and **a thin bar for the last
+order placed**. Neither is hard; both were out of the scope agreed for this
+session.
+
+Still nobody's eyes: `/orders/track` has not been seen in a browser, at either
+width, in either language. `npm run check` reports a formatting issue in
+`README.md` that predates this session and was left alone.

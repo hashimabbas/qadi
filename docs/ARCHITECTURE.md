@@ -132,9 +132,13 @@ settings  (key → json: bank account, WhatsApp number, hold window)
 
 `App\Services\CartService` owns every rule. Controllers only translate HTTP.
 
-- A guest cart is a row keyed by a token in the session; a member cart is keyed
-  by `user_id`. On login `App\Listeners\MergeGuestCart` folds one into the other
-  and **sums** quantities rather than replacing them.
+- A guest cart is a row keyed by a token in the session **and in an encrypted
+  60-day `bag_token` cookie**; a member cart is keyed by `user_id`. The session
+  is the fast path and the cookie is the cold start — without it a bag died
+  with the 120-minute session while its row sat in the database
+  (`DECISIONS.md` 24). On login `App\Listeners\MergeGuestCart` folds one into
+  the other, **sums** quantities rather than replacing them, and clears both
+  copies of the token.
 - **The cart stores no prices.** Every total is quoted live from the variant, so
   a week-old cart cannot carry a stale price. Price freezing belongs to the order
   at checkout — the record that must not change.
@@ -167,9 +171,21 @@ reference is nullable and nothing is displayed through it.
 - **Guest checkout.** No account; the order carries its own copy of who to
   deliver to. The phone is required and normalised to `01XXXXXXXXX` so one
   customer is not three to a search box. Email is optional, so the confirmation
-  page has to stand alone: it is reachable by the session that placed the order
-  or by the UUID token in its URL, and is a **404** to anyone else — order
-  numbers are sequential, and confirming one exists is itself an answer.
+  page has to stand alone: it is reachable by the UUID token in its URL, by a
+  signed-in owner, or by the session having proved itself — and is a **404** to
+  anyone else, because order numbers are sequential and confirming one exists
+  is itself an answer.
+- **`App\Support\PlacedOrders`** is that proof: the session's list of order
+  numbers it may read. `CheckoutController` writes it when an order is placed
+  and `OrderLookupController` writes it when a phone number finds one, and both
+  read it through the same class — two spellings of the session key is a bug
+  nobody sees until a customer cannot open their own order.
+- **`/orders/track`** is how a guest gets back to an order whose link is gone:
+  a phone number, the order number optional. It is the one public endpoint that
+  reads somebody's record rather than writing a new one, so it is throttled per
+  IP and per phone, gives one message for every kind of miss, and lists only
+  `OrderSummaryResource` — number, date, status, total, item count.
+  `DECISIONS.md` 23 has the trade-off in full.
 - **Two payment methods** (`DECISIONS.md` 14). Cash is marked paid when the
   order is delivered, which is the only moment that can know. A bank transfer
   holds stock until `payment_due_at`, the buyer sends the notice to WhatsApp,

@@ -15,7 +15,8 @@ use Tests\TestCase;
  * gold button all carried hrefs that had never had a route behind them:
  * `/collection` — the loudest button in the shop — plus `/shipping`,
  * `/returns` and `/orders/track`, each 404 in both languages, on every
- * page. Two more, `?type=discovery` and `?type=gift`, resolved but did
+ * page. `/orders/track` is the one of the four that has since been
+ * built, and its row moved up into the list below rather than out. Two more, `?type=discovery` and `?type=gift`, resolved but did
  * nothing: `type` is not one of `ShopController`'s filters, so a "Gift
  * Guide" link showed the entire catalogue.
  *
@@ -46,6 +47,8 @@ class ChromeLinksTest extends TestCase
         '/terms',
         // The bag, which the header's icon points at.
         '/cart',
+        // Built on 2026-12-01, so the footer promises it again.
+        '/orders/track',
     ];
 
     public function test_every_chrome_destination_answers_in_both_languages(): void
@@ -74,7 +77,7 @@ class ChromeLinksTest extends TestCase
      */
     public function test_the_pages_the_footer_no_longer_promises_are_still_unbuilt(): void
     {
-        foreach (['/collection', '/shipping', '/returns', '/orders/track'] as $path) {
+        foreach (['/collection', '/shipping', '/returns'] as $path) {
             $this->get($path)->assertNotFound();
         }
     }

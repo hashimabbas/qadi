@@ -286,3 +286,55 @@ where a customer would have dialled it. The real one is still a blank the
 client has to fill, and `/contact` already says so rather than guessing. The
 social handles and `hello@qadi.com` are placeholders too, and now say so in a
 comment.
+
+### 23. A guest finds an order again with their phone number
+
+A guest's confirmation page is proved in one of three ways: the token in its
+URL, the session that placed it, or a signed-in customer's own `user_id`. All
+three are losable in the normal course of things. `SESSION_LIFETIME` is 120
+minutes, most buyers give no email (`BRIEF.md` 18), and closing the tab takes
+the only copy of the link with it. The bug that prompted this was exactly that:
+an order placed, the tab closed on purpose, and the order unreachable
+afterwards — on a bank transfer, that means the buyer can no longer read the
+account number or tell the shop the money has gone out. **The order dies.**
+
+`/orders/track` takes a phone number. The order number is accepted and never
+required: it is the half of the pair a customer who lost their link does not
+have, and requiring it would turn away the very person the page exists for.
+A match puts the order numbers in the session, so the pages open afterwards
+with no token in the URL at all.
+
+**The cost is real and was weighed.** Anyone who knows a number can see that it
+has orders and open them — name, address, what was bought. The alternatives
+were worse: an account forces registration on a shop whose whole checkout is
+built for guests (`BRIEF.md` 17), and a code sent by SMS or WhatsApp needs a
+gateway the shop does not have and the client has not paid for. What is paid
+instead:
+
+- the lookup is throttled per IP **and** per phone number, counted before the
+  query so a miss costs an attacker exactly what a hit does;
+- one message for every kind of failure, because a message that separated a
+  wrong phone from a wrong order number would answer the question an
+  enumerator is asking;
+- the result list carries only the number, the date, the status and the total
+  — `OrderSummaryResource`, deliberately thinner than `OrderResource`. The
+  address and the bottles are behind a second, deliberate click.
+
+If a WhatsApp sender ever arrives for the payment notices, a code on this page
+is the first thing it should pay for.
+
+### 24. A bag is remembered on the device, not just in the session
+
+The bag's token lived in the session alone, and the session lasts two hours. A
+guest who filled a bag at lunchtime and came back in the evening found it empty
+while their `carts` row sat in the database untouched — the goods were there
+and nothing knew whose they were. `CartService` now writes the same token to an
+encrypted `bag_token` cookie and reads it when the session has none, seating it
+back in the session on the way through.
+
+Sixty days, not `forever`: a bag is a passing intention and the cookie
+identifies a device rather than a person. Long enough for a customer waiting on
+payday, short enough that a shared machine does not carry a stranger's bag
+indefinitely. A token whose row has been pruned is ignored rather than adopted,
+and signing in clears the cookie along with the session key — after the merge
+it would be a second claim on a bag that now belongs to somebody.

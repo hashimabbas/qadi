@@ -36,6 +36,20 @@ return [
      */
     'whatsapp_message' => 'Hello, I would like to confirm payment for order :number, amount :total. The transfer notice is attached.',
 
+    /*
+     * The two lines `/orders/track` fails with. They are server-side
+     * because a validator raises them; everything the page itself says
+     * is in `storefront.order.track` with the rest of the storefront.
+     *
+     * `not_found` covers every kind of miss on purpose — a message that
+     * distinguished a wrong phone from a wrong order number would answer
+     * the question an enumerator is asking.
+     */
+    'track' => [
+        'not_found' => 'We could not find an order with these details. Check the number you ordered with and try again.',
+        'throttled' => 'Too many attempts. Please try again in :minutes minutes.',
+    ],
+
     'mail' => [
         'subject' => 'Your QADI order :number',
         'greeting' => 'Thank you, :name.',

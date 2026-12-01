@@ -50,7 +50,6 @@ return [
         'contact' => 'Contact',
         'shipping' => 'Shipping & Delivery',
         'returns' => 'Returns',
-        // Waits on the customer account area, ROADMAP item 2.
         'track_order' => 'Track Your Order',
         'privacy' => 'Privacy Policy',
         'terms' => 'Terms of Sale',
@@ -326,6 +325,31 @@ return [
         'delivery' => 'Delivery',
         'total' => 'Total',
         'continue' => 'Continue shopping',
+
+        /*
+         * `/orders/track`. The phone is the key and the order number only
+         * narrows the search, so the hints have to say so: a customer who
+         * lost their link does not have the number, and a field that
+         * looks required would turn away the very person this page is for.
+         */
+        'track' => [
+            'title' => 'Track Your Order',
+            'eyebrow' => 'Your Order',
+            'heading' => 'Find your order again',
+            'intro' => 'Enter the mobile number you ordered with. The order number is optional — it only narrows the search.',
+            'phone' => 'Mobile number',
+            'phone_hint' => 'The number you gave the courier.',
+            'number' => 'Order number',
+            'number_hint' => 'Optional, for example QD-10006.',
+            'submit' => 'Find my order',
+            'searching' => 'Searching…',
+            'results' => 'Your orders',
+            'results_hint' => 'Open an order to see its details, or to tell us a transfer has gone out.',
+            'placed_on' => 'Placed :date',
+            'items' => ':count item|:count items',
+            'open' => 'Open order',
+            'privacy_note' => 'We show only the orders placed with this number, and nothing is sent anywhere.',
+        ],
 
         'transfer' => [
             'title' => 'Bank transfer',

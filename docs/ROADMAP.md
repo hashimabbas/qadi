@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of **2026-11-28**. Keep this file honest: it is the first thing read
+Status as of **2026-12-01**. Keep this file honest: it is the first thing read
 each session, and a wrong line here costs more than a missing one.
 
 ---
@@ -21,14 +21,16 @@ guarded empty-bag, and one definition for the two buttons. It also found six
 links in the header and footer that went nowhere; `DECISIONS.md` 22 and
 `TRAPS.md` have that story, and `ChromeLinksTest` now guards it.
 
-> **Everything is on `main`**, which has no other branches: the two old ones
-> were merged and deleted on 2026-11-28. Branch from `main`.
+> **`storefront-ux-pass` is ahead of `main`** by two commits and is pushed:
+> the UX pass itself, and the two pieces below that let a customer pick up
+> where they left off. Merge it before branching again.
 
 **Two things before the next feature**, neither of which a session can do for
 itself:
 
 - **Look at the storefront in a browser**, at desktop and phone width. Nothing
-  here has been seen by anybody: `/about`, `/contact`, the admin dashboard's
+  here has been seen by anybody: `/about`, `/contact`, `/orders/track`, the
+  admin dashboard's
   three widgets, the Arabic typography everywhere now that Cairo carries Arabic
   glyphs, and everything the UX pass added — which is mostly motion, hover and
   phone-width behaviour, none of which can be read out of the HTML a server
@@ -41,6 +43,26 @@ itself:
   tree: `npm run build:ssr`, then `php artisan inertia:start-ssr`, then
   `composer test`. `AboutTest` and `StorefrontLayoutTest` assert on
   server-rendered HTML. This is not a broken suite.
+
+Then the shop learned to **answer a customer who left and came back**, which
+is the thing the storefront could not do at all:
+
+- **A bag outlives its session.** The token was kept only in the session, and
+  the session lasts 120 minutes, so a guest who came back the next evening
+  found an empty bag while their `carts` row sat there untouched. It is now
+  also in an encrypted 60-day cookie — `DECISIONS.md` 24.
+- **`/orders/track` finds an order from a phone number**, with the order
+  number optional because the customer who lost their confirmation link is
+  exactly the one who does not have it. A match puts the order in the session,
+  so it opens with no token in the URL. This was a real dead end: an order
+  paid by bank transfer, its tab closed, could not be reopened to read the
+  account number or to say the money had gone out. The privacy cost and what
+  is paid for it are in `DECISIONS.md` 23 — **if a WhatsApp sender ever
+  arrives, a code on this page is the first thing it should buy.**
+
+The footer's `/orders/track` row is back, since it finally goes somewhere.
+229 tests, 1,542 assertions, green, and both features driven over HTTP against
+MySQL with the session cookie deleted by hand to imitate a closed browser.
 
 What is left is in two piles, and the first pile is **not blocked on code**.
 
@@ -95,21 +117,33 @@ Nothing below can be finished without an answer. All of it is edited at
     price list that changes rarely, and the admin already edits rates. Build
     it when the shop has changed rates by hand more than twice.
 
-2. **Customer account area**: order history looked up by phone, tracking,
-   saved addresses. Guests already place orders, so this is additive.
-   The contact page's `topic = order` messages are the manual version of
-   this, and how often they arrive is the argument for building it.
-3. **Transactional emails beyond the confirmation**: shipped, delivered,
+2. **The rest of "carry on where I left off."** Two layers of the same four
+   were built on 2026-12-01; these are the other two, both small:
+    - **Remember the address that was typed**, in a cookie, and prefill
+      checkout from it with a line that says so and a way to clear it.
+      Nothing is saved today, so a customer who leaves mid-form retypes
+      their name, phone and street from scratch.
+    - **A thin bar for the last order placed** — "QD-10006 is waiting for
+      your transfer" — from a cookie holding the number and its token, so
+      the customer does not have to find `/orders/track` to get back to it.
+
+3. **Customer account area**: order history, saved addresses, a real account.
+   `/orders/track` is now the guest half of this and may be enough for a
+   while; what is left is a password, saved addresses and a customer who is
+   recognised across devices. The contact page's `topic = order` messages are
+   the manual version, and how often they arrive is the argument for building
+   it.
+4. **Transactional emails beyond the confirmation**: shipped, delivered,
    cancelled. The order already records its locale, so they render in the
    language the customer bought in.
-4. **SEO**: per-locale meta from the existing `seo_*` columns, a sitemap with
+5. **SEO**: per-locale meta from the existing `seo_*` columns, a sitemap with
    both language trees, and `hreflang` pairs — the URL scheme is already right
    for it (`DECISIONS.md` 18).
 
 ### Before touching anything, know these four
 
 - `composer test` is the gate, and **a green suite is not evidence** — every
-  bug in `TRAPS.md`, nineteen of them now, shipped past one. Drive the real
+  bug in `TRAPS.md`, twenty-one of them now, shipped past one. Drive the real
   routes over HTTP against MySQL afterwards, and crawl the links while you are
   there. `TRAPS.md` is short and worth the two minutes.
 - The storefront is bilingual **in the URL**: English at `/shop`, Arabic at
@@ -127,14 +161,13 @@ Nothing below can be finished without an answer. All of it is edited at
 
 ### Dead links still in the header and the footer
 
-`/about` and `/contact` are built. These still point nowhere and should either
-be built or removed from `site-footer.tsx`:
+`/about`, `/contact` and `/orders/track` are built. These still point nowhere
+and should either be built or removed from `site-footer.tsx`:
 
 - `/collection` — linked from the header and the footer. Probably `/shop`
   filtered, which would make it a redirect rather than a page.
 - `/shipping`, `/returns` — the terms of sale already answer both; these could
   redirect to `/terms` with an anchor.
-- `/orders/track` — the customer account area, item 2 above.
 - `/shop?type=discovery`, `/shop?type=gift` — the shop takes no `type`
   filter, so both land on an unfiltered shop today.
 

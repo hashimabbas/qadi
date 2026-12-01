@@ -18,8 +18,9 @@ import { GoldDivider, LatticeBackdrop } from './ornaments';
  *
  * What is left either has a route or is a clause of a page that does:
  * delivery and returns are both sections of the terms of sale until they
- * are given pages of their own. Tracking an order waits on the customer
- * account area — `ROADMAP.md`.
+ * are given pages of their own. `/orders/track` is back because it was
+ * built — a phone-number lookup, not the customer account area, which
+ * is still ahead.
  *
  * The Gift Guide went with them, and not because it 404'd.
  * `/shop?occasion=special` is a filter the controller validates against
@@ -48,6 +49,7 @@ const columns = [
         links: [
             { key: 'shipping', href: '/terms' },
             { key: 'returns', href: '/terms' },
+            { key: 'track_order', href: '/orders/track' },
             { key: 'privacy', href: '/privacy' },
             { key: 'terms', href: '/terms' },
         ],

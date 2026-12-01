@@ -49,7 +49,6 @@ return [
         'contact' => 'تواصل معنا',
         'shipping' => 'الشحن والتوصيل',
         'returns' => 'الإرجاع',
-        // Waits on the customer account area, ROADMAP item 2.
         'track_order' => 'تتبّع طلبك',
         'privacy' => 'سياسة الخصوصية',
         'terms' => 'شروط البيع',
@@ -325,6 +324,28 @@ return [
         'delivery' => 'التوصيل',
         'total' => 'الإجمالي',
         'continue' => 'متابعة التسوّق',
+
+        /*
+         * `/orders/track`. The English file carries the reasoning.
+         */
+        'track' => [
+            'title' => 'تتبّع طلبك',
+            'eyebrow' => 'طلبك',
+            'heading' => 'اعثر على طلبك من جديد',
+            'intro' => 'اكتب رقم الموبايل الذي طلبت به. رقم الطلب اختياري — وظيفته تضييق البحث فقط.',
+            'phone' => 'رقم الموبايل',
+            'phone_hint' => 'الرقم الذي تركته لمندوب التوصيل.',
+            'number' => 'رقم الطلب',
+            'number_hint' => 'اختياري، مثل QD-10006.',
+            'submit' => 'ابحث عن طلبي',
+            'searching' => 'جارٍ البحث…',
+            'results' => 'طلباتك',
+            'results_hint' => 'افتح الطلب لترى تفاصيله، أو لتخبرنا بأنّ التحويل قد أُرسل.',
+            'placed_on' => 'بتاريخ :date',
+            'items' => 'منتج واحد|منتجان|:count منتجات|:count منتجاً',
+            'open' => 'افتح الطلب',
+            'privacy_note' => 'نعرض الطلبات المسجّلة بهذا الرقم فقط، ولا يُرسل شيء إلى أي جهة.',
+        ],
 
         'transfer' => [
             'title' => 'تحويل بنكي',

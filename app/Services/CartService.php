@@ -11,6 +11,8 @@ use App\Models\Governorate;
 use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -28,7 +30,29 @@ class CartService
 
     private const SESSION_KEY = 'cart_token';
 
-    public function __construct(private readonly Session $session) {}
+    /**
+     * Where the bag's token is kept once the session has gone.
+     *
+     * `SESSION_LIFETIME` is 120 minutes, so a guest who closed the tab
+     * and came back the next evening used to find an empty bag while the
+     * row was still sitting in `carts` — the goods were there and nothing
+     * knew they were theirs. Encrypted like every other cookie here, so
+     * the token is not readable in the browser.
+     */
+    private const COOKIE_KEY = 'bag_token';
+
+    /**
+     * Sixty days, not forever: a bag is a passing intention, and this
+     * identifies a device rather than a person. Long enough to cover a
+     * customer who waits for payday, short enough that a shared machine
+     * does not carry a stranger's bag indefinitely.
+     */
+    private const COOKIE_DAYS = 60;
+
+    public function __construct(
+        private readonly Session $session,
+        private readonly Request $request,
+    ) {}
 
     /* ---------------------------------------------------------------- */
     /* Finding the bag */
@@ -56,7 +80,7 @@ class CartService
         }
 
         $token = (string) Str::uuid();
-        $this->session->put(self::SESSION_KEY, $token);
+        $this->remember($token);
 
         return Cart::create([
             'token' => $token,
@@ -75,13 +99,32 @@ class CartService
 
         $token = $this->session->get(self::SESSION_KEY);
 
+        // The session is the fast path; the cookie is the cold start.
+        // Read in that order so the usual request costs nothing extra.
+        $fromCookie = ! is_string($token) || $token === '';
+
+        if ($fromCookie) {
+            $token = $this->request->cookie(self::COOKIE_KEY);
+        }
+
         if (! is_string($token) || $token === '') {
             return null;
         }
 
-        return Cart::query()
+        $cart = Cart::query()
             ->with($this->eagerLoads())
             ->firstWhere('token', $token);
+
+        // The remembered bag still exists: seat its token back in the
+        // session, so the rest of this request and the next one take the
+        // fast path, and push the cookie's own expiry out. A token whose
+        // row has been pruned is left alone — re-seating a dead one
+        // would hand every later request a bag that cannot be found.
+        if ($cart !== null && $fromCookie) {
+            $this->remember($token);
+        }
+
+        return $cart;
     }
 
     /* ---------------------------------------------------------------- */
@@ -233,6 +276,10 @@ class CartService
         $token = $this->session->get(self::SESSION_KEY);
 
         if (! is_string($token) || $token === '') {
+            $token = $this->request->cookie(self::COOKIE_KEY);
+        }
+
+        if (! is_string($token) || $token === '') {
             return;
         }
 
@@ -242,7 +289,11 @@ class CartService
             return;
         }
 
-        $this->session->forget(self::SESSION_KEY);
+        // Both copies of the token go, not just the session's: the
+        // cookie outlives the session by design, and left behind it
+        // would point a signed-out visitor at a bag that is now the
+        // customer's own.
+        $this->forget();
 
         $own = Cart::query()->firstWhere('user_id', $user->getKey());
 
@@ -277,6 +328,24 @@ class CartService
     }
 
     /* ---------------------------------------------------------------- */
+
+    /** Writes the bag's token where both the session and a cold start find it. */
+    private function remember(string $token): void
+    {
+        $this->session->put(self::SESSION_KEY, $token);
+
+        // Queued rather than attached: a service has no response to put
+        // a cookie on, and `AddQueuedCookiesToResponse` is already in
+        // the web group for exactly this.
+        Cookie::queue(self::COOKIE_KEY, $token, self::COOKIE_DAYS * 24 * 60);
+    }
+
+    private function forget(): void
+    {
+        $this->session->forget(self::SESSION_KEY);
+
+        Cookie::queue(Cookie::forget(self::COOKIE_KEY));
+    }
 
     /** @throws CartException */
     private function assertPurchasable(ProductVariant $variant, bool $withBox = false): void
