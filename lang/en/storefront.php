@@ -258,6 +258,23 @@ return [
         'checkout' => 'Checkout',
         'cod_note' => 'Cash on delivery available across Egypt',
         'delivery_window' => 'Arrives in :window',
+
+        // Shown wherever the bag is not empty and the page is not the
+        // bag. The customer was otherwise left to guess that the order
+        // continues from an icon in the corner.
+        'in_bag' => 'One bottle in your bag|:count bottles in your bag',
+        'go_to_bag' => 'View bag',
+    ],
+
+    /*
+     * The three screens an order takes. Named so a first-time customer
+     * can see the end of the process before starting it.
+     */
+    'steps' => [
+        'label' => 'Order progress',
+        'bag' => 'Bag',
+        'details' => 'Details',
+        'confirm' => 'Confirmation',
     ],
 
     'checkout' => [

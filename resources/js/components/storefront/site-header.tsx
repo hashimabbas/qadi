@@ -230,6 +230,15 @@ export function SiteHeader() {
 /**
  * The bag, with its count.
  *
+ * It used to be a grey glyph with a 1rem dot pinned to its corner,
+ * sitting between a language pill and a menu icon — three small shapes
+ * of equal weight, one of which was the only way to pay. An empty bag
+ * can be quiet furniture, but a bag holding something is the live thread
+ * of an order and should look like it: once there is anything in it the
+ * glyph becomes a gold-bordered pill with the number set beside it in
+ * full, readable at arm's length and legible past nine, which the dot
+ * was not — it said "9+".
+ *
  * The count is announced rather than only drawn: adding to the bag keeps
  * the reader on the product page, and a badge quietly changing from 1 to
  * 2 in a corner is the only confirmation a screen reader would get.
@@ -243,27 +252,35 @@ function BagButton({ href, count }: { href: string; count: number }) {
         previous.current = count;
     }, [count]);
 
+    const filled = count > 0;
+
     return (
         <Link
             href={href}
             aria-label={t('nav.cart')}
-            className="relative grid size-10 place-items-center text-sand/80 transition-colors hover:text-gold"
+            className={cn(
+                // 44px, not 40: the smallest target a thumb hits
+                // reliably, and most of this shop's customers are
+                // holding a phone.
+                'relative flex h-11 items-center gap-2 rounded-full transition-colors',
+                filled
+                    ? 'border border-gold/45 bg-gold/10 px-3.5 text-gold hover:border-gold hover:bg-gold/20'
+                    : 'w-11 justify-center text-sand/80 hover:text-gold',
+            )}
         >
-            <ShoppingBag className="size-[1.15rem]" />
-            {count > 0 && (
+            <ShoppingBag className="size-[1.15rem] shrink-0" />
+            {filled && (
                 <span
                     // Re-keyed on the count so the animation replays on
                     // every change rather than only on the first one.
                     key={count}
                     aria-hidden="true"
                     className={cn(
-                        'absolute end-1 top-1 grid size-4 place-items-center rounded-full',
-                        'bg-gold text-[0.6rem] font-semibold text-midnight',
+                        'text-[0.8rem] font-semibold tabular-nums',
                         changed && 'animate-pop',
                     )}
                 >
-                    {/* Three digits do not fit a 1rem circle. */}
-                    {count > 9 ? '9+' : count}
+                    {count}
                 </span>
             )}
             <span aria-live="polite" className="sr-only">

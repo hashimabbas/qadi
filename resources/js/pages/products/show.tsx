@@ -10,6 +10,7 @@ import {
     Truck,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BagLine, BagNotice } from '@/components/storefront/bag-bar';
 import { BrandButton } from '@/components/storefront/button';
 import {
     Eyebrow,
@@ -18,6 +19,7 @@ import {
 } from '@/components/storefront/ornaments';
 import { PerfumeBottle } from '@/components/storefront/perfume-bottle';
 import { ProductCard } from '@/components/storefront/product-card';
+import { useCartCount } from '@/hooks/use-cart-count';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -196,6 +198,12 @@ export default function ProductShow({ product, related }: Props) {
                                 onQuantity={setQuantity}
                             />
 
+                            {/* The question a product page leaves
+                                unanswered: the bottle is in the bag, so
+                                now what? Shown for a bag filled on an
+                                earlier visit too, not only just now. */}
+                            <BagNotice className="mt-6" />
+
                             <Assurances />
                         </div>
                     </div>
@@ -207,8 +215,9 @@ export default function ProductShow({ product, related }: Props) {
 
             {related.data.length > 0 && <RelatedRow products={related.data} />}
 
-            {/* Room for the bar, so it never covers the footer. */}
-            <div aria-hidden="true" className="h-24 lg:hidden" />
+            {/* Room for the bar, so it never covers the footer. The bar
+                grows a second row once the bag has something in it. */}
+            <BuyBarSpacer />
 
             <StickyBuyBar
                 product={product}
@@ -776,6 +785,7 @@ function StickyBuyBar({
 }) {
     const { t } = useTranslations();
     const [show, setShow] = useState(false);
+    const inBag = useCartCount();
 
     useEffect(() => {
         const node = watch.current;
@@ -811,6 +821,16 @@ function StickyBuyBar({
             // bar is the one that should be reachable.
             aria-hidden={!show}
         >
+            {/* Two rows rather than three controls crammed into one: on
+                a 360px screen a bag pill, a price and a gold button
+                cannot share a line without the button shrinking below a
+                thumb. */}
+            {inBag > 0 && (
+                <div className="-mx-5 mb-3 border-b border-gold/15 bg-gold/[0.06] px-5 pb-3">
+                    <BagLine compact />
+                </div>
+            )}
+
             <div className="flex items-center gap-4">
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-xs text-sand/60">
@@ -839,6 +859,24 @@ function StickyBuyBar({
                 </BrandButton>
             </div>
         </div>
+    );
+}
+
+/**
+ * The gap at the end of the page that the sticky bar sits over.
+ *
+ * It is a measurement, so it has to follow the bar: the bar is one row
+ * tall with an empty bag and two with a full one, and a single fixed
+ * height would either clip the footer or leave a band of nothing.
+ */
+function BuyBarSpacer() {
+    const count = useCartCount();
+
+    return (
+        <div
+            aria-hidden="true"
+            className={cn('lg:hidden', count > 0 ? 'h-40' : 'h-24')}
+        />
     );
 }
 

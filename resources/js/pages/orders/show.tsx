@@ -6,6 +6,7 @@ import {
     GoldDivider,
     LatticeBackdrop,
 } from '@/components/storefront/ornaments';
+import { OrderSteps } from '@/components/storefront/order-steps';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -51,6 +52,13 @@ export default function OrderShow({ order, justPlaced }: Props) {
                         </p>
                         <div className="mt-6 flex justify-center">
                             <GoldDivider width="w-20" />
+                        </div>
+
+                        {/* The third step, struck through. A progress
+                            indicator that stops at two never tells the
+                            customer they finished. */}
+                        <div className="mt-8 flex justify-center">
+                            <OrderSteps current={3} />
                         </div>
                         {/* Most buyers give no email, so this page is the
                             only copy of the order they will ever have. */}

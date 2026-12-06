@@ -19,6 +19,7 @@ import {
     GoldDivider,
     LatticeBackdrop,
 } from '@/components/storefront/ornaments';
+import { OrderSteps } from '@/components/storefront/order-steps';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -134,6 +135,13 @@ export default function Checkout({
                         </h1>
                         <div className="mt-6 flex justify-center">
                             <GoldDivider width="w-20" />
+                        </div>
+
+                        {/* One form, and the page says so: the step
+                            after this one is the confirmation, not
+                            another four fields. */}
+                        <div className="mt-8 flex justify-center">
+                            <OrderSteps current={2} />
                         </div>
                     </header>
 

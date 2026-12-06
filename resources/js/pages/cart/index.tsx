@@ -15,6 +15,7 @@ import {
     GoldDivider,
     LatticeBackdrop,
 } from '@/components/storefront/ornaments';
+import { OrderSteps } from '@/components/storefront/order-steps';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -51,6 +52,15 @@ export default function CartPage({ cart, governorates }: Props) {
                     <div className="mt-6 flex justify-center">
                         <GoldDivider width="w-20" />
                     </div>
+
+                    {/* Only once there is an order to make progress in.
+                        Three steps over an empty bag is a process with
+                        nothing in it. */}
+                    {!cart.isEmpty && (
+                        <div className="mt-8 flex justify-center">
+                            <OrderSteps current={1} />
+                        </div>
+                    )}
                 </div>
             </section>
 

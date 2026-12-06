@@ -277,6 +277,36 @@ applies. A cookie queued by the first request reappears in the headers of the
 second, so a response header is not evidence about the request that produced
 it — assert on `Cookie::queued()` instead.
 
+### `assertSee` on a storefront string always passes
+
+Found 2026-12-06, writing the first test in this project that asked
+whether a word reaches the screen. Every storefront page ships the whole
+of `lang/{locale}/storefront.php` as JSON inside
+`<script data-page="app">` — that is how React gets its words — and
+`assertSee` searches the entire response body. So **`assertSee('View
+bag')` passes on every page in the shop, and `assertDontSee('View bag')`
+fails on every page in the shop**, neither of them saying anything about
+what was rendered. A test written that way passed against a component
+that was returning `null`.
+
+`Tests\TestCase::rendered()` strips every `<script>` block and returns
+what is left. Use it for any assertion about a visible word; `assertSee`
+is still fine for markup that only ever appears rendered, such as an
+`href` or a `role`.
+
+### PHP and React disagree about Arabic plurals
+
+`cart.bottles` and `cart.in_bag` carry four forms — `1|2|3-10|11+` —
+which is what `choose()` in `resources/js/lib/i18n.ts` implements. PHP's
+own selector reads four Arabic segments as `0|1|2|3-10`, so
+`trans_choice()` on these keys returns a different form from the one the
+browser shows, including for a count of one.
+
+Nothing is broken in the shop: these keys are read only by React. But a
+test that builds its expected string with `trans_choice` will fail
+against correct markup, which is how this was found. Assert the form
+literally, or assert on a key that is not counted.
+
 ## Environment traps
 
 ### Git Bash mangles Arabic in a command line

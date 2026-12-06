@@ -29,6 +29,12 @@ function Toaster({ ...props }: ToasterProps) {
             // Long enough to read a confirmation in either language
             // without being long enough to sit over the checkout button.
             duration={4500}
+            // On a phone the bottom edge now belongs to a bar — the
+            // product page's buy bar, the bag's checkout bar, the bag
+            // line while browsing. A toast resting on the default inset
+            // lands on top of the one control it is telling the customer
+            // to press. Lifted clear of the tallest of them.
+            mobileOffset={{ bottom: '9.5rem' }}
             closeButton
             style={
                 {

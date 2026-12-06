@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BrandButton } from '@/components/storefront/button';
+import { BagBar, BagBarSpacer } from '@/components/storefront/bag-bar';
 import { Select } from '@/components/storefront/form';
 import {
     Eyebrow,
@@ -220,6 +221,10 @@ export default function ShopIndex({ products, filters, options }: Props) {
                     }}
                 />
             </MobileFilterDrawer>
+            {/* Browsing is exactly when the bag stops being visible:
+                the header scrolls away and the glyph goes with it. */}
+            <BagBarSpacer />
+            <BagBar />
         </StorefrontLayout>
     );
 }

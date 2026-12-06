@@ -8,6 +8,7 @@ import {
     Sparkles,
 } from 'lucide-react';
 import { QadiWordmark } from '@/components/brand/qadi-mark';
+import { BagBar, BagBarSpacer } from '@/components/storefront/bag-bar';
 import { BrandLink } from '@/components/storefront/button';
 import {
     Eyebrow,
@@ -37,6 +38,8 @@ export default function Welcome({ featured }: Props) {
             <Collection products={featured.data} />
             <Pillars />
             <Newsletter />
+            <BagBarSpacer />
+            <BagBar />
         </StorefrontLayout>
     );
 }
