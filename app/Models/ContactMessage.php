@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\ContactTopic;
 use App\Support\Settings;
+use App\Support\WhatsApp;
 use Database\Factories\ContactMessageFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -88,16 +89,16 @@ class ContactMessage extends Model
     }
 
     /**
-     * A `wa.me` link to the *customer*, pre-filled with nothing.
+     * A WhatsApp link to the *customer*, pre-filled with nothing.
      *
      * The shop answers on WhatsApp, and retyping a phone number into a
      * phone is how a manager answers the wrong person. Egyptian mobiles
-     * are stored as `01XXXXXXXXX`; `wa.me` wants a country code and no
+     * are stored as `01XXXXXXXXX`; WhatsApp wants a country code and no
      * leading zero.
      */
     public function whatsappUrl(): string
     {
-        return 'https://wa.me/20'.ltrim($this->phone, '0');
+        return WhatsApp::link('20'.ltrim($this->phone, '0'));
     }
 
     /**

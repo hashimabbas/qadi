@@ -87,7 +87,7 @@ class Settings
     }
 
     /**
-     * The shop's WhatsApp number as `wa.me` wants it: digits only, no
+     * The shop's WhatsApp number as WhatsApp wants it: digits only, no
      * plus sign, no spaces. Empty when the client has not given one, and
      * the checkout then shows the bank details without a button.
      */

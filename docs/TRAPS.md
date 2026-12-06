@@ -310,6 +310,27 @@ Filament v5 and `App\Support\Money` both need it; Composer refuses to install
 without it. Enabled in `C:\php\php.ini` on the dev machine (backup at
 `C:\php\php.ini.bak-qadi`).
 
+### `wa.me` does not resolve on a filtered connection
+
+Found live, 2026-12-06. The order page's WhatsApp button was correct in every
+respect — digits only, no plus sign, the message URL-encoded — and the browser
+answered `dnsNotFound`. `wa.me` is a separate domain from `whatsapp.com`, so a
+network that filters link shorteners kills the button while WhatsApp itself
+resolves normally. On the dev machine `whatsapp.com`, `api.whatsapp.com`,
+`about.me` and `telegram.me` all resolved; only `wa.me` timed out, through the
+router and through `8.8.8.8` alike.
+
+Every WhatsApp link now goes through `App\Support\WhatsApp`, which builds the
+documented long form `https://api.whatsapp.com/send?phone=…&text=…`. The host
+lives in that one class. It had been written out by hand in three files, which
+is why there was no single place to fix.
+
+Two lessons beyond the host. The link had a test, and the test asserted the
+broken URL — a test pins what you wrote, not what works, and no suite can tell
+you a domain is unreachable. And a link that renders is not a link that goes
+somewhere: `CLAUDE.md` rule 8 was about hrefs pointing at routes that never
+existed, and this is the same rule reaching past the app's own routing.
+
 ### Tooling notes
 
 - PHPStan needs `--memory-limit=1G`.
