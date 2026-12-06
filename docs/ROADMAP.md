@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of **2026-12-01**. Keep this file honest: it is the first thing read
+Status as of **2026-12-06**. Keep this file honest: it is the first thing read
 each session, and a wrong line here costs more than a missing one.
 
 ---
@@ -21,9 +21,10 @@ guarded empty-bag, and one definition for the two buttons. It also found six
 links in the header and footer that went nowhere; `DECISIONS.md` 22 and
 `TRAPS.md` have that story, and `ChromeLinksTest` now guards it.
 
-> **`storefront-ux-pass` is ahead of `main`** by two commits and is pushed:
-> the UX pass itself, and the two pieces below that let a customer pick up
-> where they left off. Merge it before branching again.
+> **`storefront-ux-pass` is ahead of `main`** by four commits and is pushed:
+> the UX pass itself, the two pieces that let a customer pick up where they
+> left off, the WhatsApp host fix, and the route to the bag. Merge it before
+> branching again.
 
 **Two things before the next feature**, neither of which a session can do for
 itself:
@@ -37,7 +38,11 @@ itself:
   sends. Worth checking specifically: the mobile menu sliding, the sticky bars
   on the bag and on a product, the shop's skeletons while a filter is applied,
   the filter chips wrapping in Arabic, and the `font-display` slots — the home
-  page's Arabic motto and the price figures.
+  page's Arabic motto and the price figures. Newest and least seen: the
+  **gold bag pill** in the header once the bag is not empty, the **bag bar**
+  pinned to the bottom of a phone on the home page and the shop, the product
+  page's **two-row buy bar**, and the **three-step indicator** at phone width
+  in Arabic, where only the step in hand is named.
 
 - **Two tests need the SSR process running**, and fail without it on a clean
   tree: `npm run build:ssr`, then `php artisan inertia:start-ssr`, then
@@ -64,6 +69,21 @@ The footer's `/orders/track` row is back, since it finally goes somewhere.
 229 tests, 1,542 assertions, green, and both features driven over HTTP against
 MySQL with the session cookie deleted by hand to imitate a closed browser.
 
+Then, on **2026-12-06**, two things the client found by using the shop himself:
+
+- **The WhatsApp button went nowhere.** The link was correct in every respect
+  the project had thought to check and the browser answered `dnsNotFound`:
+  `wa.me` is a separate domain from `whatsapp.com`, and a network that filters
+  link shorteners kills it while WhatsApp resolves normally. Every such link
+  now goes through `App\Support\WhatsApp` and the documented long host. The
+  link had a test, and the test asserted the broken URL.
+- **The bag had one route to it** — a glyph in the top corner — and adding a
+  bottle said nothing about how to pay once its toast had gone. The bag now
+  announces itself in the flow of the page whenever it holds something, the
+  header glyph becomes a gold pill with the count once it is not empty, and
+  the order names its three screens on all three. No controller, service,
+  model or migration was touched. 236 tests, 1,577 assertions.
+
 What is left is in two piles, and the first pile is **not blocked on code**.
 
 ### Blocked on the client
@@ -73,9 +93,18 @@ Nothing below can be finished without an answer. All of it is edited at
 
 1. **The bank account** and the name it is held in. Until the account number is
    filled in, **bank transfer is not offered at checkout at all** and every
-   order is cash on delivery. This is the single highest-value blank.
-2. **The WhatsApp number** that receives payment notices. Empty, the order page
-   shows the bank details without a button.
+   order is cash on delivery. This was the single highest-value blank, and as
+   of 2026-12-06 **this dev machine holds a bank name, an account name and an
+   account number** — so bank transfer is being offered at checkout on the
+   strength of them. Read them at `/admin/shop-settings`; they are not written
+   here, and they are database rows on one machine rather than anything the
+   repository knows. **Nothing in the code can tell a real account from digits
+   typed to see the page work, and the number on this machine looks like the
+   latter.** Confirm it with the client before a customer is asked to send
+   money anywhere. No IBAN yet.
+2. **The WhatsApp number** that receives payment notices is filled in on this
+   machine too, and it carries a **Sudanese country code** for a house trading
+   in Egypt — plausible, given where QADI is from, and worth one question.
 3. **The hold window** for an unpaid transfer. 48 hours is the placeholder.
 4. **Approval of the legal text**, the **returns window** (14 days is the
    placeholder) and the **contact email and phone**. The text is a draft
@@ -143,9 +172,17 @@ Nothing below can be finished without an answer. All of it is edited at
 ### Before touching anything, know these four
 
 - `composer test` is the gate, and **a green suite is not evidence** — every
-  bug in `TRAPS.md`, twenty-one of them now, shipped past one. Drive the real
-  routes over HTTP against MySQL afterwards, and crawl the links while you are
-  there. `TRAPS.md` is short and worth the two minutes.
+  bug in `TRAPS.md` shipped past one. Count them there rather than trusting a
+  number written here; this line said "three" long after there were nineteen.
+  Drive the real routes over HTTP against MySQL afterwards, and crawl the links
+  while you are there. `TRAPS.md` is short and worth the two minutes.
+- **`composer test` itself is broken on this machine**: it runs PHPStan without
+  `--memory-limit=1G` and dies at 128M. Run `vendor/bin/phpstan analyse
+  --memory-limit=1G` separately, or fix the one line in `composer.json`.
+- **`assertSee` on a storefront word always passes.** Every page ships the
+  whole language group as JSON in `<script data-page="app">`, and `assertSee`
+  searches the body. Use `Tests\TestCase::rendered()` for anything visible —
+  `TRAPS.md` has what it cost to learn.
 - The storefront is bilingual **in the URL**: English at `/shop`, Arabic at
   `/ar/shop` — swapped round on 2026-11-28, so an older note that says the
   opposite is stale. Never write a bare `href="/shop"` in a component (use

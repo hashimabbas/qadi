@@ -1006,3 +1006,120 @@ session.
 Still nobody's eyes: `/orders/track` has not been seen in a browser, at either
 width, in either language. `npm run check` reports a formatting issue in
 `README.md` that predates this session and was left alone.
+
+---
+
+## Session — 2026-12-06 — the link that went nowhere, and the bag nobody could find
+
+**Both items came from the client using the shop**, not from the roadmap. He
+opened QD-10012, pressed the button that asks him to confirm his transfer, and
+got `dnsNotFound`. Then he asked the wider question: how is a customer supposed
+to know that the order continues from an icon in the corner?
+
+### The WhatsApp link
+
+The link was right in every respect the project had thought to check — digits
+only, no plus sign, no spaces, the message URL-encoded, the order number and
+the amount inside it — and it went nowhere. `wa.me` is a separate domain from
+`whatsapp.com`, so a network that filters link shorteners takes it down while
+WhatsApp itself is fine. Measured on his connection: `whatsapp.com`,
+`api.whatsapp.com`, `about.me` and `telegram.me` all resolved; only `wa.me`
+timed out, through the router and through `8.8.8.8` alike.
+
+`App\Support\WhatsApp` now builds every one of these links on the documented
+long host, and drops the `text=` parameter when there is no message, because an
+empty draft is worse than no draft. The host had been written out by hand in
+three files — the order page's confirm button, the contact page's direct line,
+and the link a manager opens to answer a customer — which is why there was no
+one place to fix it.
+
+Two lessons past the host. **The link had a test, and the test asserted the
+broken URL**: a test pins what you wrote, not what works, and no suite can tell
+you a domain is unreachable. And `CLAUDE.md` rule 8 — a link must go somewhere,
+and something must prove it — was written about hrefs pointing at routes that
+had never existed. It reaches past the app's own routing too.
+
+### The route to the bag
+
+The bag had one way in: a small glyph at the top of the page. Adding a bottle
+flashed a toast for four and a half seconds and then the screen said nothing at
+all about how to pay. On a phone — roughly seven in ten of this shop's
+customers — that corner is also the furthest point from the thumb.
+
+No controller, service, model or migration was touched. The PHP that changed is
+the two language files, one test and the test base class.
+
+- **The glyph says something now.** An empty bag stays quiet furniture; a bag
+  holding something becomes a gold-bordered pill with the count beside it in
+  full. It had been a grey mark with a 1rem dot, between a language pill and a
+  menu icon — three shapes of equal weight, one of which was the only way to
+  pay — and the dot said "9+" past nine. 44px tall rather than 40.
+- **`bag-bar.tsx`**, one component used three ways: pinned to the bottom of a
+  phone on the home page and the shop, where the header scrolls away and takes
+  the glyph with it; as a second row on the product page's existing buy bar
+  rather than a second fixed bar on top of the first; and as a panel directly
+  under the add-to-bag button, where "and now what?" is actually asked. Two
+  rows and not three controls in one, because on a 360px screen a bag pill, a
+  price and a gold button cannot share a line without the button shrinking
+  below a thumb. The product page's end spacer is measured from the bar now
+  instead of being the fixed `h-24` that assumed one row.
+- **`order-steps.tsx`** — bag, details, confirmation, named on all three
+  screens. A customer who has never bought here cannot tell a checkout that
+  ends in one form from one that ends in five, and that is decided before they
+  start. Only the step in hand is named at phone width; the numbers carry the
+  rest. Not drawn over an empty bag.
+- The toast was resting on the default bottom inset, which now belongs to a bar
+  on every page that has one — so it was landing on top of the one control it
+  was telling the customer to press.
+
+### Two traps, both found writing one test
+
+- **`assertSee` on a storefront word always passes.** Every page ships the whole
+  of `lang/{locale}/storefront.php` as JSON inside `<script data-page="app">` —
+  that is how React gets its words — and `assertSee` searches the whole
+  response. So `assertSee('View bag')` passes on every page in the shop and
+  `assertDontSee('View bag')` fails on every page in the shop, neither saying
+  anything about what was rendered. **The first test written that way passed
+  against a component that was returning `null`.**
+  `Tests\TestCase::rendered()` strips the script blocks.
+- **PHP and React disagree about Arabic plurals.** The four forms in these files
+  are written for `choose()` in `i18n.ts` — 1 / 2 / 3-10 / 11+ — while PHP's
+  own selector reads the same four as 0 / 1 / 2 / 3-10. `trans_choice` returns
+  a different form from the one on screen, the singular included. Nothing is
+  broken in the shop, where only React reads these keys; it is fatal to a test
+  that builds its expectation that way.
+
+### Verified
+
+Pint, PHPStan at `--memory-limit=1G`, `tsc` and `vp check` green. **236 tests,
+1,577 assertions**, green with the SSR process running.
+
+Then over HTTP against MySQL, with a cookie jar and two bottles in the bag: the
+bag line on the home page, the shop and the product page in both languages; the
+three steps on the bag, the checkout and the order page in both languages with
+`aria-current="step"`; the order page emitting the long WhatsApp host and no
+occurrence of `wa.me`; that URL answering `200` from this machine; and a visitor
+with an empty bag shown none of it.
+
+Driving the cart over real HTTP needs the CSRF token, and the `XSRF-TOKEN`
+cookie is encrypted _and_ URL-encoded in a curl jar — decode, then decrypt,
+then post it as `_token`. Worth knowing before losing twenty minutes to a
+string of 419s.
+
+### Where it stopped
+
+**`composer test` is broken and was not fixed**: it calls PHPStan without
+`--memory-limit=1G` and dies at 128M. It predates this session, it is one line
+in `composer.json`, and it means the command `CLAUDE.md` calls "the gate" does
+not currently pass on this machine. Everything above was checked by running the
+three tools separately.
+
+The bank account and the WhatsApp number now have values at
+`/admin/shop-settings`, so **bank transfer is being offered at checkout**. The
+account number on this machine looks like placeholder digits. Nothing in the
+code can tell the difference, and no session should assume it either — ask.
+
+Still nobody's eyes. Motion, a bar sliding, the gold pill at Arabic phone
+width: none of it can be read out of the HTML a server sends. `npm run check`
+still reports a formatting issue in `README.md` that predates this branch and
+was left alone.
