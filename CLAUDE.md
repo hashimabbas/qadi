@@ -77,7 +77,11 @@ php artisan test --filter=CartTest
 composer lint           # pint, write
 npm run check           # vite-plus format + lint
 npm run types:check     # tsc --noEmit
-vendor/bin/phpstan analyse --memory-limit=1G   # phpstan needs the raised limit
+composer types:check    # phpstan, with the raised memory limit baked in
+vendor/bin/phpstan analyse --memory-limit=1G   # the same, run by hand: the
+                        # flag is NOT optional — phpstan dies at php.ini's
+                        # 128M, and `composer test` passed the limit to
+                        # nothing until 2026-12-06
 
 php artisan qadi:admin  # create an admin user — run it INTERACTIVELY,
                         # never pass --password on the command line

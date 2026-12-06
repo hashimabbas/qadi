@@ -363,7 +363,11 @@ existed, and this is the same rule reaching past the app's own routing.
 
 ### Tooling notes
 
-- PHPStan needs `--memory-limit=1G`.
+- PHPStan needs `--memory-limit=1G` — it dies at php.ini's 128M, and the
+  crash reads as four unrelated child-process fatals. `composer test` called
+  it without the flag from the day it was written until 2026-12-06, so **the
+  command CLAUDE.md calls "the gate" could not pass**, and three sessions in a
+  row ran the three tools separately and reported green without saying why.
 - `tests/Pest.php` is empty: write PHPUnit classes, not `it()` functions.
 - Git Bash heredocs mangle backslashes in inline Python; write the script to a
   file first.

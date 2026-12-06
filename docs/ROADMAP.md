@@ -176,9 +176,10 @@ Nothing below can be finished without an answer. All of it is edited at
   number written here; this line said "three" long after there were nineteen.
   Drive the real routes over HTTP against MySQL afterwards, and crawl the links
   while you are there. `TRAPS.md` is short and worth the two minutes.
-- **`composer test` itself is broken on this machine**: it runs PHPStan without
-  `--memory-limit=1G` and dies at 128M. Run `vendor/bin/phpstan analyse
-  --memory-limit=1G` separately, or fix the one line in `composer.json`.
+- `composer test` **does** pass now. It had called PHPStan without
+  `--memory-limit=1G` since it was written and died at 128M, so earlier
+  sessions ran the three tools by hand. Fixed 2026-12-06 in `composer.json`;
+  a bare `vendor/bin/phpstan analyse` still needs the flag.
 - **`assertSee` on a storefront word always passes.** Every page ships the
   whole language group as JSON in `<script data-page="app">`, and `assertSee`
   searches the body. Use `Tests\TestCase::rendered()` for anything visible —
