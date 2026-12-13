@@ -1177,3 +1177,27 @@ there is still no browser automation on this machine.
 One thing fixed on the way: the suite had been within a few megabytes of
 php.ini's 128 MB limit, and the new image fixtures tipped it over —
 `TRAPS.md` has why `php -d memory_limit=` on the gate does not help.
+
+### Two things the client found the same day
+
+Both in the panel and on the product page, both older than this session.
+
+**Every uploader sat on "Loading — waiting for size."** `APP_URL` is
+`localhost:8000`, the panel was open on `127.0.0.1:8000`, and the public disk
+built its URLs from `APP_URL` — so FilePond, which fetches a file with XHR to
+measure it, was asking another origin, and nothing answers with CORS headers.
+The public disk's URL is now root-relative. `TRAPS.md`, `DECISIONS.md` 25.
+
+**The main gallery image was blank while its thumbnails rendered.** `card` and
+`full` are queued conversions and no worker had made them; `getUrl('full')`
+names a file either way. `App\Support\MediaUrl` now asks
+`generated_conversions` first and serves the original until the real size
+exists, and the existing media was regenerated with
+`media-library:regenerate --only-missing`.
+
+The gallery's twelve-file cap is gone with them: a fragrance photographed from
+eight angles is the client's business. The per-file 8 MB limit stays, since it
+is there to reject a mis-dropped RAW.
+
+242 tests, 1,616 assertions, and the product page driven over HTTP against
+MySQL with every image URL answering 200.

@@ -34,7 +34,10 @@ class ProductMedia
             // 8 MB: large enough for a retouched bottle shot, small enough
             // that a mis-dropped RAW file is rejected rather than queued.
             ->maxSize(8 * 1024)
-            ->maxFiles(12)
+            // No cap on how many: a fragrance photographed from eight
+            // angles is the client's business, not the form's. The limit
+            // that is left is the one per file, which is there to reject a
+            // mis-dropped RAW rather than to ration the gallery.
             ->conversion('thumb')
             ->panelLayout('grid');
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\HasAutoSlug;
+use App\Support\MediaUrl;
 use Database\Factories\FragranceNoteFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -98,8 +99,8 @@ class FragranceNote extends Model implements HasMedia
         }
 
         return [
-            'thumb' => $media->getUrl('thumb'),
-            'card' => $media->getUrl('card'),
+            'thumb' => MediaUrl::for($media, 'thumb'),
+            'card' => MediaUrl::for($media, 'card'),
         ];
     }
 }

@@ -361,6 +361,24 @@ you a domain is unreachable. And a link that renders is not a link that goes
 somewhere: `CLAUDE.md` rule 8 was about hrefs pointing at routes that never
 existed, and this is the same rule reaching past the app's own routing.
 
+### A queued conversion is a URL to a file that is not there
+
+Found by the client, 2026-12-13, on `/products/oud-royale`: the three
+thumbnails under the main image were all fine and the main image itself
+was blank. A product's `thumb` conversion is unqueued, its `card` and
+`full` are queued — so when the worker is not running, or died between
+the upload and the job, `getUrl('full')` happily returns an address for
+a file that was never written. 404, and a hole where the bottle goes.
+
+`generated_conversions` on the media row is the record of what actually
+exists. `App\Support\MediaUrl::for()` reads it and serves the original
+when the size asked for is missing: heavier than it should be, which is
+the right way round. `php artisan media-library:regenerate
+--only-missing` makes the real ones afterwards.
+
+The queue is in `composer dev`. A machine running `php artisan serve`
+alone has no worker at all, which is exactly where this was found.
+
 ### An absolute media URL leaves every admin preview on "Loading"
 
 Found by the client, 2026-12-13, on `/admin/products/oud-royale/edit` and

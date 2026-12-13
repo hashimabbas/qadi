@@ -8,6 +8,7 @@ use App\Enums\NoteLayer;
 use App\Models\FragranceNote;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Support\MediaUrl;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -56,7 +57,7 @@ class ProductDetailResource extends JsonResource
 
             'gallery' => $this->galleryPayload(),
 
-            'banner' => $banner === null ? null : $banner->getUrl('full'),
+            'banner' => $banner === null ? null : MediaUrl::for($banner, 'full'),
 
             'seo' => [
                 'title' => $this->seo_title === null
@@ -102,9 +103,9 @@ class ProductDetailResource extends JsonResource
     {
         return [
             'kind' => $kind,
-            'thumb' => $media->getUrl('thumb'),
-            'card' => $media->getUrl('card'),
-            'full' => $media->getUrl('full'),
+            'thumb' => MediaUrl::for($media, 'thumb'),
+            'card' => MediaUrl::for($media, 'card'),
+            'full' => MediaUrl::for($media, 'full'),
         ];
     }
 

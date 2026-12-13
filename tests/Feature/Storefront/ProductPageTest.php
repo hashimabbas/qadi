@@ -95,6 +95,29 @@ class ProductPageTest extends TestCase
         );
     }
 
+    public function test_a_picture_falls_back_to_the_original_until_its_conversion_exists(): void
+    {
+        Storage::fake('public');
+
+        $product = Product::factory()->withVariant()->create();
+        $product->addMedia(UploadedFile::fake()->image('bottle.png', 80, 80))
+            ->toMediaCollection('gallery');
+
+        $media = $product->getFirstMedia('gallery');
+
+        // What a machine with no queue worker looks like: the file is
+        // uploaded, the big conversions were never made. The page asked
+        // for `full` anyway and rendered a hole where the bottle should
+        // be — the first gallery image of oud-royale, found 2026-12-13.
+        $media?->forceFill(['generated_conversions' => []])->save();
+
+        $this->get("/products/{$product->slug}")->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->where('product.gallery.0.full', $media?->getUrl())
+                ->where('product.gallery.0.thumb', $media?->getUrl()),
+        );
+    }
+
     public function test_a_draft_fragrance_is_not_reachable(): void
     {
         $draft = Product::factory()->draft()->withVariant()->create();
