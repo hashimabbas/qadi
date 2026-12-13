@@ -87,6 +87,10 @@ php artisan qadi:admin  # create an admin user — run it INTERACTIVELY,
                         # never pass --password on the command line
 php artisan db:seed --class=GovernorateSeeder
 php artisan db:seed --class=DemoCatalogSeeder   # 5 demo fragrances, idempotent
+php artisan db:seed --class=NoteImageSeeder     # draws the ten notes' pictures;
+                        # skips any note that already has one, --force-art replaces
+php artisan media-library:regenerate --only-missing   # when a queued `card` or
+                        # `full` was never made and the storefront shows a hole
 ```
 
 `composer test` is the gate. Do not report work finished until it passes **and**

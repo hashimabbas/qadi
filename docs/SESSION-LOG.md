@@ -1197,13 +1197,30 @@ exists, and the existing media was regenerated with
 
 The gallery's twelve-file cap is gone with them, and at the client's word the
 8 MB per-file cap too — on every upload in the panel, products and notes
-alike. What is left is PHP's own `upload_max_filesize`, 20M on this machine,
-and the accepted mime types, which still turn a RAW file away. Livewire caps a
+alike. What is left is PHP's own `upload_max_filesize` and the accepted mime
+types, which still turn a RAW file away. Livewire caps a
 temporary upload at 12 MB of its own accord and that would have become the
 real limit unannounced, so `AppServiceProvider` now raises it to whatever PHP
 allows: one ceiling to explain, not two. **A host with a smaller
 `upload_max_filesize` is the thing to check if a large photograph is ever
 refused — the panel no longer has an opinion.**
 
+Then php.ini itself, on the client's word: `upload_max_filesize` 20M → **64M**,
+`post_max_size` 25M → **72M** — it has to stay above the file size or PHP
+discards the whole request body — and `memory_limit` 128M → **512M**, because
+that is what gives way next: GD holds a decoded image, not a compressed one, so
+a genuinely 64 MB photograph would be accepted and then fail while its
+conversions were made. Backups beside the file, dated. Nothing in the
+repository repeats any of the three numbers; `AppServiceProvider` reads the
+first one and Livewire's rule follows it.
+
 243 tests, 1,620 assertions, and the product page driven over HTTP against
 MySQL with every image URL answering 200.
+
+### Seen, at last
+
+Not by this session — by the client, who sent screenshots. The panel's
+uploaders and the product page have now been looked at by somebody, which is
+how both bugs above arrived. **The pyramid's medallion row still has not
+been**: it sits below the fold of the screenshot that found the blank bottle
+shot. It is the one piece of this work nobody has confirmed with their eyes.

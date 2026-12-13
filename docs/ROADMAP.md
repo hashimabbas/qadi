@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of **2026-12-13**. Keep this file honest: it is the first thing read
+Status as of **2026-12-14**. Keep this file honest: it is the first thing read
 each session, and a wrong line here costs more than a missing one.
 
 ---
@@ -93,6 +93,17 @@ house-drawn artwork — generated with GD rather than licensed from anywhere, an
 meant to be replaced by the client's own photography when there is some.
 240 tests, 1,602 assertions, and both languages of `/products/oud-royale`
 driven over HTTP against MySQL. Nobody has seen it rendered.
+
+The client then opened the panel and found two older faults with it, both now
+fixed: every uploader hung on "Loading" because media URLs were built from
+`APP_URL` and he was browsing another host, and the main gallery image was
+blank because `card` and `full` are queued conversions that no worker had
+made. Media is addressed relative to the host now, and
+`App\Support\MediaUrl` serves the original until the size asked for exists.
+The gallery's caps — twelve files, 8 MB each — are gone at his word, so the
+only ceiling left is php.ini's, raised on this machine to 64M a file, 72M a
+request, 512M of memory. **A production host will have its own, smaller,
+values; `TRAPS.md` says what to look at when a photograph is refused there.**
 
 **`composer test` now needs its own memory limit**, raised from inside
 `Tests\TestCase` — the suite had been a few megabytes under php.ini's 128 MB
