@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import type {
     ProductCard as ProductCardData,
     ProductDetail,
+    PyramidNote,
     Variant,
 } from '@/types/catalog';
 
@@ -693,19 +694,64 @@ function Pyramid({ product }: { product: ProductDetail }) {
                                 width: `${100 - index * 12}%`,
                             }}
                         >
-                            <div className="rounded-sm border border-gold/20 bg-midnight/40 px-8 py-7">
+                            <div className="rounded-sm border border-gold/20 bg-midnight/40 px-5 py-7 sm:px-8">
                                 <p className="text-[0.68rem] tracking-[0.26em] text-gold uppercase">
                                     {tier.label}
                                 </p>
-                                <p className="mt-3 text-lg text-sand/85">
-                                    {tier.notes.join(' · ')}
-                                </p>
+                                <ul className="mt-6 flex flex-wrap items-start justify-center gap-x-4 gap-y-6 sm:gap-x-7">
+                                    {tier.notes.map((note) => (
+                                        <NoteMedallion
+                                            key={note.slug}
+                                            note={note}
+                                        />
+                                    ))}
+                                </ul>
                             </div>
                         </li>
                     ))}
                 </ol>
             </div>
         </section>
+    );
+}
+
+/**
+ * One raw material in the pyramid: its picture, its name underneath.
+ *
+ * The picture is decorative — `alt=""` — because the name is already
+ * read out beside it, and a screen reader announcing "Damask Rose"
+ * twice is worse than announcing it once.
+ */
+function NoteMedallion({ note }: { note: PyramidNote }) {
+    return (
+        <li className="group flex w-20 flex-col items-center gap-2.5 text-center sm:w-24">
+            <span className="relative block size-20 overflow-hidden rounded-full border border-gold/25 bg-midnight/70 transition-colors duration-500 group-hover:border-gold/60 sm:size-24">
+                {note.image === null ? (
+                    // No photograph yet. A lettered medallion keeps the row
+                    // even rather than leaving one hole in it, and staff can
+                    // see at a glance which note is still missing a picture.
+                    <span
+                        aria-hidden="true"
+                        className="flex size-full items-center justify-center font-display text-xl text-gold/60"
+                    >
+                        {Array.from(note.name)[0] ?? ''}
+                    </span>
+                ) : (
+                    <img
+                        src={note.image.thumb}
+                        srcSet={`${note.image.thumb} 240w, ${note.image.card} 640w`}
+                        sizes="(min-width: 640px) 6rem, 5rem"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="size-full object-cover opacity-90 transition-transform duration-700 group-hover:scale-105"
+                    />
+                )}
+            </span>
+            <span className="text-[0.78rem] leading-snug text-sand/80 transition-colors group-hover:text-sand">
+                {note.name}
+            </span>
+        </li>
     );
 }
 

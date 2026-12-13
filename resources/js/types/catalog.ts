@@ -44,10 +44,18 @@ export interface ProductCard {
     image: ProductImage | null;
 }
 
+export interface PyramidNote {
+    slug: string;
+    name: string;
+
+    /** Null until staff upload a picture of the raw material. */
+    image: { thumb: string; card: string } | null;
+}
+
 export interface PyramidTier {
     layer: string;
     label: string;
-    notes: string[];
+    notes: PyramidNote[];
 }
 
 export interface Variant {

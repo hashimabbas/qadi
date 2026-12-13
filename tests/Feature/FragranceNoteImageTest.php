@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\FragranceNotes\Pages\EditFragranceNote;
+use App\Models\FragranceNote;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * The picture a note carries: staff upload it, swap it, or take it away,
+ * and the storefront follows.
+ */
+class FragranceNoteImageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('public');
+
+        $this->seed(RoleSeeder::class);
+
+        $admin = User::factory()->create();
+        $admin->assignRole('super-admin');
+        $this->actingAs($admin);
+    }
+
+    public function test_staff_can_add_a_picture_to_a_note(): void
+    {
+        $note = FragranceNote::factory()->create();
+
+        Livewire::test(EditFragranceNote::class, ['record' => $note->getRouteKey()])
+            // The field has to be on the form, not merely saveable: a
+            // record can be filled by name and pass while the panel shows
+            // nothing to upload into.
+            ->assertFormFieldExists('image')
+            ->fillForm(['image' => [UploadedFile::fake()->image('rose.png', 60, 60)]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue($note->refresh()->hasMedia('image'));
+        $this->assertNotNull($note->imagePayload());
+    }
+
+    public function test_a_second_upload_replaces_the_first_rather_than_stacking(): void
+    {
+        $note = FragranceNote::factory()->create();
+        $note->addMedia(UploadedFile::fake()->image('first.png', 60, 60))
+            ->toMediaCollection('image');
+
+        Livewire::test(EditFragranceNote::class, ['record' => $note->getRouteKey()])
+            ->fillForm(['image' => [UploadedFile::fake()->image('second.png', 60, 60)]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        // Single-file collection: the old picture goes, so a note never
+        // shows one image in the admin and another on the storefront.
+        $this->assertCount(1, $note->refresh()->getMedia('image'));
+        // Filament stores an upload under a generated name, so the first
+        // file is identified by the one it was given here.
+        $this->assertNotSame('first.png', $note->getFirstMedia('image')?->file_name);
+    }
+
+    public function test_a_picture_can_be_taken_away_again(): void
+    {
+        $note = FragranceNote::factory()->create();
+        $note->addMedia(UploadedFile::fake()->image('rose.png', 60, 60))
+            ->toMediaCollection('image');
+
+        Livewire::test(EditFragranceNote::class, ['record' => $note->getRouteKey()])
+            ->fillForm(['image' => []])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertFalse($note->refresh()->hasMedia('image'));
+        $this->assertNull($note->imagePayload());
+    }
+}

@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of **2026-12-06**. Keep this file honest: it is the first thing read
+Status as of **2026-12-13**. Keep this file honest: it is the first thing read
 each session, and a wrong line here costs more than a missing one.
 
 ---
@@ -83,6 +83,21 @@ Then, on **2026-12-06**, two things the client found by using the shop himself:
   header glyph becomes a gold pill with the count once it is not empty, and
   the order names its three screens on all three. No controller, service,
   model or migration was touched. 236 tests, 1,577 assertions.
+
+Then, on **2026-12-13**, the fragrance pyramid stopped being a line of text.
+Every note can now carry a picture: staff upload it at
+`/admin/fragrance-notes`, re-uploading replaces it and the bin removes it, and
+the product page draws the notes as a row of medallions with a lettered
+fallback for any note nobody has photographed yet. The ten demo notes have
+house-drawn artwork — generated with GD rather than licensed from anywhere, and
+meant to be replaced by the client's own photography when there is some.
+240 tests, 1,602 assertions, and both languages of `/products/oud-royale`
+driven over HTTP against MySQL. Nobody has seen it rendered.
+
+**`composer test` now needs its own memory limit**, raised from inside
+`Tests\TestCase` — the suite had been a few megabytes under php.ini's 128 MB
+and the image fixtures tipped it over. `TRAPS.md` has why the obvious fix,
+`php -d memory_limit=…`, does nothing.
 
 What is left is in two piles, and the first pile is **not blocked on code**.
 

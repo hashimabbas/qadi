@@ -8,6 +8,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -18,6 +19,12 @@ class FragranceNotesTable
         return $table
             ->defaultSort('slug')
             ->columns([
+                SpatieMediaLibraryImageColumn::make('image')
+                    ->label('')
+                    ->collection('image')
+                    ->conversion('thumb')
+                    ->circular(),
+
                 TextColumn::make('name')
                     ->label('Note')
                     ->searchable(query: fn ($query, string $search) => $query

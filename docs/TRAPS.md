@@ -361,6 +361,23 @@ you a domain is unreachable. And a link that renders is not a link that goes
 somewhere: `CLAUDE.md` rule 8 was about hrefs pointing at routes that never
 existed, and this is the same rule reaching past the app's own routing.
 
+### `artisan test` cannot be given a memory limit from the outside
+
+Found 2026-12-13, adding pictures to the fragrance notes. The suite had
+been sitting at ~128 MB; three tests that upload a fake image pushed its
+peak to ~134, and php.ini here allows 128 — so the run ended with
+`Allowed memory size exhausted` inside Symfony's mime guesser, reported
+as "Premature end of PHP process", which reads like a broken test rather
+than a full process.
+
+`php -d memory_limit=512M artisan test` does **not** fix it: `artisan
+test` spawns PHPUnit as a child process and passes no PHP flags to it,
+so the flag reaches the parent only. Running
+`php -d memory_limit=512M vendor/bin/phpunit` works but is not the gate.
+The limit is therefore raised from inside the process, in
+`Tests\TestCase::setUp()`. Same 128 MB default as the PHPStan trap below,
+and the same lesson: a tool that dies on memory does not say so plainly.
+
 ### Tooling notes
 
 - PHPStan needs `--memory-limit=1G` — it dies at php.ini's 128M, and the

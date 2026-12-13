@@ -8,6 +8,20 @@ use Laravel\Fortify\Features;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        // The suite peaks at ~134 MB, and php.ini here allows 128 — so a
+        // run died mid-test the day an image was added to the fixtures,
+        // with a fatal error rather than a failure. `artisan test` spawns
+        // PHPUnit as a child process and passes no PHP flags to it, so
+        // `php -d memory_limit=...` on the gate reaches nothing; the limit
+        // has to be raised from inside the process. The same 128 MB
+        // default is what `composer types:check` works around.
+        ini_set('memory_limit', '512M');
+
+        parent::setUp();
+    }
+
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void
     {
         if (! Features::enabled($feature)) {

@@ -1123,3 +1123,57 @@ Still nobody's eyes. Motion, a bar sliding, the gold pill at Arabic phone
 width: none of it can be read out of the HTML a server sends. `npm run check`
 still reports a formatting issue in `README.md` that predates this branch and
 was left alone.
+
+---
+
+## Session — 2026-12-13 — a picture for every note
+
+The fragrance pyramid printed its notes as one line of text — "Saffron ·
+Damask Rose · Cambodian Oud" — and the client asked for pictures: supplied by
+us for the notes already in the catalogue, uploaded by staff for the ones they
+add later, and replaceable from the admin.
+
+`FragranceNote` is now a `HasMedia` model with one single-file `image`
+collection and two square conversions, `thumb` (240) and `card` (640), both
+**unqueued** — a note image is small, and a missing conversion would show as a
+broken frame on any machine where the queue worker is not running. Single-file
+is the point of the collection: re-uploading replaces, so a note can never show
+one picture in the panel and another in the shop.
+
+`/admin/fragrance-notes` gained a "Picture" section with a 1:1 image editor and
+a thumbnail column in the list. `ProductDetailResource` now sends each note as
+`{slug, name, image|null}` instead of a bare string, and the product page draws
+a row of round medallions with the name underneath. `image` is null until
+somebody uploads one, and the medallion then falls back to the note's first
+letter in the display face — one note without a picture does not leave a hole
+in the row. The picture carries `alt=""` on purpose: its name is already beside
+it.
+
+The ten demo notes have artwork, generated rather than borrowed. The house has
+no photography of its raw materials and stock photographs carry a licence the
+client has not agreed to, so `Database\Seeders\Support\NoteArt` draws each one
+with GD: the material's own colour over midnight navy, one motif per note
+(citrus wedges for bergamot, petals for the rose, grain for the two woods, a
+resin drop for amber, pods for vanilla). Seeded from the slug, so every machine
+draws the same picture. `NoteImageSeeder` attaches them and **skips any note
+that already has an image**, so a real photograph is never painted over;
+`--force-art` overrides that. `DemoCatalogSeeder` calls it at the end.
+
+Two things worth keeping. GD's `imageantialias()` silently ignores
+`imagesetthickness()`, which turned the wood grain into cobwebs until it was
+switched off — the halving from 1600 to 800 does the smoothing instead. And a
+thick GD line has butt ends, so a curve drawn in long segments shows a
+staircase at every bend; the strokes step every 10–14 px for that reason.
+
+Verified: `composer test` green — 240 tests, 1,602 assertions — and the pages
+driven over HTTP against MySQL on port 8211. `/products/oud-royale` and
+`/ar/products/oud-royale` both 200 with the note images in the server-rendered
+markup, and every one of the ten conversion URLs answering 200. The admin side
+is covered by `FragranceNoteImageTest` (the field exists, an upload lands, a
+second upload replaces the first, and the picture can be taken away again) but
+**the panel was not seen in a browser**, and neither was the medallion row:
+there is still no browser automation on this machine.
+
+One thing fixed on the way: the suite had been within a few megabytes of
+php.ini's 128 MB limit, and the new image fixtures tipped it over —
+`TRAPS.md` has why `php -d memory_limit=` on the gate does not help.

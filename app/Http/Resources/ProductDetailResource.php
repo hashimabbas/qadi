@@ -108,7 +108,7 @@ class ProductDetailResource extends JsonResource
         ];
     }
 
-    /** @return array<int, array{layer: string, label: string, notes: array<int, string>}> */
+    /** @return array<int, array<string, mixed>> */
     private function pyramidPayload(): array
     {
         return collect($this->pyramid())
@@ -116,7 +116,15 @@ class ProductDetailResource extends JsonResource
                 'layer' => $layer,
                 'label' => NoteLayer::from($layer)->label(),
                 'notes' => $notes
-                    ->map(fn (FragranceNote $note) => (string) $note->name)
+                    ->map(fn (FragranceNote $note) => [
+                        'slug' => $note->slug,
+                        'name' => (string) $note->name,
+
+                        // Null for a note nobody has photographed yet. The
+                        // pyramid draws a lettered medallion in its place,
+                        // so one missing picture does not break the row.
+                        'image' => $note->imagePayload(),
+                    ])
                     ->values()
                     ->all(),
             ])
