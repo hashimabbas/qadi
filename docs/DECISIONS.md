@@ -338,3 +338,20 @@ payday, short enough that a shared machine does not carry a stranger's bag
 indefinitely. A token whose row has been pruned is ignored rather than adopted,
 and signing in clears the cookie along with the session key — after the merge
 it would be a second claim on a bag that now belongs to somebody.
+
+### 25. Media is addressed relative to the host, not to `APP_URL`
+
+**2026-12-13.** `config/filesystems.php` gives the public disk the URL
+`/storage` rather than `APP_URL.'/storage'`.
+
+The client opened the panel on `127.0.0.1:8000` while `APP_URL` says
+`localhost:8000`, and every file in every uploader hung on "Loading":
+the preview is fetched with XHR, that fetch was cross-origin, and no
+CORS headers answer it. The storefront never noticed, because an `<img>`
+loads across origins happily.
+
+The cost is that nothing can hand out an absolute image URL any more —
+an email with a bottle shot in it, an `og:image`, a feed. None exists
+today, and when one does it builds its own absolute URL from the request
+or from `APP_URL` at that point, which is the right place for the
+decision anyway: only that caller knows which host the reader will use.

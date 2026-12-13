@@ -52,6 +52,22 @@ class FragranceNoteImageTest extends TestCase
         $this->assertNotNull($note->imagePayload());
     }
 
+    public function test_a_picture_is_addressed_relative_to_whatever_host_served_the_page(): void
+    {
+        $note = FragranceNote::factory()->create();
+        $note->addMedia(UploadedFile::fake()->image('rose.png', 60, 60))
+            ->toMediaCollection('image');
+
+        $thumb = $note->imagePayload()['thumb'] ?? '';
+
+        // An absolute URL built from APP_URL is cross-origin as soon as the
+        // panel is opened on another host — 127.0.0.1 rather than localhost
+        // is enough — and the uploader's preview, which fetches the file
+        // with XHR, then hangs on "Loading". docs/TRAPS.md has the story.
+        $this->assertStringStartsWith('/storage/', $thumb);
+        $this->assertStringNotContainsString('://', $thumb);
+    }
+
     public function test_a_second_upload_replaces_the_first_rather_than_stacking(): void
     {
         $note = FragranceNote::factory()->create();

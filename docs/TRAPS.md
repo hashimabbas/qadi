@@ -361,6 +361,27 @@ you a domain is unreachable. And a link that renders is not a link that goes
 somewhere: `CLAUDE.md` rule 8 was about hrefs pointing at routes that never
 existed, and this is the same rule reaching past the app's own routing.
 
+### An absolute media URL leaves every admin preview on "Loading"
+
+Found by the client, 2026-12-13, on `/admin/products/oud-royale/edit` and
+on a note's edit page. Every uploader showed its files greyed out, named,
+and stuck on **Loading — waiting for size**, while the very same images
+rendered fine on the storefront.
+
+Nothing was wrong with the files. `APP_URL` is `http://localhost:8000`,
+the panel was open on `http://127.0.0.1:8000`, and the public disk built
+its URLs from `APP_URL` — so the page was asking a *different origin* for
+its pictures. An `<img>` does not mind that; FilePond does, because it
+fetches the file with XHR to measure it before drawing the preview, and
+nothing in the app answers with CORS headers. The request dies silently
+and the panel waits forever.
+
+The public disk's `url` is now `/storage`, root-relative, so media
+follows whatever host served the page. Two lessons: a cross-origin URL
+fails in a way that looks like a slow upload rather than an error, and
+the storefront working proves nothing about the panel — `<img>` and
+`fetch()` have different rules.
+
 ### `artisan test` cannot be given a memory limit from the outside
 
 Found 2026-12-13, adding pictures to the fragrance notes. The suite had

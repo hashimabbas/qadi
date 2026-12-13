@@ -41,7 +41,15 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage',
+            // Root-relative on purpose, not built from APP_URL. The admin
+            // panel's uploader fetches an existing file with XHR to measure
+            // it before drawing the preview, and an absolute URL is
+            // cross-origin the moment the site is opened on another host —
+            // 127.0.0.1 instead of localhost is enough. Nothing answers
+            // with CORS headers, so every preview sat on "Loading" forever
+            // while the same file loaded fine in an <img>. A relative URL
+            // follows whatever host served the page. See docs/TRAPS.md.
+            'url' => '/storage',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
