@@ -21,10 +21,9 @@ guarded empty-bag, and one definition for the two buttons. It also found six
 links in the header and footer that went nowhere; `DECISIONS.md` 22 and
 `TRAPS.md` have that story, and `ChromeLinksTest` now guards it.
 
-> **`storefront-ux-pass` is ahead of `main`** by four commits and is pushed:
-> the UX pass itself, the two pieces that let a customer pick up where they
-> left off, the WhatsApp host fix, and the route to the bag. Merge it before
-> branching again.
+> **`storefront-ux-pass` was merged into `main` on 2026-12-14** — thirteen
+> commits, the gate green on `main` afterwards, both pushed. The branch is
+> still there and is now behind; branch from `main`.
 
 **Two things before the next feature**, neither of which a session can do for
 itself:
