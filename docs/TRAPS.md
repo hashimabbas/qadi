@@ -340,6 +340,27 @@ Filament v5 and `App\Support\Money` both need it; Composer refuses to install
 without it. Enabled in `C:\php\php.ini` on the dev machine (backup at
 `C:\php\php.ini.bak-qadi`).
 
+### The upload ceiling is php.ini's, and only php.ini's
+
+**2026-12-13.** No upload field in the panel sets a size any more, at the
+client's word. What decides is `upload_max_filesize`, raised on this dev
+machine from 20M to **64M**, with `post_max_size` at **72M** — it has to
+stay above the file size or PHP discards the whole request body and the
+form comes back empty with no error worth reading. Backup of the file
+before the change: `C:\php\php.ini.bak-2026-12-13`.
+
+Livewire's own 12 MB cap on a temporary upload would have become the real
+limit unannounced; `AppServiceProvider` derives its rule from
+`upload_max_filesize`, so raising php.ini is now the only move needed —
+nothing in the repository repeats the number.
+
+**A production host will have its own, smaller, values.** If a large
+photograph is refused there and nothing in the panel explains why, this
+is the first thing to look at. `memory_limit` is still 128M here, which
+is the next thing that will give way: GD holds a decoded image, not a
+compressed one, so a genuinely 64 MB photograph will exhaust it while its
+conversions are being made.
+
 ### `wa.me` does not resolve on a filtered connection
 
 Found live, 2026-12-06. The order page's WhatsApp button was correct in every
