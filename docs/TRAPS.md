@@ -354,12 +354,16 @@ limit unannounced; `AppServiceProvider` derives its rule from
 `upload_max_filesize`, so raising php.ini is now the only move needed —
 nothing in the repository repeats the number.
 
+`memory_limit` was raised with it, 128M to **512M** (backup:
+`C:\php\php.ini.bak-2026-12-14`), because it is what gives way next: GD
+holds a decoded image rather than a compressed one, so a genuinely 64 MB
+photograph would be accepted and then fail while its conversions were
+being made. The suite's own `ini_set` in `Tests\TestCase` stays — it is
+there for whatever machine runs the tests, not for this one.
+
 **A production host will have its own, smaller, values.** If a large
-photograph is refused there and nothing in the panel explains why, this
-is the first thing to look at. `memory_limit` is still 128M here, which
-is the next thing that will give way: GD holds a decoded image, not a
-compressed one, so a genuinely 64 MB photograph will exhaust it while its
-conversions are being made.
+photograph is refused there, or an upload succeeds and its conversions do
+not appear, these three lines are the first thing to look at.
 
 ### `wa.me` does not resolve on a filtered connection
 
