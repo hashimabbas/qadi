@@ -35,11 +35,41 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
+     * What `upload_max_filesize` allows, in kilobytes — the number
+     * Livewire's validation rule wants.
+     */
+    private static function uploadCeilingInKilobytes(): int
+    {
+        $limit = (string) ini_get('upload_max_filesize');
+        $number = (int) $limit;
+
+        return match (strtoupper(substr($limit, -1))) {
+            'G' => $number * 1024 * 1024,
+            'M' => $number * 1024,
+            'K' => $number,
+            // A plain byte count, which is what php.ini gives when no
+            // suffix is written.
+            default => (int) ($number / 1024),
+        };
+    }
+
+    /**
      * Configure default behaviors for production-ready applications.
      */
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // Livewire caps a temporary upload at 12 MB of its own accord, and
+        // that cap would quietly become the panel's real one now that no
+        // upload field sets a size of its own. Raised to what PHP itself
+        // allows, so there is one ceiling to explain rather than two —
+        // `upload_max_filesize` in php.ini, 20M on this machine.
+        config()->set('livewire.temporary_file_upload.rules', [
+            'required',
+            'file',
+            'max:'.(int) (self::uploadCeilingInKilobytes()),
+        ]);
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

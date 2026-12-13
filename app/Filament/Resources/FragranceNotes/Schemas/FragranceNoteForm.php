@@ -46,9 +46,6 @@ class FragranceNoteForm
                             'image/webp',
                             'image/avif',
                         ])
-                        // 8 MB, as everywhere else in the panel: room for a
-                        // retouched shot, small enough to reject a RAW file.
-                        ->maxSize(8 * 1024)
                         ->conversion('thumb'),
                 ])
                 ->columns(1),

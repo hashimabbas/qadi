@@ -68,6 +68,23 @@ class FragranceNoteImageTest extends TestCase
         $this->assertStringNotContainsString('://', $thumb);
     }
 
+    public function test_a_large_picture_is_not_turned_away_by_a_size_of_our_own(): void
+    {
+        $note = FragranceNote::factory()->create();
+
+        // 10 MB, over the 8 MB the panel used to allow. The client asked
+        // for that cap gone; what is left is PHP's own
+        // `upload_max_filesize`, which no form can argue with.
+        $large = UploadedFile::fake()->image('rose.png', 200, 200)->size(10 * 1024);
+
+        Livewire::test(EditFragranceNote::class, ['record' => $note->getRouteKey()])
+            ->fillForm(['image' => [$large]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue($note->refresh()->hasMedia('image'));
+    }
+
     public function test_a_second_upload_replaces_the_first_rather_than_stacking(): void
     {
         $note = FragranceNote::factory()->create();

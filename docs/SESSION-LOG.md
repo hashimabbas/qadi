@@ -1195,9 +1195,15 @@ names a file either way. `App\Support\MediaUrl` now asks
 exists, and the existing media was regenerated with
 `media-library:regenerate --only-missing`.
 
-The gallery's twelve-file cap is gone with them: a fragrance photographed from
-eight angles is the client's business. The per-file 8 MB limit stays, since it
-is there to reject a mis-dropped RAW.
+The gallery's twelve-file cap is gone with them, and at the client's word the
+8 MB per-file cap too — on every upload in the panel, products and notes
+alike. What is left is PHP's own `upload_max_filesize`, 20M on this machine,
+and the accepted mime types, which still turn a RAW file away. Livewire caps a
+temporary upload at 12 MB of its own accord and that would have become the
+real limit unannounced, so `AppServiceProvider` now raises it to whatever PHP
+allows: one ceiling to explain, not two. **A host with a smaller
+`upload_max_filesize` is the thing to check if a large photograph is ever
+refused — the panel no longer has an opinion.**
 
-242 tests, 1,616 assertions, and the product page driven over HTTP against
+243 tests, 1,620 assertions, and the product page driven over HTTP against
 MySQL with every image URL answering 200.

@@ -31,13 +31,11 @@ class ProductMedia
             ->image()
             ->imageEditor()
             ->acceptedFileTypes(self::IMAGE_TYPES)
-            // 8 MB: large enough for a retouched bottle shot, small enough
-            // that a mis-dropped RAW file is rejected rather than queued.
-            ->maxSize(8 * 1024)
-            // No cap on how many: a fragrance photographed from eight
-            // angles is the client's business, not the form's. The limit
-            // that is left is the one per file, which is there to reject a
-            // mis-dropped RAW rather than to ration the gallery.
+            // Neither how many nor how large is capped here: the client
+            // asked for both limits gone, and what a fragrance needs —
+            // eight angles, a full-resolution retouch — is their business.
+            // PHP still refuses anything over `upload_max_filesize`, and
+            // the accepted types still reject a RAW file.
             ->conversion('thumb')
             ->panelLayout('grid');
     }
@@ -67,7 +65,6 @@ class ProductMedia
             ->image()
             ->imageEditor()
             ->acceptedFileTypes(self::IMAGE_TYPES)
-            ->maxSize(8 * 1024)
             ->conversion('thumb');
     }
 
@@ -79,7 +76,6 @@ class ProductMedia
             ->image()
             ->imageEditor()
             ->imageEditorAspectRatios(['21:9', '16:9'])
-            ->acceptedFileTypes(self::IMAGE_TYPES)
-            ->maxSize(8 * 1024);
+            ->acceptedFileTypes(self::IMAGE_TYPES);
     }
 }
