@@ -10,6 +10,7 @@ use App\Http\Requests\StoreContactMessageRequest;
 use App\Models\ContactMessage;
 use App\Support\Locale;
 use App\Support\Settings;
+use App\Support\WhatsApp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -45,7 +46,7 @@ class ContactController extends Controller
                 'phone' => Settings::string('contact_phone') ?: null,
                 'whatsapp' => Settings::whatsappNumber() === ''
                     ? null
-                    : 'https://wa.me/'.Settings::whatsappNumber(),
+                    : WhatsApp::link(Settings::whatsappNumber()),
             ],
 
             // A signed-in customer should not have to type what the shop

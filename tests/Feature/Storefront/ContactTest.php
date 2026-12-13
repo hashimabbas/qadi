@@ -99,7 +99,10 @@ class ContactTest extends TestCase
 
         $this->assertSame('01012345678', $message->phone);
         // And the WhatsApp link the admin opens is built from it.
-        $this->assertSame('https://wa.me/201012345678', $message->whatsappUrl());
+        $this->assertSame(
+            'https://api.whatsapp.com/send?phone=201012345678',
+            $message->whatsappUrl(),
+        );
     }
 
     public function test_an_email_is_optional_but_a_phone_is_not(): void
@@ -188,8 +191,9 @@ class ContactTest extends TestCase
             fn (AssertableInertia $page) => $page
                 ->where('reach.email', 'hello@qadi.test')
                 ->where('reach.phone', '0223456789')
-                // Digits only, no plus and no spaces: what wa.me wants.
-                ->where('reach.whatsapp', 'https://wa.me/201000000000'),
+                // Digits only, no plus and no spaces, and no `text=`:
+                // an empty draft is worse than none.
+                ->where('reach.whatsapp', 'https://api.whatsapp.com/send?phone=201000000000'),
         );
     }
 

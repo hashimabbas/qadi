@@ -7,6 +7,7 @@ namespace App\Http\Resources;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Services\CartService;
+use App\Support\MediaUrl;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -69,7 +70,7 @@ class CartResource extends JsonResource
             'product' => [
                 'slug' => $product->slug,
                 'name' => (string) $product->name,
-                'image' => $image?->getUrl('thumb'),
+                'image' => $image === null ? null : MediaUrl::for($image, 'thumb'),
             ],
 
             'variant' => [

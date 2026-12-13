@@ -11,6 +11,9 @@ suite**. Read this before writing tests, not after.
    An Inertia prop of the wrong _shape_ passes every server-side assertion.
 3. **Test requests do not look like browser requests.** A test passes real PHP
    types; a browser form posts strings.
+4. **Nothing follows a link.** Every test renders one page and reads its props.
+   An `href` is just a string in a React component until somebody clicks it,
+   and six of them pointed at nothing for weeks. See below.
 
 So: after every feature, seed realistic data and drive the real routes over HTTP
 against the live MySQL server with a cookie jar and a CSRF header. Then state
@@ -203,6 +206,107 @@ name does not need `unique()`.
 
 ---
 
+### A link is not tested by rendering the page it is on
+
+The header, the footer and the home page's primary gold button carried four
+hrefs with no route behind them — `/collection`, `/shipping`, `/returns`,
+`/orders/track`, each a 404 in both languages — and two query strings the shop
+ignores, `?type=gift` and `?type=discovery`, which showed the whole catalogue
+while claiming to filter it. The storefront's furniture is on every page, so
+these shipped more often than any other bug in the project.
+
+Every one of them survived a suite that renders pages and asserts on props,
+because an `href` is a prop like any other and `assertSee` on a page that
+_contains_ a link says nothing about where the link goes. `DECISIONS.md` 22 has
+what each now points at and why.
+
+**How to catch it:** `ChromeLinksTest` holds the chrome's destinations as a
+list and fetches each one in both languages. Beyond that, crawl: fetch every
+storefront page, pull every internal `href` out of the HTML, and fetch those
+too. It takes a minute and it is the only thing that would have found this.
+
+A second lesson in the same pass: `/shop?occasion=special` resolves _and_
+filters, so it looked like the right fix for the Gift Guide — but the
+controller validates the slug against the `occasions` table, which staff edit
+in the admin. A hardcoded filter in shared furniture is a dependency on a row
+nobody knows is load-bearing; it was dropped rather than shipped.
+
+### A translation key can exist, be correct in both languages, and never be called
+
+`shop.with_gift_box` was written as `:price with gift box` and
+`:price مع علبة الهدية`, and `ProductCard` printed
+`{product.boxPrice.formatted} with gift box` as prose in the component instead.
+Arabic readers got an English clause in the middle of an Arabic card, on the
+shop grid, the home page and every product's related row.
+
+Nothing failed: the key is valid, the page renders, and no test compares a
+rendered card against the locale it was rendered in. **Grep for the English
+you expect to find in `lang/en` and nowhere else** — a bare English word inside
+a `.tsx` file under `pages/` or `components/storefront/` is the whole bug.
+
+### `/orders/track` is an order numbered "track"
+
+`Route::get('orders/{order}')` was registered before the new `orders/track`,
+and Laravel matches in the order routes are declared. `/orders/track` resolved
+to the confirmation page looking for an order whose number is `track`, found
+none, and returned 404 — the same 404 a dead link gives, on a page that had
+just been built and tested. The group goes **above** the checkout group in
+`routes/web.php`, and the comment there says why.
+
+Worth remembering generally: every static path under a segment that also takes
+a route parameter has this problem, and nothing warns about it.
+
+### A cookie read off a test response cannot be handed back
+
+`$this->withCookie('bag_token', $value)` looks like "the browser sends this
+cookie". It is not: `MakesHttpRequests::prepareCookiesForRequest()` **encrypts
+every value it is given**, because that is what the application's own
+`EncryptCookies` middleware will undo. Passing it the encrypted value read off
+a previous response encrypts it twice, and `$request->cookie()` then returns
+the inner ciphertext — a non-empty string that looks plausible and matches
+nothing.
+
+The failure is quiet in a specific way: the cookie arrives, nothing throws, and
+the feature simply behaves as though it were absent. `CartMemoryTest` hands
+back the plain token off the `carts` row and asserts separately that the
+response set the cookie at all.
+
+A second trap in the same file: the `CookieJar` is a singleton the test keeps
+between requests, and `AddQueuedCookiesToResponse` does not unqueue what it
+applies. A cookie queued by the first request reappears in the headers of the
+second, so a response header is not evidence about the request that produced
+it — assert on `Cookie::queued()` instead.
+
+### `assertSee` on a storefront string always passes
+
+Found 2026-12-06, writing the first test in this project that asked
+whether a word reaches the screen. Every storefront page ships the whole
+of `lang/{locale}/storefront.php` as JSON inside
+`<script data-page="app">` — that is how React gets its words — and
+`assertSee` searches the entire response body. So **`assertSee('View
+bag')` passes on every page in the shop, and `assertDontSee('View bag')`
+fails on every page in the shop**, neither of them saying anything about
+what was rendered. A test written that way passed against a component
+that was returning `null`.
+
+`Tests\TestCase::rendered()` strips every `<script>` block and returns
+what is left. Use it for any assertion about a visible word; `assertSee`
+is still fine for markup that only ever appears rendered, such as an
+`href` or a `role`.
+
+### PHP and React disagree about Arabic plurals
+
+`cart.bottles` and `cart.in_bag` carry four forms — `1|2|3-10|11+` —
+which is what `choose()` in `resources/js/lib/i18n.ts` implements. PHP's
+own selector reads four Arabic segments as `0|1|2|3-10`, so
+`trans_choice()` on these keys returns a different form from the one the
+browser shows, including for a count of one.
+
+Nothing is broken in the shop: these keys are read only by React. But a
+test that builds its expected string with `trans_choice` will fail
+against correct markup, which is how this was found. Assert the form
+literally, or assert on a key that is not counted.
+
 ## Environment traps
 
 ### Git Bash mangles Arabic in a command line
@@ -236,9 +340,115 @@ Filament v5 and `App\Support\Money` both need it; Composer refuses to install
 without it. Enabled in `C:\php\php.ini` on the dev machine (backup at
 `C:\php\php.ini.bak-qadi`).
 
+### The upload ceiling is php.ini's, and only php.ini's
+
+**2026-12-13.** No upload field in the panel sets a size any more, at the
+client's word. What decides is `upload_max_filesize`, raised on this dev
+machine from 20M to **64M**, with `post_max_size` at **72M** — it has to
+stay above the file size or PHP discards the whole request body and the
+form comes back empty with no error worth reading. Backup of the file
+before the change: `C:\php\php.ini.bak-2026-12-13`.
+
+Livewire's own 12 MB cap on a temporary upload would have become the real
+limit unannounced; `AppServiceProvider` derives its rule from
+`upload_max_filesize`, so raising php.ini is now the only move needed —
+nothing in the repository repeats the number.
+
+`memory_limit` was raised with it, 128M to **512M** (backup:
+`C:\php\php.ini.bak-2026-12-14`), because it is what gives way next: GD
+holds a decoded image rather than a compressed one, so a genuinely 64 MB
+photograph would be accepted and then fail while its conversions were
+being made. The suite's own `ini_set` in `Tests\TestCase` stays — it is
+there for whatever machine runs the tests, not for this one.
+
+**A production host will have its own, smaller, values.** If a large
+photograph is refused there, or an upload succeeds and its conversions do
+not appear, these three lines are the first thing to look at.
+
+### `wa.me` does not resolve on a filtered connection
+
+Found live, 2026-12-06. The order page's WhatsApp button was correct in every
+respect — digits only, no plus sign, the message URL-encoded — and the browser
+answered `dnsNotFound`. `wa.me` is a separate domain from `whatsapp.com`, so a
+network that filters link shorteners kills the button while WhatsApp itself
+resolves normally. On the dev machine `whatsapp.com`, `api.whatsapp.com`,
+`about.me` and `telegram.me` all resolved; only `wa.me` timed out, through the
+router and through `8.8.8.8` alike.
+
+Every WhatsApp link now goes through `App\Support\WhatsApp`, which builds the
+documented long form `https://api.whatsapp.com/send?phone=…&text=…`. The host
+lives in that one class. It had been written out by hand in three files, which
+is why there was no single place to fix.
+
+Two lessons beyond the host. The link had a test, and the test asserted the
+broken URL — a test pins what you wrote, not what works, and no suite can tell
+you a domain is unreachable. And a link that renders is not a link that goes
+somewhere: `CLAUDE.md` rule 8 was about hrefs pointing at routes that never
+existed, and this is the same rule reaching past the app's own routing.
+
+### A queued conversion is a URL to a file that is not there
+
+Found by the client, 2026-12-13, on `/products/oud-royale`: the three
+thumbnails under the main image were all fine and the main image itself
+was blank. A product's `thumb` conversion is unqueued, its `card` and
+`full` are queued — so when the worker is not running, or died between
+the upload and the job, `getUrl('full')` happily returns an address for
+a file that was never written. 404, and a hole where the bottle goes.
+
+`generated_conversions` on the media row is the record of what actually
+exists. `App\Support\MediaUrl::for()` reads it and serves the original
+when the size asked for is missing: heavier than it should be, which is
+the right way round. `php artisan media-library:regenerate
+--only-missing` makes the real ones afterwards.
+
+The queue is in `composer dev`. A machine running `php artisan serve`
+alone has no worker at all, which is exactly where this was found.
+
+### An absolute media URL leaves every admin preview on "Loading"
+
+Found by the client, 2026-12-13, on `/admin/products/oud-royale/edit` and
+on a note's edit page. Every uploader showed its files greyed out, named,
+and stuck on **Loading — waiting for size**, while the very same images
+rendered fine on the storefront.
+
+Nothing was wrong with the files. `APP_URL` is `http://localhost:8000`,
+the panel was open on `http://127.0.0.1:8000`, and the public disk built
+its URLs from `APP_URL` — so the page was asking a *different origin* for
+its pictures. An `<img>` does not mind that; FilePond does, because it
+fetches the file with XHR to measure it before drawing the preview, and
+nothing in the app answers with CORS headers. The request dies silently
+and the panel waits forever.
+
+The public disk's `url` is now `/storage`, root-relative, so media
+follows whatever host served the page. Two lessons: a cross-origin URL
+fails in a way that looks like a slow upload rather than an error, and
+the storefront working proves nothing about the panel — `<img>` and
+`fetch()` have different rules.
+
+### `artisan test` cannot be given a memory limit from the outside
+
+Found 2026-12-13, adding pictures to the fragrance notes. The suite had
+been sitting at ~128 MB; three tests that upload a fake image pushed its
+peak to ~134, and php.ini here allows 128 — so the run ended with
+`Allowed memory size exhausted` inside Symfony's mime guesser, reported
+as "Premature end of PHP process", which reads like a broken test rather
+than a full process.
+
+`php -d memory_limit=512M artisan test` does **not** fix it: `artisan
+test` spawns PHPUnit as a child process and passes no PHP flags to it,
+so the flag reaches the parent only. Running
+`php -d memory_limit=512M vendor/bin/phpunit` works but is not the gate.
+The limit is therefore raised from inside the process, in
+`Tests\TestCase::setUp()`. Same 128 MB default as the PHPStan trap below,
+and the same lesson: a tool that dies on memory does not say so plainly.
+
 ### Tooling notes
 
-- PHPStan needs `--memory-limit=1G`.
+- PHPStan needs `--memory-limit=1G` — it dies at php.ini's 128M, and the
+  crash reads as four unrelated child-process fatals. `composer test` called
+  it without the flag from the day it was written until 2026-12-06, so **the
+  command CLAUDE.md calls "the gate" could not pass**, and three sessions in a
+  row ran the three tools separately and reported green without saying why.
 - `tests/Pest.php` is empty: write PHPUnit classes, not `it()` functions.
 - Git Bash heredocs mangle backslashes in inline Python; write the script to a
   file first.

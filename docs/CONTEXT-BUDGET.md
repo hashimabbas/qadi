@@ -78,4 +78,5 @@ costs tokens without replacing a glance at the migration.
 - `npm run build` to check a TypeScript change. `npm run types:check` is seconds
   and says the same thing. Build before you call the work done, not during it.
 - Re-running PHPStan without `--memory-limit=1G`. It dies, you run it again,
-  you paid twice.
+  you paid twice. `composer test` and `composer types:check` carry the flag
+  now; a bare `vendor/bin/phpstan analyse` still does not.

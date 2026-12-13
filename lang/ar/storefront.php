@@ -27,6 +27,7 @@ return [
         'account' => 'حسابي',
         'cart' => 'الحقيبة',
         'brand_home' => 'القاضي — الصفحة الرئيسية',
+        'skip' => 'تجاوز إلى المحتوى',
         'open_menu' => 'فتح القائمة',
         'close_menu' => 'إغلاق القائمة',
     ],
@@ -36,7 +37,11 @@ return [
         'house' => 'البيت',
         'service' => 'الخدمة',
         'all_fragrances' => 'كل العطور',
+        // Kept for a curated collection page; there is no route for
+        // one, so nothing links here. See the comment in site-footer.
         'maison_collection' => 'مجموعة البيت',
+        // `?type=` is not a shop filter — the link showed the whole
+        // catalogue — and the house sells no discovery set yet.
         'discovery_sets' => 'أطقم التجربة',
         'gift_guide' => 'دليل الهدايا',
         'our_story' => 'قصتنا',
@@ -191,6 +196,11 @@ return [
         'pagination' => 'الصفحات',
         'from_price' => 'يبدأ من',
         'with_gift_box' => ':price مع علبة الهدية',
+        'clear_search' => 'مسح البحث',
+        'active_filters' => 'التصفية حسب',
+        'remove_filter' => 'إزالة :filter',
+        'price_between' => ':min – :max',
+        'loading' => 'جاري تحميل العطور…',
         'sold_out' => 'نفدت الكمية',
     ],
 
@@ -209,6 +219,8 @@ return [
         'sold_out' => 'نفدت الكمية',
         'decrease' => 'إنقاص الكمية',
         'increase' => 'زيادة الكمية',
+        'previous_image' => 'الصورة السابقة',
+        'next_image' => 'الصورة التالية',
         'view_image' => 'عرض الصورة :number',
         'assurance_delivery' => 'التوصيل داخل مصر خلال ٢–٤ أيام',
         'assurance_authentic' => 'أصلي ومختوم ومضمون',
@@ -228,6 +240,9 @@ return [
         'browse' => 'تصفّح المجموعة',
         'continue' => 'متابعة التسوّق',
         'clear' => 'إفراغ الحقيبة',
+        'clear_confirm' => 'إفراغ الحقيبة بالكامل؟',
+        'clear_yes' => 'نعم، أفرغها',
+        'clear_no' => 'احتفظ بها',
         'remove' => 'حذف :product',
         'decrease' => 'إنقاص الكمية',
         'increase' => 'زيادة الكمية',
@@ -242,6 +257,22 @@ return [
         'checkout' => 'إتمام الطلب',
         'cod_note' => 'الدفع عند الاستلام متاح في كل محافظات مصر',
         'delivery_window' => 'يصل خلال :window',
+
+        // تُعرض حيثما كانت الحقيبة غير فارغة ولم تكن الصفحة هي الحقيبة،
+        // وإلا تُرك العميل يحدس أن الطلب يُكمل من أيقونة في الزاوية.
+        'in_bag' => 'زجاجة واحدة في حقيبتك|زجاجتان في حقيبتك|:count زجاجات في حقيبتك|:count زجاجة في حقيبتك',
+        'go_to_bag' => 'افتح الحقيبة',
+    ],
+
+    /*
+     * الشاشات الثلاث التي يمر بها الطلب، مُسماة ليرى العميل الجديد
+     * نهاية العملية قبل أن يبدأها.
+     */
+    'steps' => [
+        'label' => 'مراحل الطلب',
+        'bag' => 'الحقيبة',
+        'details' => 'البيانات',
+        'confirm' => 'التأكيد',
     ],
 
     'checkout' => [
@@ -309,6 +340,28 @@ return [
         'delivery' => 'التوصيل',
         'total' => 'الإجمالي',
         'continue' => 'متابعة التسوّق',
+
+        /*
+         * `/orders/track`. The English file carries the reasoning.
+         */
+        'track' => [
+            'title' => 'تتبّع طلبك',
+            'eyebrow' => 'طلبك',
+            'heading' => 'اعثر على طلبك من جديد',
+            'intro' => 'اكتب رقم الموبايل الذي طلبت به. رقم الطلب اختياري — وظيفته تضييق البحث فقط.',
+            'phone' => 'رقم الموبايل',
+            'phone_hint' => 'الرقم الذي تركته لمندوب التوصيل.',
+            'number' => 'رقم الطلب',
+            'number_hint' => 'اختياري، مثل QD-10006.',
+            'submit' => 'ابحث عن طلبي',
+            'searching' => 'جارٍ البحث…',
+            'results' => 'طلباتك',
+            'results_hint' => 'افتح الطلب لترى تفاصيله، أو لتخبرنا بأنّ التحويل قد أُرسل.',
+            'placed_on' => 'بتاريخ :date',
+            'items' => 'منتج واحد|منتجان|:count منتجات|:count منتجاً',
+            'open' => 'افتح الطلب',
+            'privacy_note' => 'نعرض الطلبات المسجّلة بهذا الرقم فقط، ولا يُرسل شيء إلى أي جهة.',
+        ],
 
         'transfer' => [
             'title' => 'تحويل بنكي',

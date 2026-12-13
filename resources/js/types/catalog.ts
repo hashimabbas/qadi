@@ -44,10 +44,18 @@ export interface ProductCard {
     image: ProductImage | null;
 }
 
+export interface PyramidNote {
+    slug: string;
+    name: string;
+
+    /** Null until staff upload a picture of the raw material. */
+    image: { thumb: string; card: string } | null;
+}
+
 export interface PyramidTier {
     layer: string;
     label: string;
-    notes: string[];
+    notes: PyramidNote[];
 }
 
 export interface Variant {
@@ -246,6 +254,24 @@ export interface OrderTransfer {
     };
     whatsappUrl: string | null;
     message: string;
+}
+
+/**
+ * An order as one row on `/orders/track`.
+ *
+ * Thinner than `Order` on purpose: the lookup finds orders from a phone
+ * number alone, so the list carries nothing that is not needed to tell
+ * one of your own orders from another. The address and the bottles are
+ * on the order's own page.
+ */
+export interface OrderSummary {
+    number: string;
+    /** Formatted server-side, like money — see `OrderSummaryResource`. */
+    placedOn: string;
+    status: { value: string; label: string };
+    payment: { methodLabel: string; status: string; statusLabel: string };
+    total: Money;
+    itemCount: number;
 }
 
 export interface Order {

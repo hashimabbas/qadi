@@ -17,6 +17,7 @@ use App\Services\CartService;
 use App\Services\OrderService;
 use App\Support\Locale;
 use App\Support\Money;
+use App\Support\PlacedOrders;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,9 +34,6 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 class CheckoutController extends Controller
 {
-    /** Orders a guest placed in this session, so they may read them back. */
-    private const SESSION_ORDERS = 'placed_orders';
-
     public function __construct(
         private readonly CartService $carts,
         private readonly OrderService $orders,
@@ -114,9 +112,9 @@ class CheckoutController extends Controller
         }
 
         // A guest has no account to prove ownership with, so the session
-        // remembers what it placed. The token in the URL covers the case
-        // where the session is gone — a different device, or next week.
-        $request->session()->push(self::SESSION_ORDERS, $order->number);
+        // remembers what it placed. The token in the URL covers a session
+        // that is gone, and `/orders/track` covers a lost link.
+        PlacedOrders::remember($request->session(), $order);
 
         if ($order->customer_email !== null) {
             Mail::to($order->customer_email)->queue(new OrderPlaced($order));
@@ -133,8 +131,8 @@ class CheckoutController extends Controller
      *
      * Most buyers give no email — see BRIEF.md 18 — so this page is the
      * only copy of the order they will ever have. It is reachable from
-     * the session that placed it, from the token in its own URL, or by
-     * the signed-in customer who owns it.
+     * the session that placed it or looked it up, from the token in its
+     * own URL, or by the signed-in customer who owns it.
      */
     public function confirmation(Request $request, Order $order): Response
     {
@@ -177,11 +175,7 @@ class CheckoutController extends Controller
     /** @throws HttpException */
     private function authoriseOrder(Request $request, Order $order): void
     {
-        $placedHere = in_array(
-            $order->number,
-            (array) $request->session()->get(self::SESSION_ORDERS, []),
-            true,
-        );
+        $placedHere = PlacedOrders::includes($request->session(), $order->number);
 
         $hasToken = hash_equals($order->token, (string) $request->query('t', ''));
 

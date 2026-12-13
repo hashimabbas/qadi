@@ -784,3 +784,443 @@ feature and they wait on one answer from the client — whether the customer pay
 the courier's figure exactly or a margin over it — because it changes every
 rate and they should not be typed in twice. The bank account is still the
 answer that matters most: without it the shop can only take cash.
+
+---
+
+## Session — 2026-11-28 (continued) — the interface, and the links that went nowhere
+
+Asked for the storefront's UX and UI to be made better and more modern without
+touching the logic behind it. No PHP changed except language files and one new
+test; no controller, model, service or migration was touched.
+
+### The links were the real defect
+
+The pass started as polish and found a product bug in the first live run. Four
+hrefs in the header, the footer and the home page's primary gold button had
+never had a route behind them — `/collection`, `/shipping`, `/returns`,
+`/orders/track` — and two more, `?type=gift` and `?type=discovery`, resolved
+while being ignored outright. The chrome is the only thing on every page, which
+made these the most frequently shipped broken links in the project, and 213
+green tests had never followed one. `DECISIONS.md` 22 has where each now points
+and why; `TRAPS.md` has how to catch it. `ChromeLinksTest` is the guard.
+
+The footer's telephone number went too: `+20 100 000 0000`, invented, printed
+as fact on every page, and the kind of thing a customer dials.
+
+### An Arabic card was speaking English
+
+`ProductCard` printed `{price} with gift box` as prose in the component while
+`shop.with_gift_box` sat written and translated in both language files, never
+called. Verified live after the fix: `/shop` renders the English clause five
+times and no Arabic, `/ar/shop` the Arabic seven times and no English.
+
+### What was built, and what each thing fixes
+
+- **A keyboard ring.** Nearly every control in the storefront sets
+  `outline-none` and repaints focus as a border colour that is close to
+  invisible on midnight; a `<Link>` got nothing at all. One gold
+  `:focus-visible` ring in the base layer.
+- **A skip link**, a `<main id="main">` for it to reach, and `aria-current` on
+  the navigation — the header had no way to say which page you were on.
+- **The language switch is visible on a phone.** It was `hidden sm:block`: the
+  one control that changes language disappeared on exactly the devices most of
+  this shop's customers use.
+- **The mobile drawer behaves.** Escape closes it, the body behind it stops
+  scrolling, it closes on navigation (Inertia keeps the header mounted, so it
+  used to stay open over the page it opened), and its height is a grid row
+  rather than the `max-h-96` guess that would have clipped a sixth item.
+- **The shop says it is working.** Every filter was a silent request: the old
+  results sat unchanged for the round trip, so a slow connection looked exactly
+  like a filter that does nothing. Skeleton cards, a live region, and the
+  search now runs 450ms after typing instead of only on Enter.
+- **Active filters are chips**, each removable. On a phone they were behind a
+  drawer with a number on a button, so a customer looking at four bottles had
+  no way to see why.
+- **The bag cannot be emptied by one stray tap**, and a line locks while its
+  quantity request is in flight — three presses on `+` used to send three
+  requests that each asked for the same number.
+- **A sticky bar on a phone** for the bag's total and for the product's price
+  and button. Both were the second column of a two-column grid, which on a
+  phone means underneath everything: a five-line bag put Checkout three screens
+  down, and a customer who read a product to the end had to scroll back past
+  the pyramid, the story and four related fragrances to buy it. The product's
+  bar watches the real buy bar and only appears once it has scrolled away.
+- **The gallery has arrows, a counter and arrow keys**, and in Arabic the left
+  arrow moves forward, because the thumbnails run that way.
+- **Checkout takes you to the first thing that is wrong.** Errors render beside
+  their field and Inertia does not scroll on a failed request, so a rejected
+  phone number three fields up was off screen and the button appeared to do
+  nothing. Every field error is now a `role="alert"`, which is both what a
+  screen reader needs and how the page finds the field to focus.
+- **Native selects wear the brand.** A `<select>` draws the system's arrow and
+  an `<option>` inherits the operating system's menu colours; `Select` in
+  `storefront/form.tsx` fixes both once. Native on purpose — on a phone it
+  opens the system picker, and the governorate list is long.
+- **Two buttons, one definition.** `BrandLink` and `BrandButton`. The same two
+  shapes had been written out by hand in six places and drifted into three
+  heights, two shadows and only one with the gold sweep.
+- **Sections arrive as they are scrolled to.** `Reveal` — an intersection
+  observer, with the _visible_ state as the resting one, so the server's HTML
+  and a page whose bundle failed both show everything. The hero's CSS-only
+  `animate-rise` fires on load, which for a section three screens down means it
+  finished before the reader got there.
+- Toasts flip to the start edge in Arabic; a gold scrollbar; a gold selection.
+
+### A bug of my own, caught live
+
+The active-nav check tested `href === '/'` to recognise home. In English home
+resolves to `/`, so it worked. In Arabic it resolves to `/ar`, every Arabic
+path is inside it, and `/ar/shop` lit **both** Home and Shop. Which item is
+home is a fact about the navigation list, not about the string the locale
+builds from it, so it is passed in. Verified after the fix: one item lit per
+page, in both languages.
+
+### What was verified live, and what was not
+
+`composer test` passes — 216 tests, 1,445 assertions — and the storefront was
+driven over HTTP against MySQL with a real cookie jar: a bottle added to the
+bag, the bag priced, the checkout rendered with its governorates, and a
+deliberately empty submit rejected with its six errors. Then every storefront
+page in both languages was crawled, every internal href pulled out of the HTML
+and fetched: **16 pages, zero broken links.**
+
+Two things to be plain about:
+
+- **The two pre-existing test failures were not failures.** `AboutTest` and
+  `StorefrontLayoutTest` assert on server-rendered HTML, so they need the SSR
+  process: `npm run build:ssr` then `php artisan inertia:start-ssr`. Without it
+  they fail on a clean tree too. Worth knowing before a session spends an hour
+  on it.
+- **Checkout's validation errors do not appear in the SSR pass**, which is
+  correct rather than broken: `useForm` holds them as client state. They are in
+  the page props and the markup is in the shipped bundle, and that is as far as
+  this could be checked without a browser.
+
+### Still a human's job
+
+Nobody has yet looked at any of this in a browser. Everything above was read
+out of the HTML the server sent; a hover, a transition, a drawer sliding and
+the Arabic type at phone width cannot be read that way. The roadmap's standing
+item still stands.
+
+---
+
+## Session — 2026-12-01 — picking up where the customer left off
+
+**Asked for by the client's own test**, not by the roadmap. He placed order
+QD-10006, closed the tab on purpose, and found he could not get back to it:
+
+> `http://127.0.0.1:8000/orders/QD-10006?t=ac39bf73-…`
+
+That URL is the whole proof of ownership. Lose it and the order is gone — and
+on a bank transfer that means the buyer can no longer read the account number
+or tell the shop the money has gone out. He asked for the two things that fix
+it without forcing anybody to register. Reading the code first turned up three
+separate places where the thread is dropped, not one:
+
+1. the bag's token lived only in the session, and the session lasts 120 minutes;
+2. the checkout form is not saved anywhere — not a character of it;
+3. the order page accepts the session, the URL token or an account, and the
+   first two die with the tab.
+
+Two of the three were built. On his instruction the lookup takes the phone
+number alone, with the order number optional: "if he cannot remember the order
+number, the phone is the better choice."
+
+### What was built
+
+- **`bag_token`**, an encrypted 60-day cookie beside the session key.
+  `CartService::find()` reads the session first and the cookie second, and
+  seats the cookie's token back in the session when it finds a bag that still
+  exists. A pruned token is ignored rather than adopted — otherwise every later
+  request carries a bag that cannot be found while `current()` quietly makes a
+  second one. Signing in clears the cookie along with the session key.
+  `DECISIONS.md` 24.
+- **`/orders/track`** — `OrderLookupController`, a phone number, an optional
+  order number, and a list when a repeat customer has several. A match writes
+  the order numbers into the session, so the confirmation pages open afterwards
+  with no token in the URL. The POST redirects rather than renders, so a
+  refresh shows the same list instead of searching again.
+- **`App\Support\PlacedOrders`** — the session key `placed_orders` was spelled
+  in `CheckoutController` and would now have been spelled again in the lookup.
+  Two spellings of that key is a bug nobody sees until a customer cannot open
+  their own order.
+- **`OrderSummaryResource`**, deliberately thinner than `OrderResource`: number,
+  date, status, total, item count. No address, no telephone, no bottles. The
+  lookup finds orders from a phone number, and a phone number is not hard to
+  come by.
+- The footer's `/orders/track` row is back, and its row in `ChromeLinksTest`
+  moved out of "still unbuilt" and into the contract — which is the exact
+  thing `DECISIONS.md` 22 asked a later session to do.
+
+### The trade-off, said plainly
+
+A phone number alone opens an order. That was the client's call and it is the
+right one for this shop — but it means anyone who knows a number can see that
+it has orders. What is paid for it: throttled per IP and per phone, counted
+before the query so a miss costs an attacker what a hit does; one failure
+message for every kind of miss, because distinguishing a wrong phone from a
+wrong order number answers the question an enumerator is asking; and a list
+that says almost nothing. `DECISIONS.md` 23. **If a WhatsApp sender ever
+arrives for the payment notices, a code on this page is the first thing it
+should buy.**
+
+### Two traps, both new to `TRAPS.md`
+
+- **`/orders/track` is an order numbered "track"** unless the static route is
+  declared above `orders/{order}`. It resolved to the confirmation page, found
+  no such order and returned 404 — the same 404 a dead link gives, on a page
+  that had just been written.
+- **A cookie read off a test response cannot be handed back.** The test client
+  encrypts every value given to `withCookie()`, so an already-encrypted one is
+  encrypted twice and arrives as a plausible string that matches nothing.
+  Three tests failed exactly as though the feature did not work. The jar is
+  also a singleton between requests in a test, so a queued cookie reappears in
+  the next response's headers.
+
+### Verified
+
+`composer test` green — 229 tests, 1,542 assertions, with the SSR process
+running. Then both features over HTTP against MySQL:
+
+- a bottle added to a bag, **the session cookie deleted from the jar by hand**,
+  and the bag and the header badge both still there on the next request;
+- `/orders/QD-10006` 404 from a cold jar, then the client's own phone number
+  posted to `/orders/track`, the list coming back with his four orders, and
+  QD-10006 opening with its bank details and **no token in the URL** — the
+  exact dead end he hit, now a way out;
+- `+20 101 234 5678` and `10006` typed loosely, landing straight on the order;
+- a stranger's number: the generic message, and QD-10006 still 404.
+
+Arabic `/ar/orders/track` was checked for English leakage — none — and both
+`/shop` and `/ar/shop` carry the footer's new link.
+
+### Where it stopped
+
+The other two layers of the same idea are not built and are written up as
+ROADMAP item 2: **remembering the address that was typed** (a customer who
+leaves mid-checkout still retypes everything) and **a thin bar for the last
+order placed**. Neither is hard; both were out of the scope agreed for this
+session.
+
+Still nobody's eyes: `/orders/track` has not been seen in a browser, at either
+width, in either language. `npm run check` reports a formatting issue in
+`README.md` that predates this session and was left alone.
+
+---
+
+## Session — 2026-12-06 — the link that went nowhere, and the bag nobody could find
+
+**Both items came from the client using the shop**, not from the roadmap. He
+opened QD-10012, pressed the button that asks him to confirm his transfer, and
+got `dnsNotFound`. Then he asked the wider question: how is a customer supposed
+to know that the order continues from an icon in the corner?
+
+### The WhatsApp link
+
+The link was right in every respect the project had thought to check — digits
+only, no plus sign, no spaces, the message URL-encoded, the order number and
+the amount inside it — and it went nowhere. `wa.me` is a separate domain from
+`whatsapp.com`, so a network that filters link shorteners takes it down while
+WhatsApp itself is fine. Measured on his connection: `whatsapp.com`,
+`api.whatsapp.com`, `about.me` and `telegram.me` all resolved; only `wa.me`
+timed out, through the router and through `8.8.8.8` alike.
+
+`App\Support\WhatsApp` now builds every one of these links on the documented
+long host, and drops the `text=` parameter when there is no message, because an
+empty draft is worse than no draft. The host had been written out by hand in
+three files — the order page's confirm button, the contact page's direct line,
+and the link a manager opens to answer a customer — which is why there was no
+one place to fix it.
+
+Two lessons past the host. **The link had a test, and the test asserted the
+broken URL**: a test pins what you wrote, not what works, and no suite can tell
+you a domain is unreachable. And `CLAUDE.md` rule 8 — a link must go somewhere,
+and something must prove it — was written about hrefs pointing at routes that
+had never existed. It reaches past the app's own routing too.
+
+### The route to the bag
+
+The bag had one way in: a small glyph at the top of the page. Adding a bottle
+flashed a toast for four and a half seconds and then the screen said nothing at
+all about how to pay. On a phone — roughly seven in ten of this shop's
+customers — that corner is also the furthest point from the thumb.
+
+No controller, service, model or migration was touched. The PHP that changed is
+the two language files, one test and the test base class.
+
+- **The glyph says something now.** An empty bag stays quiet furniture; a bag
+  holding something becomes a gold-bordered pill with the count beside it in
+  full. It had been a grey mark with a 1rem dot, between a language pill and a
+  menu icon — three shapes of equal weight, one of which was the only way to
+  pay — and the dot said "9+" past nine. 44px tall rather than 40.
+- **`bag-bar.tsx`**, one component used three ways: pinned to the bottom of a
+  phone on the home page and the shop, where the header scrolls away and takes
+  the glyph with it; as a second row on the product page's existing buy bar
+  rather than a second fixed bar on top of the first; and as a panel directly
+  under the add-to-bag button, where "and now what?" is actually asked. Two
+  rows and not three controls in one, because on a 360px screen a bag pill, a
+  price and a gold button cannot share a line without the button shrinking
+  below a thumb. The product page's end spacer is measured from the bar now
+  instead of being the fixed `h-24` that assumed one row.
+- **`order-steps.tsx`** — bag, details, confirmation, named on all three
+  screens. A customer who has never bought here cannot tell a checkout that
+  ends in one form from one that ends in five, and that is decided before they
+  start. Only the step in hand is named at phone width; the numbers carry the
+  rest. Not drawn over an empty bag.
+- The toast was resting on the default bottom inset, which now belongs to a bar
+  on every page that has one — so it was landing on top of the one control it
+  was telling the customer to press.
+
+### Two traps, both found writing one test
+
+- **`assertSee` on a storefront word always passes.** Every page ships the whole
+  of `lang/{locale}/storefront.php` as JSON inside `<script data-page="app">` —
+  that is how React gets its words — and `assertSee` searches the whole
+  response. So `assertSee('View bag')` passes on every page in the shop and
+  `assertDontSee('View bag')` fails on every page in the shop, neither saying
+  anything about what was rendered. **The first test written that way passed
+  against a component that was returning `null`.**
+  `Tests\TestCase::rendered()` strips the script blocks.
+- **PHP and React disagree about Arabic plurals.** The four forms in these files
+  are written for `choose()` in `i18n.ts` — 1 / 2 / 3-10 / 11+ — while PHP's
+  own selector reads the same four as 0 / 1 / 2 / 3-10. `trans_choice` returns
+  a different form from the one on screen, the singular included. Nothing is
+  broken in the shop, where only React reads these keys; it is fatal to a test
+  that builds its expectation that way.
+
+### Verified
+
+Pint, PHPStan at `--memory-limit=1G`, `tsc` and `vp check` green. **236 tests,
+1,577 assertions**, green with the SSR process running.
+
+Then over HTTP against MySQL, with a cookie jar and two bottles in the bag: the
+bag line on the home page, the shop and the product page in both languages; the
+three steps on the bag, the checkout and the order page in both languages with
+`aria-current="step"`; the order page emitting the long WhatsApp host and no
+occurrence of `wa.me`; that URL answering `200` from this machine; and a visitor
+with an empty bag shown none of it.
+
+Driving the cart over real HTTP needs the CSRF token, and the `XSRF-TOKEN`
+cookie is encrypted _and_ URL-encoded in a curl jar — decode, then decrypt,
+then post it as `_token`. Worth knowing before losing twenty minutes to a
+string of 419s.
+
+### Where it stopped
+
+**`composer test` is broken and was not fixed**: it calls PHPStan without
+`--memory-limit=1G` and dies at 128M. It predates this session, it is one line
+in `composer.json`, and it means the command `CLAUDE.md` calls "the gate" does
+not currently pass on this machine. Everything above was checked by running the
+three tools separately.
+
+The bank account and the WhatsApp number now have values at
+`/admin/shop-settings`, so **bank transfer is being offered at checkout**. The
+account number on this machine looks like placeholder digits. Nothing in the
+code can tell the difference, and no session should assume it either — ask.
+
+Still nobody's eyes. Motion, a bar sliding, the gold pill at Arabic phone
+width: none of it can be read out of the HTML a server sends. `npm run check`
+still reports a formatting issue in `README.md` that predates this branch and
+was left alone.
+
+---
+
+## Session — 2026-12-13 — a picture for every note
+
+The fragrance pyramid printed its notes as one line of text — "Saffron ·
+Damask Rose · Cambodian Oud" — and the client asked for pictures: supplied by
+us for the notes already in the catalogue, uploaded by staff for the ones they
+add later, and replaceable from the admin.
+
+`FragranceNote` is now a `HasMedia` model with one single-file `image`
+collection and two square conversions, `thumb` (240) and `card` (640), both
+**unqueued** — a note image is small, and a missing conversion would show as a
+broken frame on any machine where the queue worker is not running. Single-file
+is the point of the collection: re-uploading replaces, so a note can never show
+one picture in the panel and another in the shop.
+
+`/admin/fragrance-notes` gained a "Picture" section with a 1:1 image editor and
+a thumbnail column in the list. `ProductDetailResource` now sends each note as
+`{slug, name, image|null}` instead of a bare string, and the product page draws
+a row of round medallions with the name underneath. `image` is null until
+somebody uploads one, and the medallion then falls back to the note's first
+letter in the display face — one note without a picture does not leave a hole
+in the row. The picture carries `alt=""` on purpose: its name is already beside
+it.
+
+The ten demo notes have artwork, generated rather than borrowed. The house has
+no photography of its raw materials and stock photographs carry a licence the
+client has not agreed to, so `Database\Seeders\Support\NoteArt` draws each one
+with GD: the material's own colour over midnight navy, one motif per note
+(citrus wedges for bergamot, petals for the rose, grain for the two woods, a
+resin drop for amber, pods for vanilla). Seeded from the slug, so every machine
+draws the same picture. `NoteImageSeeder` attaches them and **skips any note
+that already has an image**, so a real photograph is never painted over;
+`--force-art` overrides that. `DemoCatalogSeeder` calls it at the end.
+
+Two things worth keeping. GD's `imageantialias()` silently ignores
+`imagesetthickness()`, which turned the wood grain into cobwebs until it was
+switched off — the halving from 1600 to 800 does the smoothing instead. And a
+thick GD line has butt ends, so a curve drawn in long segments shows a
+staircase at every bend; the strokes step every 10–14 px for that reason.
+
+Verified: `composer test` green — 240 tests, 1,602 assertions — and the pages
+driven over HTTP against MySQL on port 8211. `/products/oud-royale` and
+`/ar/products/oud-royale` both 200 with the note images in the server-rendered
+markup, and every one of the ten conversion URLs answering 200. The admin side
+is covered by `FragranceNoteImageTest` (the field exists, an upload lands, a
+second upload replaces the first, and the picture can be taken away again) but
+**the panel was not seen in a browser**, and neither was the medallion row:
+there is still no browser automation on this machine.
+
+One thing fixed on the way: the suite had been within a few megabytes of
+php.ini's 128 MB limit, and the new image fixtures tipped it over —
+`TRAPS.md` has why `php -d memory_limit=` on the gate does not help.
+
+### Two things the client found the same day
+
+Both in the panel and on the product page, both older than this session.
+
+**Every uploader sat on "Loading — waiting for size."** `APP_URL` is
+`localhost:8000`, the panel was open on `127.0.0.1:8000`, and the public disk
+built its URLs from `APP_URL` — so FilePond, which fetches a file with XHR to
+measure it, was asking another origin, and nothing answers with CORS headers.
+The public disk's URL is now root-relative. `TRAPS.md`, `DECISIONS.md` 25.
+
+**The main gallery image was blank while its thumbnails rendered.** `card` and
+`full` are queued conversions and no worker had made them; `getUrl('full')`
+names a file either way. `App\Support\MediaUrl` now asks
+`generated_conversions` first and serves the original until the real size
+exists, and the existing media was regenerated with
+`media-library:regenerate --only-missing`.
+
+The gallery's twelve-file cap is gone with them, and at the client's word the
+8 MB per-file cap too — on every upload in the panel, products and notes
+alike. What is left is PHP's own `upload_max_filesize` and the accepted mime
+types, which still turn a RAW file away. Livewire caps a
+temporary upload at 12 MB of its own accord and that would have become the
+real limit unannounced, so `AppServiceProvider` now raises it to whatever PHP
+allows: one ceiling to explain, not two. **A host with a smaller
+`upload_max_filesize` is the thing to check if a large photograph is ever
+refused — the panel no longer has an opinion.**
+
+Then php.ini itself, on the client's word: `upload_max_filesize` 20M → **64M**,
+`post_max_size` 25M → **72M** — it has to stay above the file size or PHP
+discards the whole request body — and `memory_limit` 128M → **512M**, because
+that is what gives way next: GD holds a decoded image, not a compressed one, so
+a genuinely 64 MB photograph would be accepted and then fail while its
+conversions were made. Backups beside the file, dated. Nothing in the
+repository repeats any of the three numbers; `AppServiceProvider` reads the
+first one and Livewire's rule follows it.
+
+243 tests, 1,620 assertions, and the product page driven over HTTP against
+MySQL with every image URL answering 200.
+
+### Seen, at last
+
+Not by this session — by the client, who sent screenshots. The panel's
+uploaders and the product page have now been looked at by somebody, which is
+how both bugs above arrived. **The pyramid's medallion row still has not
+been**: it sits below the fold of the screenshot that found the blank bottle
+shot. It is the one piece of this work nobody has confirmed with their eyes.

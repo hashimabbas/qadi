@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of **2026-11-28**. Keep this file honest: it is the first thing read
+Status as of **2026-12-14**. Keep this file honest: it is the first thing read
 each session, and a wrong line here costs more than a missing one.
 
 ---
@@ -10,22 +10,105 @@ each session, and a wrong line here costs more than a missing one.
 **Everything through phase 12 is built**: catalogue, cart, the gift box,
 checkout and orders, the storefront in English and Arabic, the two legal pages,
 the contact page, the house page, a back office that opens on real numbers, and
-the courier's real shipping rates. 213 tests, 1,423 assertions, green. The shop
+the courier's real shipping rates. 216 tests, 1,445 assertions, green. The shop
 can take an order end to end today, in either language, answer a question about
 one, and charge what the delivery actually costs.
 
-> **Everything is on `main`**, which has no other branches: the two old ones
-> were merged and deleted on 2026-11-28. Branch from `main`.
+The storefront then had a UX and UI pass — keyboard focus, a skip link, an
+active nav item, a language switch that survives a phone, loading state and
+filter chips on the shop, sticky bars for the bag and the buy button, a
+guarded empty-bag, and one definition for the two buttons. It also found six
+links in the header and footer that went nowhere; `DECISIONS.md` 22 and
+`TRAPS.md` have that story, and `ChromeLinksTest` now guards it.
 
-**One thing a human has to do before the next feature**, because no session so
-far could:
+> **`storefront-ux-pass` is ahead of `main`** by four commits and is pushed:
+> the UX pass itself, the two pieces that let a customer pick up where they
+> left off, the WhatsApp host fix, and the route to the bag. Merge it before
+> branching again.
 
-- **Look at the storefront in a browser**, at desktop and phone width. Several
-  pages are new or changed and none of them has been seen by anybody: `/about`,
-  `/contact`, the admin dashboard's three widgets, and the Arabic typography
-  everywhere now that Cairo actually carries Arabic glyphs. The `font-display`
-  slots are the ones to check — the home page's Arabic motto and the price
-  figures.
+**Two things before the next feature**, neither of which a session can do for
+itself:
+
+- **Look at the storefront in a browser**, at desktop and phone width. Nothing
+  here has been seen by anybody: `/about`, `/contact`, `/orders/track`, the
+  admin dashboard's
+  three widgets, the Arabic typography everywhere now that Cairo carries Arabic
+  glyphs, and everything the UX pass added — which is mostly motion, hover and
+  phone-width behaviour, none of which can be read out of the HTML a server
+  sends. Worth checking specifically: the mobile menu sliding, the sticky bars
+  on the bag and on a product, the shop's skeletons while a filter is applied,
+  the filter chips wrapping in Arabic, and the `font-display` slots — the home
+  page's Arabic motto and the price figures. Newest and least seen: the
+  **gold bag pill** in the header once the bag is not empty, the **bag bar**
+  pinned to the bottom of a phone on the home page and the shop, the product
+  page's **two-row buy bar**, and the **three-step indicator** at phone width
+  in Arabic, where only the step in hand is named.
+
+- **Two tests need the SSR process running**, and fail without it on a clean
+  tree: `npm run build:ssr`, then `php artisan inertia:start-ssr`, then
+  `composer test`. `AboutTest` and `StorefrontLayoutTest` assert on
+  server-rendered HTML. This is not a broken suite.
+
+Then the shop learned to **answer a customer who left and came back**, which
+is the thing the storefront could not do at all:
+
+- **A bag outlives its session.** The token was kept only in the session, and
+  the session lasts 120 minutes, so a guest who came back the next evening
+  found an empty bag while their `carts` row sat there untouched. It is now
+  also in an encrypted 60-day cookie — `DECISIONS.md` 24.
+- **`/orders/track` finds an order from a phone number**, with the order
+  number optional because the customer who lost their confirmation link is
+  exactly the one who does not have it. A match puts the order in the session,
+  so it opens with no token in the URL. This was a real dead end: an order
+  paid by bank transfer, its tab closed, could not be reopened to read the
+  account number or to say the money had gone out. The privacy cost and what
+  is paid for it are in `DECISIONS.md` 23 — **if a WhatsApp sender ever
+  arrives, a code on this page is the first thing it should buy.**
+
+The footer's `/orders/track` row is back, since it finally goes somewhere.
+229 tests, 1,542 assertions, green, and both features driven over HTTP against
+MySQL with the session cookie deleted by hand to imitate a closed browser.
+
+Then, on **2026-12-06**, two things the client found by using the shop himself:
+
+- **The WhatsApp button went nowhere.** The link was correct in every respect
+  the project had thought to check and the browser answered `dnsNotFound`:
+  `wa.me` is a separate domain from `whatsapp.com`, and a network that filters
+  link shorteners kills it while WhatsApp resolves normally. Every such link
+  now goes through `App\Support\WhatsApp` and the documented long host. The
+  link had a test, and the test asserted the broken URL.
+- **The bag had one route to it** — a glyph in the top corner — and adding a
+  bottle said nothing about how to pay once its toast had gone. The bag now
+  announces itself in the flow of the page whenever it holds something, the
+  header glyph becomes a gold pill with the count once it is not empty, and
+  the order names its three screens on all three. No controller, service,
+  model or migration was touched. 236 tests, 1,577 assertions.
+
+Then, on **2026-12-13**, the fragrance pyramid stopped being a line of text.
+Every note can now carry a picture: staff upload it at
+`/admin/fragrance-notes`, re-uploading replaces it and the bin removes it, and
+the product page draws the notes as a row of medallions with a lettered
+fallback for any note nobody has photographed yet. The ten demo notes have
+house-drawn artwork — generated with GD rather than licensed from anywhere, and
+meant to be replaced by the client's own photography when there is some.
+240 tests, 1,602 assertions, and both languages of `/products/oud-royale`
+driven over HTTP against MySQL. Nobody has seen it rendered.
+
+The client then opened the panel and found two older faults with it, both now
+fixed: every uploader hung on "Loading" because media URLs were built from
+`APP_URL` and he was browsing another host, and the main gallery image was
+blank because `card` and `full` are queued conversions that no worker had
+made. Media is addressed relative to the host now, and
+`App\Support\MediaUrl` serves the original until the size asked for exists.
+The gallery's caps — twelve files, 8 MB each — are gone at his word, so the
+only ceiling left is php.ini's, raised on this machine to 64M a file, 72M a
+request, 512M of memory. **A production host will have its own, smaller,
+values; `TRAPS.md` says what to look at when a photograph is refused there.**
+
+**`composer test` now needs its own memory limit**, raised from inside
+`Tests\TestCase` — the suite had been a few megabytes under php.ini's 128 MB
+and the image fixtures tipped it over. `TRAPS.md` has why the obvious fix,
+`php -d memory_limit=…`, does nothing.
 
 What is left is in two piles, and the first pile is **not blocked on code**.
 
@@ -36,16 +119,34 @@ Nothing below can be finished without an answer. All of it is edited at
 
 1. **The bank account** and the name it is held in. Until the account number is
    filled in, **bank transfer is not offered at checkout at all** and every
-   order is cash on delivery. This is the single highest-value blank.
-2. **The WhatsApp number** that receives payment notices. Empty, the order page
-   shows the bank details without a button.
+   order is cash on delivery. This was the single highest-value blank, and as
+   of 2026-12-06 **this dev machine holds a bank name, an account name and an
+   account number** — so bank transfer is being offered at checkout on the
+   strength of them. Read them at `/admin/shop-settings`; they are not written
+   here, and they are database rows on one machine rather than anything the
+   repository knows. **Nothing in the code can tell a real account from digits
+   typed to see the page work, and the number on this machine looks like the
+   latter.** Confirm it with the client before a customer is asked to send
+   money anywhere. No IBAN yet.
+2. **The WhatsApp number** that receives payment notices is filled in on this
+   machine too, and it carries a **Sudanese country code** for a house trading
+   in Egypt — plausible, given where QADI is from, and worth one question.
 3. **The hold window** for an unpaid transfer. 48 hours is the placeholder.
 4. **Approval of the legal text**, the **returns window** (14 days is the
    placeholder) and the **contact email and phone**. The text is a draft
    written here, not the client's, and a lawyer should read it — `BRIEF.md`.
    The email and phone are now printed on `/contact` as well, which shows a
-   fallback sentence until they arrive.
-5. **Three answers about shipping**, now that RN Express's tariff has
+   fallback sentence until they arrive. The footer printed an invented
+   telephone number until 2026-11-28 and now prints none — `DECISIONS.md` 22.
+5. **The house's own social handles**, and whether `hello@qadi.com` is a real
+   address. The footer's three icons point at Instagram and Facebook
+   themselves, which is a placeholder and now says so in a comment.
+6. **Whether the newsletter signup is real.** The form on the home page has no
+   route behind it and swallows the address it is given: a visitor types an
+   email, presses Subscribe, and nothing happens anywhere. It needs either a
+   mailing list to post to or to come off the page — it should not stay as it
+   is, and which of the two is the client's call, not a code decision.
+7. **Three answers about shipping**, now that RN Express's tariff has
    arrived (`trans_prices.pdf`, applied 2026-11-28 — `DECISIONS.md` 21):
     - **From the client:** does the customer pay the courier's figure exactly,
       or a margin over it? The courier bills 25 EGP per return and 60 EGP for
@@ -71,22 +172,44 @@ Nothing below can be finished without an answer. All of it is edited at
     price list that changes rarely, and the admin already edits rates. Build
     it when the shop has changed rates by hand more than twice.
 
-2. **Customer account area**: order history looked up by phone, tracking,
-   saved addresses. Guests already place orders, so this is additive.
-   The contact page's `topic = order` messages are the manual version of
-   this, and how often they arrive is the argument for building it.
-3. **Transactional emails beyond the confirmation**: shipped, delivered,
+2. **The rest of "carry on where I left off."** Two layers of the same four
+   were built on 2026-12-01; these are the other two, both small:
+    - **Remember the address that was typed**, in a cookie, and prefill
+      checkout from it with a line that says so and a way to clear it.
+      Nothing is saved today, so a customer who leaves mid-form retypes
+      their name, phone and street from scratch.
+    - **A thin bar for the last order placed** — "QD-10006 is waiting for
+      your transfer" — from a cookie holding the number and its token, so
+      the customer does not have to find `/orders/track` to get back to it.
+
+3. **Customer account area**: order history, saved addresses, a real account.
+   `/orders/track` is now the guest half of this and may be enough for a
+   while; what is left is a password, saved addresses and a customer who is
+   recognised across devices. The contact page's `topic = order` messages are
+   the manual version, and how often they arrive is the argument for building
+   it.
+4. **Transactional emails beyond the confirmation**: shipped, delivered,
    cancelled. The order already records its locale, so they render in the
    language the customer bought in.
-4. **SEO**: per-locale meta from the existing `seo_*` columns, a sitemap with
+5. **SEO**: per-locale meta from the existing `seo_*` columns, a sitemap with
    both language trees, and `hreflang` pairs — the URL scheme is already right
    for it (`DECISIONS.md` 18).
 
 ### Before touching anything, know these four
 
-- `composer test` is the gate, and **a green suite is not evidence** — it has
-  now hidden five real bugs in this project. Drive the real routes over HTTP
-  against MySQL afterwards. `TRAPS.md` is short and worth the two minutes.
+- `composer test` is the gate, and **a green suite is not evidence** — every
+  bug in `TRAPS.md` shipped past one. Count them there rather than trusting a
+  number written here; this line said "three" long after there were nineteen.
+  Drive the real routes over HTTP against MySQL afterwards, and crawl the links
+  while you are there. `TRAPS.md` is short and worth the two minutes.
+- `composer test` **does** pass now. It had called PHPStan without
+  `--memory-limit=1G` since it was written and died at 128M, so earlier
+  sessions ran the three tools by hand. Fixed 2026-12-06 in `composer.json`;
+  a bare `vendor/bin/phpstan analyse` still needs the flag.
+- **`assertSee` on a storefront word always passes.** Every page ships the
+  whole language group as JSON in `<script data-page="app">`, and `assertSee`
+  searches the body. Use `Tests\TestCase::rendered()` for anything visible —
+  `TRAPS.md` has what it cost to learn.
 - The storefront is bilingual **in the URL**: English at `/shop`, Arabic at
   `/ar/shop` — swapped round on 2026-11-28, so an older note that says the
   opposite is stale. Never write a bare `href="/shop"` in a component (use
@@ -102,14 +225,13 @@ Nothing below can be finished without an answer. All of it is edited at
 
 ### Dead links still in the header and the footer
 
-`/about` and `/contact` are built. These still point nowhere and should either
-be built or removed from `site-footer.tsx`:
+`/about`, `/contact` and `/orders/track` are built. These still point nowhere
+and should either be built or removed from `site-footer.tsx`:
 
 - `/collection` — linked from the header and the footer. Probably `/shop`
   filtered, which would make it a redirect rather than a page.
 - `/shipping`, `/returns` — the terms of sale already answer both; these could
   redirect to `/terms` with an anchor.
-- `/orders/track` — the customer account area, item 2 above.
 - `/shop?type=discovery`, `/shop?type=gift` — the shop takes no `type`
   filter, so both land on an unfiltered shop today.
 

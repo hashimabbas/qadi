@@ -235,3 +235,123 @@ this class of bug announces itself.
 **Still open, and not this decision's to settle:** whether the customer pays
 the courier's figure exactly or a margin over it, what the courier charges to
 collect cash on delivery, and the three split governorates' zones.
+
+### 22. A link in the storefront's furniture has to go somewhere
+
+Found by driving the real routes rather than by a test, 2026-11-28. The header,
+the footer and the home page's primary gold button carried hrefs that had never
+had a route behind them:
+
+| Linked from                    | Target            | What the customer got           |
+| ------------------------------ | ----------------- | ------------------------------- |
+| header nav, hero's gold button | `/collection`     | 404, in both languages          |
+| footer, Service                | `/shipping`       | 404                             |
+| footer, Service                | `/returns`        | 404                             |
+| footer, Service                | `/orders/track`   | 404                             |
+| footer, Shop                   | `?type=gift`      | the whole catalogue, unfiltered |
+| footer, Shop                   | `?type=discovery` | the whole catalogue, unfiltered |
+
+Nothing had ever failed. Every storefront test renders a page and reads its
+props; not one of them followed a link, and the chrome is the only thing that
+appears on all of it — which made these the most frequently shipped broken
+links in the project. `ChromeLinksTest` is the guard: it walks every
+destination the header and footer offer, in both languages, and asserts the
+four unbuilt paths are still unbuilt, so the day one is built the test says so
+rather than leaving its row pointed at a substitute.
+
+Where they now point, and why:
+
+- **`/collection` is gone from the navigation**, and the hero's button goes to
+  `/shop`. The shop _is_ the collection — `shop.eyebrow` reads "The
+  Collection", `shop.heading` "Every Fragrance". `nav.collection` and
+  `footer.maison_collection` stay in both language files, commented, for the
+  day a curated page exists.
+- **Delivery and returns point at `/terms`**, which has a clause for each
+  ("Delivery", "Cancelling and returning"). They deserve pages of their own;
+  until then a page that answers the question beats a 404.
+- **Tracking an order is out of the footer** until the customer account area
+  exists — `ROADMAP.md` item 2.
+- **The Gift Guide is out, and not because it 404'd.**
+  `/shop?occasion=special` is a filter `ShopController` validates against the
+  `occasions` table, and staff edit occasions in the admin: rename that slug
+  and a link in the footer of every page starts bouncing customers back with
+  "the selected occasion is invalid". The shop's own filter panel reads the
+  occasions from the database, which is the only place that cannot fall out of
+  step with them. A footer row is not worth a hidden dependency on an editable
+  row.
+
+The same pass took the telephone number out of the footer. It was
+`+20 100 000 0000` — invented, and printed as fact on every page of the shop,
+where a customer would have dialled it. The real one is still a blank the
+client has to fill, and `/contact` already says so rather than guessing. The
+social handles and `hello@qadi.com` are placeholders too, and now say so in a
+comment.
+
+### 23. A guest finds an order again with their phone number
+
+A guest's confirmation page is proved in one of three ways: the token in its
+URL, the session that placed it, or a signed-in customer's own `user_id`. All
+three are losable in the normal course of things. `SESSION_LIFETIME` is 120
+minutes, most buyers give no email (`BRIEF.md` 18), and closing the tab takes
+the only copy of the link with it. The bug that prompted this was exactly that:
+an order placed, the tab closed on purpose, and the order unreachable
+afterwards — on a bank transfer, that means the buyer can no longer read the
+account number or tell the shop the money has gone out. **The order dies.**
+
+`/orders/track` takes a phone number. The order number is accepted and never
+required: it is the half of the pair a customer who lost their link does not
+have, and requiring it would turn away the very person the page exists for.
+A match puts the order numbers in the session, so the pages open afterwards
+with no token in the URL at all.
+
+**The cost is real and was weighed.** Anyone who knows a number can see that it
+has orders and open them — name, address, what was bought. The alternatives
+were worse: an account forces registration on a shop whose whole checkout is
+built for guests (`BRIEF.md` 17), and a code sent by SMS or WhatsApp needs a
+gateway the shop does not have and the client has not paid for. What is paid
+instead:
+
+- the lookup is throttled per IP **and** per phone number, counted before the
+  query so a miss costs an attacker exactly what a hit does;
+- one message for every kind of failure, because a message that separated a
+  wrong phone from a wrong order number would answer the question an
+  enumerator is asking;
+- the result list carries only the number, the date, the status and the total
+  — `OrderSummaryResource`, deliberately thinner than `OrderResource`. The
+  address and the bottles are behind a second, deliberate click.
+
+If a WhatsApp sender ever arrives for the payment notices, a code on this page
+is the first thing it should pay for.
+
+### 24. A bag is remembered on the device, not just in the session
+
+The bag's token lived in the session alone, and the session lasts two hours. A
+guest who filled a bag at lunchtime and came back in the evening found it empty
+while their `carts` row sat in the database untouched — the goods were there
+and nothing knew whose they were. `CartService` now writes the same token to an
+encrypted `bag_token` cookie and reads it when the session has none, seating it
+back in the session on the way through.
+
+Sixty days, not `forever`: a bag is a passing intention and the cookie
+identifies a device rather than a person. Long enough for a customer waiting on
+payday, short enough that a shared machine does not carry a stranger's bag
+indefinitely. A token whose row has been pruned is ignored rather than adopted,
+and signing in clears the cookie along with the session key — after the merge
+it would be a second claim on a bag that now belongs to somebody.
+
+### 25. Media is addressed relative to the host, not to `APP_URL`
+
+**2026-12-13.** `config/filesystems.php` gives the public disk the URL
+`/storage` rather than `APP_URL.'/storage'`.
+
+The client opened the panel on `127.0.0.1:8000` while `APP_URL` says
+`localhost:8000`, and every file in every uploader hung on "Loading":
+the preview is fetched with XHR, that fetch was cross-origin, and no
+CORS headers answer it. The storefront never noticed, because an `<img>`
+loads across origins happily.
+
+The cost is that nothing can hand out an absolute image URL any more —
+an email with a bottle shot in it, an `og:image`, a feed. None exists
+today, and when one does it builds its own absolute URL from the request
+or from `APP_URL` at that point, which is the right place for the
+decision anyway: only that caller knows which host the reader will use.

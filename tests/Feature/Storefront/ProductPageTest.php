@@ -10,6 +10,8 @@ use App\Models\FragranceNote;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -61,7 +63,58 @@ class ProductPageTest extends TestCase
                 ->where('product.pyramid.0.layer', 'top')
                 ->where('product.pyramid.1.layer', 'heart')
                 ->where('product.pyramid.2.layer', 'base')
-                ->where('product.pyramid.0.notes.0', 'Bergamot'),
+                ->where('product.pyramid.0.notes.0.name', 'Bergamot'),
+        );
+    }
+
+    public function test_a_note_carries_its_picture_into_the_pyramid(): void
+    {
+        Storage::fake('public');
+
+        $product = Product::factory()->withVariant()->create();
+
+        $photographed = FragranceNote::factory()->create(['name' => ['en' => 'Damask Rose']]);
+        // A real PNG, not a string: the collection rejects anything whose
+        // mime type is not an image, which is the point of it.
+        $photographed->addMedia(UploadedFile::fake()->image('damask-rose.png', 40, 40))
+            ->toMediaCollection('image');
+
+        $bare = FragranceNote::factory()->create(['name' => ['en' => 'Amber']]);
+
+        $product->notes()->attach($photographed, ['layer' => NoteLayer::Heart->value, 'sort_order' => 0]);
+        $product->notes()->attach($bare, ['layer' => NoteLayer::Heart->value, 'sort_order' => 1]);
+
+        $this->get("/products/{$product->slug}")->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->has('product.pyramid.0.notes.0.image.thumb')
+                ->has('product.pyramid.0.notes.0.image.card')
+                // A note nobody has photographed yet must say so rather
+                // than send a URL to a file that is not there: the page
+                // draws a lettered medallion for it.
+                ->where('product.pyramid.0.notes.1.image', null),
+        );
+    }
+
+    public function test_a_picture_falls_back_to_the_original_until_its_conversion_exists(): void
+    {
+        Storage::fake('public');
+
+        $product = Product::factory()->withVariant()->create();
+        $product->addMedia(UploadedFile::fake()->image('bottle.png', 80, 80))
+            ->toMediaCollection('gallery');
+
+        $media = $product->getFirstMedia('gallery');
+
+        // What a machine with no queue worker looks like: the file is
+        // uploaded, the big conversions were never made. The page asked
+        // for `full` anyway and rendered a hole where the bottle should
+        // be — the first gallery image of oud-royale, found 2026-12-13.
+        $media?->forceFill(['generated_conversions' => []])->save();
+
+        $this->get("/products/{$product->slug}")->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->where('product.gallery.0.full', $media?->getUrl())
+                ->where('product.gallery.0.thumb', $media?->getUrl()),
         );
     }
 

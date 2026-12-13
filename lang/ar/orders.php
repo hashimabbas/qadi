@@ -31,6 +31,15 @@ return [
 
     'whatsapp_message' => 'مرحباً، أرغب في تأكيد دفع الطلب رقم :number بمبلغ :total. مرفق إشعار التحويل.',
 
+    /*
+     * The two lines `/orders/track` fails with; the English file carries
+     * the reasoning. One message for every kind of miss, on purpose.
+     */
+    'track' => [
+        'not_found' => 'لم نجد طلباً بهذه البيانات. تأكّد من الرقم الذي طلبت به وحاول مرّة أخرى.',
+        'throttled' => 'محاولات كثيرة. حاول بعد :minutes دقيقة.',
+    ],
+
     'mail' => [
         'subject' => 'طلبك لدى QADI رقم :number',
         'greeting' => 'شكراً لك، :name.',

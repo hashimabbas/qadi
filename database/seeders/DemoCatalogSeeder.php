@@ -183,5 +183,8 @@ class DemoCatalogSeeder extends Seeder
                 );
             }
         }
+
+        // The notes exist by now, so they can be given their pictures.
+        $this->call(NoteImageSeeder::class);
     }
 }

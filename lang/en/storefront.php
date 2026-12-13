@@ -28,6 +28,7 @@ return [
         'account' => 'Account',
         'cart' => 'Bag',
         'brand_home' => 'QADI — home',
+        'skip' => 'Skip to content',
         'open_menu' => 'Open menu',
         'close_menu' => 'Close menu',
     ],
@@ -37,7 +38,11 @@ return [
         'house' => 'The House',
         'service' => 'Service',
         'all_fragrances' => 'All Fragrances',
+        // Kept for a curated collection page; there is no route for
+        // one, so nothing links here. See the comment in site-footer.
         'maison_collection' => 'The Maison Collection',
+        // `?type=` is not a shop filter — the link showed the whole
+        // catalogue — and the house sells no discovery set yet.
         'discovery_sets' => 'Discovery Sets',
         'gift_guide' => 'Gift Guide',
         'our_story' => 'Our Story',
@@ -192,6 +197,11 @@ return [
         'pagination' => 'Pagination',
         'from_price' => 'from',
         'with_gift_box' => ':price with gift box',
+        'clear_search' => 'Clear the search',
+        'active_filters' => 'Filtering by',
+        'remove_filter' => 'Remove :filter',
+        'price_between' => ':min – :max',
+        'loading' => 'Loading fragrances…',
         'sold_out' => 'Sold out',
     ],
 
@@ -210,6 +220,8 @@ return [
         'sold_out' => 'Sold out',
         'decrease' => 'Decrease quantity',
         'increase' => 'Increase quantity',
+        'previous_image' => 'Previous image',
+        'next_image' => 'Next image',
         'view_image' => 'View image :number',
         'assurance_delivery' => 'Delivered across Egypt in 2–4 days',
         'assurance_authentic' => 'Authentic, sealed and guaranteed',
@@ -229,6 +241,9 @@ return [
         'browse' => 'Browse the collection',
         'continue' => 'Continue shopping',
         'clear' => 'Empty the bag',
+        'clear_confirm' => 'Empty the whole bag?',
+        'clear_yes' => 'Yes, empty it',
+        'clear_no' => 'Keep it',
         'remove' => 'Remove :product',
         'decrease' => 'Decrease quantity',
         'increase' => 'Increase quantity',
@@ -243,6 +258,23 @@ return [
         'checkout' => 'Checkout',
         'cod_note' => 'Cash on delivery available across Egypt',
         'delivery_window' => 'Arrives in :window',
+
+        // Shown wherever the bag is not empty and the page is not the
+        // bag. The customer was otherwise left to guess that the order
+        // continues from an icon in the corner.
+        'in_bag' => 'One bottle in your bag|:count bottles in your bag',
+        'go_to_bag' => 'View bag',
+    ],
+
+    /*
+     * The three screens an order takes. Named so a first-time customer
+     * can see the end of the process before starting it.
+     */
+    'steps' => [
+        'label' => 'Order progress',
+        'bag' => 'Bag',
+        'details' => 'Details',
+        'confirm' => 'Confirmation',
     ],
 
     'checkout' => [
@@ -310,6 +342,31 @@ return [
         'delivery' => 'Delivery',
         'total' => 'Total',
         'continue' => 'Continue shopping',
+
+        /*
+         * `/orders/track`. The phone is the key and the order number only
+         * narrows the search, so the hints have to say so: a customer who
+         * lost their link does not have the number, and a field that
+         * looks required would turn away the very person this page is for.
+         */
+        'track' => [
+            'title' => 'Track Your Order',
+            'eyebrow' => 'Your Order',
+            'heading' => 'Find your order again',
+            'intro' => 'Enter the mobile number you ordered with. The order number is optional — it only narrows the search.',
+            'phone' => 'Mobile number',
+            'phone_hint' => 'The number you gave the courier.',
+            'number' => 'Order number',
+            'number_hint' => 'Optional, for example QD-10006.',
+            'submit' => 'Find my order',
+            'searching' => 'Searching…',
+            'results' => 'Your orders',
+            'results_hint' => 'Open an order to see its details, or to tell us a transfer has gone out.',
+            'placed_on' => 'Placed :date',
+            'items' => ':count item|:count items',
+            'open' => 'Open order',
+            'privacy_note' => 'We show only the orders placed with this number, and nothing is sent anywhere.',
+        ],
 
         'transfer' => [
             'title' => 'Bank transfer',

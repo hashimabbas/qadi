@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Support\MediaUrl;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -63,8 +64,8 @@ class ProductCardResource extends JsonResource
             'inStock' => $this->isInStock(),
 
             'image' => $thumbnail === null ? null : [
-                'thumb' => $thumbnail->getUrl('thumb'),
-                'card' => $thumbnail->getUrl('card'),
+                'thumb' => MediaUrl::for($thumbnail, 'thumb'),
+                'card' => MediaUrl::for($thumbnail, 'card'),
             ],
         ];
     }

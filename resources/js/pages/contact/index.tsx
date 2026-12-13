@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Mail, MessageCircle, Phone } from 'lucide-react';
+import { Loader2, Mail, MessageCircle, Phone } from 'lucide-react';
 import {
     Field,
     fieldClass,
@@ -11,6 +11,7 @@ import {
     GoldDivider,
     LatticeBackdrop,
 } from '@/components/storefront/ornaments';
+import { BrandButton } from '@/components/storefront/button';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -265,28 +266,35 @@ export default function Contact({ topics, consent, reach, prefill }: Props) {
                                     </span>
                                 </label>
                                 {errors.accept_terms && (
-                                    <p className="mt-2 text-xs text-burgundy-light">
+                                    <p
+                                        role="alert"
+                                        className="mt-2 text-xs text-burgundy-light"
+                                    >
                                         {errors.accept_terms}
                                     </p>
                                 )}
                             </div>
 
-                            <button
+                            <BrandButton
                                 type="submit"
                                 disabled={processing}
                                 className={cn(
-                                    'w-full rounded-sm py-4 text-xs tracking-[0.22em] uppercase transition-all duration-300 sm:w-auto sm:px-14',
-                                    processing
-                                        ? 'cursor-wait border border-sand/20 text-sand/40'
-                                        : 'bg-[image:var(--gradient-gold)] text-midnight hover:-translate-y-0.5',
+                                    'w-full sm:w-auto sm:px-14',
+                                    processing && 'cursor-wait',
                                 )}
                             >
+                                {processing && (
+                                    <Loader2
+                                        aria-hidden="true"
+                                        className="me-3 size-4 animate-spin"
+                                    />
+                                )}
                                 {t(
                                     processing
                                         ? 'contact.sending'
                                         : 'contact.send',
                                 )}
-                            </button>
+                            </BrandButton>
 
                             <p className="text-xs text-sand/40">
                                 {t('contact.privacy_note')}

@@ -23,9 +23,12 @@ class ProductController extends Controller
                 'family',
                 'occasions',
                 'variants',
-                'topNotes',
-                'heartNotes',
-                'baseNotes',
+                // The notes' own media comes along: the pyramid asks each
+                // note for its picture, and without this that is one query
+                // per raw material on every product page.
+                'topNotes.media',
+                'heartNotes.media',
+                'baseNotes.media',
                 'media',
             ])
             ->firstOrFail();

@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Support\Money;
 use App\Support\Settings;
+use App\Support\WhatsApp;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -104,13 +105,13 @@ class OrderResource extends JsonResource
                 'iban' => Settings::string('bank_iban'),
             ],
 
-            // `wa.me` takes digits with no plus and no spaces, and cannot
-            // carry a file — the buyer attaches the picture themselves.
-            // Null when the client has not given a number yet, and the
-            // page then shows the bank details without a button.
+            // A WhatsApp link cannot carry a file — the buyer attaches
+            // the picture of the transfer themselves. Null when the client
+            // has not given a number yet, and the page then shows the bank
+            // details without a button.
             'whatsappUrl' => $number === ''
                 ? null
-                : 'https://wa.me/'.$number.'?text='.rawurlencode($message),
+                : WhatsApp::link($number, $message),
 
             'message' => $message,
         ];

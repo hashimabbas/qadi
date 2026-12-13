@@ -342,8 +342,10 @@ class CheckoutTest extends TestCase
         $page->assertInertia(
             fn (AssertableInertia $page) => $page
                 ->where('order.transfer.bank.accountNumber', '1234567890')
-                // Digits only: wa.me takes no plus sign and no spaces.
-                ->where('order.transfer.whatsappUrl', fn (string $url) => str_starts_with($url, 'https://wa.me/201000000000?text=')),
+                // Digits only: WhatsApp takes no plus sign and no spaces.
+                // The long `api.whatsapp.com` host, not `wa.me`, which a
+                // filtered connection does not resolve — see TRAPS.
+                ->where('order.transfer.whatsappUrl', fn (string $url) => str_starts_with($url, 'https://api.whatsapp.com/send?phone=201000000000&text=')),
         );
 
         // The order number has to survive into the message — it is the

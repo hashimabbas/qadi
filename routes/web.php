@@ -5,6 +5,7 @@ use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\ContactController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\LegalController;
+use App\Http\Controllers\Storefront\OrderLookupController;
 use App\Http\Controllers\Storefront\ProductController;
 use App\Http\Controllers\Storefront\ShopController;
 use App\Http\Middleware\SetLocale;
@@ -80,10 +81,28 @@ $storefront = function (): void {
     });
 
     /*
+     * Finding an order again, with no account: a phone number, and
+     * optionally the order number. Registered *before* `orders/{order}`
+     * — Laravel matches in order, so the other way round `/orders/track`
+     * is read as an order numbered "track" and 404s.
+     *
+     * Throttled per IP as well as per phone number inside the controller:
+     * this is the one public endpoint that reads somebody's record rather
+     * than writing a new one. Eight tries in ten minutes is far above a
+     * customer with a typo and far below a script.
+     */
+    Route::controller(OrderLookupController::class)->group(function (): void {
+        Route::get('orders/track', 'show')->name('orders.track');
+        Route::post('orders/track', 'lookup')
+            ->middleware('throttle:8,10')
+            ->name('orders.track.lookup');
+    });
+
+    /*
      * Checkout and orders. Open to guests: an order carries its own copy
      * of who to deliver to, and a guest proves ownership of the
-     * confirmation page with the token in its URL or with the session
-     * that placed it.
+     * confirmation page with the token in its URL, or with the session
+     * that placed it or looked it up.
      */
     Route::controller(CheckoutController::class)->group(function (): void {
         Route::get('checkout', 'show')->name('checkout');

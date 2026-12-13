@@ -84,7 +84,7 @@ class ShopSettings extends Page implements HasSchemas
                     ]),
 
                 Section::make('WhatsApp')
-                    ->description('The number that receives payment notices. Any shape is accepted; it is reduced to digits for the wa.me link.')
+                    ->description('The number that receives payment notices. Any shape is accepted; it is reduced to digits for the WhatsApp link.')
                     ->schema([
                         TextInput::make('whatsapp_number')
                             ->label('WhatsApp number')

@@ -35,15 +35,15 @@ Storefront on `:8000`, admin panel at `/admin`.
 
 ## Documentation
 
-| | |
-| --- | --- |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | what is built, what is next |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | how the pieces fit, the data model |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | why things are the way they are |
-| [docs/TRAPS.md](docs/TRAPS.md) | bugs that pass tests and fail live |
-| [docs/SETUP.md](docs/SETUP.md) | running it locally |
-| [docs/SESSION-LOG.md](docs/SESSION-LOG.md) | the thread of the work |
-| [CLAUDE.md](CLAUDE.md) | conventions and hard rules, for humans and agents alike |
+|                                              |                                                         |
+| -------------------------------------------- | ------------------------------------------------------- |
+| [docs/ROADMAP.md](docs/ROADMAP.md)           | what is built, what is next                             |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | how the pieces fit, the data model                      |
+| [docs/DECISIONS.md](docs/DECISIONS.md)       | why things are the way they are                         |
+| [docs/TRAPS.md](docs/TRAPS.md)               | bugs that pass tests and fail live                      |
+| [docs/SETUP.md](docs/SETUP.md)               | running it locally                                      |
+| [docs/SESSION-LOG.md](docs/SESSION-LOG.md)   | the thread of the work                                  |
+| [CLAUDE.md](CLAUDE.md)                       | conventions and hard rules, for humans and agents alike |
 
 ## Checks
 
