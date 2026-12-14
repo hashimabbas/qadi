@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Facebook, Instagram, Mail, MapPin } from 'lucide-react';
+import { TikTok } from '@/components/storefront/social-icons';
 import { QadiMark, QadiWordmark } from '@/components/brand/qadi-mark';
 import { useTranslations } from '@/lib/i18n';
 import { GoldDivider, LatticeBackdrop } from './ornaments';
@@ -56,6 +57,61 @@ const columns = [
     },
 ];
 
+/**
+ * The house's own accounts, given by the client on 2026-12-14.
+ *
+ * QADI runs a separate account per country — Sudan is where the house
+ * began, Egypt is where it trades — so these are six accounts and not
+ * three. Egypt leads because this shop only ships inside Egypt.
+ *
+ * The URLs the client sent carried share tokens (`igsi`, `_t`, `rdid`,
+ * `share_url`); they are one-time parameters from whichever phone the
+ * link was copied on, they expire, and they are nobody's business here.
+ * Stripped to the canonical profile address.
+ */
+const SOCIALS = [
+    {
+        key: 'egypt',
+        accounts: [
+            {
+                network: 'Instagram',
+                icon: Instagram,
+                href: 'https://www.instagram.com/qadifragrance',
+            },
+            {
+                network: 'TikTok',
+                icon: TikTok,
+                href: 'https://www.tiktok.com/@qadi.perfume.eg',
+            },
+            {
+                network: 'Facebook',
+                icon: Facebook,
+                href: 'https://www.facebook.com/people/QADI-Perfume-EG/61593475266146/',
+            },
+        ],
+    },
+    {
+        key: 'sudan',
+        accounts: [
+            {
+                network: 'Instagram',
+                icon: Instagram,
+                href: 'https://www.instagram.com/qadi.fragrance',
+            },
+            {
+                network: 'TikTok',
+                icon: TikTok,
+                href: 'https://www.tiktok.com/@qadi.perfume.sd',
+            },
+            {
+                network: 'Facebook',
+                icon: Facebook,
+                href: 'https://www.facebook.com/people/QADI-Perfume-SD/61593511444346/',
+            },
+        ],
+    },
+] as const;
+
 export function SiteFooter() {
     const { t, url } = useTranslations();
 
@@ -77,30 +133,57 @@ export function SiteFooter() {
                         <p className="mt-5 max-w-sm text-sm leading-relaxed text-sand/60">
                             {t('home.story.three')}
                         </p>
-                        {/* The handles are the client's to give. Until
-                            they arrive these point at the networks
-                            themselves and the address is the one on the
-                            brand book — all three are placeholders, and
+                        {/* The handles arrived from the client on
+                            2026-12-14. The address below has not: it is
+                            still the one printed on the brand book, and
                             the roadmap says so. */}
-                        <div className="mt-7 flex items-center gap-3">
-                            <SocialLink
-                                href="https://instagram.com"
-                                label="Instagram"
-                            >
-                                <Instagram className="size-4" />
-                            </SocialLink>
-                            <SocialLink
-                                href="https://facebook.com"
-                                label="Facebook"
-                            >
-                                <Facebook className="size-4" />
-                            </SocialLink>
-                            <SocialLink
-                                href="mailto:hello@qadi.com"
-                                label="Email"
-                            >
-                                <Mail className="size-4" />
-                            </SocialLink>
+                        <div className="mt-7 space-y-4">
+                            {SOCIALS.map((country) => (
+                                <div
+                                    key={country.key}
+                                    className="flex items-center gap-3"
+                                >
+                                    {/* The house keeps a separate account
+                                        per country, so the row has to say
+                                        which one it is: six unlabelled
+                                        icons would send an Egyptian
+                                        customer to the Sudanese page. */}
+                                    <span className="w-14 shrink-0 text-[0.62rem] tracking-[0.18em] text-sand/40 uppercase">
+                                        {t(`footer.${country.key}`)}
+                                    </span>
+                                    {country.accounts.map((account) => (
+                                        <SocialLink
+                                            key={account.href}
+                                            href={account.href}
+                                            label={t('footer.follow_on', {
+                                                network: account.network,
+                                                country: t(
+                                                    `footer.${country.key}`,
+                                                ),
+                                            })}
+                                        >
+                                            <account.icon className="size-4" />
+                                        </SocialLink>
+                                    ))}
+                                </div>
+                            ))}
+
+                            <div className="flex items-center gap-3">
+                                {/* Empty, but the same width as the two
+                                    country labels: without it the mail
+                                    icon starts at the edge and the three
+                                    rows read as a ragged column. */}
+                                <span
+                                    aria-hidden="true"
+                                    className="w-14 shrink-0"
+                                />
+                                <SocialLink
+                                    href="mailto:hello@qadi.com"
+                                    label={t('footer.email')}
+                                >
+                                    <Mail className="size-4" />
+                                </SocialLink>
+                            </div>
                         </div>
                     </div>
 

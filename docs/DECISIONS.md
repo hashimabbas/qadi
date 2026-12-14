@@ -426,3 +426,38 @@ images are not large enough to hold up sharp at that width. The section's
 top padding drops from `pt-28` to `pt-14` when a banner is present — the
 band already supplies the space the fixed header needs, and keeping both
 left a gap above the name.
+
+### 29. Six social accounts, labelled by country
+
+**2026-12-14.** The footer carries two rows of three: Egypt, then Sudan,
+each with Instagram, TikTok and Facebook. They replace two placeholders
+that had pointed at `instagram.com` and `facebook.com` themselves.
+
+The house runs a separate account per country — Sudan is where it began,
+Egypt is where it trades — so six, not three. Egypt leads because this
+shop ships inside Egypt only; a Sudanese visitor can follow the house but
+cannot buy from it here.
+
+**Labelled, not merged.** Six identical marks in one row would be six
+coin tosses: the two Instagram handles differ by a single dot,
+`qadifragrance` against `qadi.fragrance`, and nothing on the icon says
+which is which. Each row is prefixed with its country, and every link's
+accessible name is "QADI on :network, :country" — without it a screen
+reader announces six links called "link".
+
+**Share tokens stripped.** The URLs arrived with `igsi`, `_t`, `rdid` and
+`share_url` parameters. Those are one-time values from whichever phone
+copied the link; they expire, which would rot the link quietly, and they
+say something about the person who shared rather than about the house.
+Reduced to the canonical profile address. `SocialLinksTest` asserts none
+came back.
+
+**TikTok is drawn here.** Lucide dropped brand glyphs and keeps only
+Instagram and Facebook; `components/storefront/social-icons.tsx` has the
+third at the same weight.
+
+**Not verified against the networks.** The handles are the client's word.
+Nothing in the suite calls Instagram, TikTok or Facebook — it would be
+slow, flaky, and would tell them whenever anyone ran the tests — so the
+test asserts the links are rendered and spelled as given, not that the
+accounts exist.

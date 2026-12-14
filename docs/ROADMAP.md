@@ -137,9 +137,13 @@ Nothing below can be finished without an answer. All of it is edited at
    The email and phone are now printed on `/contact` as well, which shows a
    fallback sentence until they arrive. The footer printed an invented
    telephone number until 2026-11-28 and now prints none — `DECISIONS.md` 22.
-5. **The house's own social handles**, and whether `hello@qadi.com` is a real
-   address. The footer's three icons point at Instagram and Facebook
-   themselves, which is a placeholder and now says so in a comment.
+5. **Whether `hello@qadi.com` is a real address.** It is still the one
+   printed on the brand book and nothing has confirmed anyone reads it. The
+   social handles half of this question is **answered**: the client sent six
+   accounts on 2026-12-14 — Instagram, TikTok and Facebook, one pair per
+   country — and they are in the footer (`DECISIONS.md` 29). The **WhatsApp
+   number is still coming**; the client was waiting on it when the handles
+   arrived, and question 2 above is where it lands.
 6. **Three answers about shipping**, now that RN Express's tariff has
    arrived (`trans_prices.pdf`, applied 2026-11-28 — `DECISIONS.md` 21):
     - **From the client:** does the customer pay the courier's figure exactly,

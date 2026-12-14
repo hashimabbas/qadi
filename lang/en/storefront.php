@@ -34,6 +34,14 @@ return [
     ],
 
     'footer' => [
+        // The house keeps one account per country. The row label
+        // is what tells a customer which page an icon opens.
+        'egypt' => 'Egypt',
+        'sudan' => 'Sudan',
+        // Read aloud in place of the icon: six identical marks
+        // otherwise announce as "link" six times over.
+        'follow_on' => 'QADI on :network, :country',
+        'email' => 'Email the house',
         'shop' => 'Shop',
         'house' => 'The House',
         'service' => 'Service',

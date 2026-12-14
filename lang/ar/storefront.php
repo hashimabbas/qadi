@@ -33,6 +33,14 @@ return [
     ],
 
     'footer' => [
+        // The house keeps one account per country. The row label
+        // is what tells a customer which page an icon opens.
+        'egypt' => 'مصر',
+        'sudan' => 'السودان',
+        // Read aloud in place of the icon: six identical marks
+        // otherwise announce as "link" six times over.
+        'follow_on' => 'قاضي على :network، :country',
+        'email' => 'راسل الدار',
         'shop' => 'المتجر',
         'house' => 'البيت',
         'service' => 'الخدمة',
