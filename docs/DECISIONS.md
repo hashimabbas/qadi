@@ -402,30 +402,50 @@ nothing is claimed before it exists, and regenerates. The private copy stays
 until a human deletes it: the client cannot re-upload what a failed move
 loses.
 
-### 28. The product banner is drawn, and it is decorative
+### 28. The campaign plate is shown whole, not cropped to a band
 
-**2026-12-14.** `/products/{slug}` opens on the fragrance's `banner` image
-when it has one: full-bleed, behind the transparent header, fading into the
-page at both edges.
+**2026-12-14.** `/products/{slug}` opens on the fragrance's `banner` when
+it has one: centred, held to `max-w-[56rem]`, letterboxed into midnight,
+and **not** cropped.
 
-It had been sent to the browser and declared in `types/catalog.ts` since the
-collection was added, and no component ever read it. The client uploaded a
-wide campaign shot, the prop arrived, and the page dropped it — found only
-by grepping `resources/js/` for the word. A props test cannot catch that
-shape of bug: the payload was correct the whole time. `ProductBannerTest`
-asserts on the server-rendered `<img>` instead, and tells the two apart by
-the slashes — the `data-page` JSON escapes them, the markup does not.
+It had been sent to the browser and declared in `types/catalog.ts` since
+the collection was added, and no component ever read it. The client
+uploaded a wide campaign shot, the prop arrived, and the page dropped it
+— found by grepping `resources/js/` for the word. A props test cannot
+catch that shape of bug: the payload was correct the whole time.
+`ProductBannerTest` asserts on the server-rendered `<img>` instead, and
+tells the two apart by the slashes — the `data-page` JSON escapes them,
+the markup does not.
+
+**The first pass had it wrong, and the reason is worth keeping.** It went
+up full-bleed under `object-cover` with `animate-pan`, the slow drift
+written for the home page's field photograph. Then somebody opened the
+file. The plate is not a photograph: it is a composed poster, 720×360,
+carrying its own headline ("The Art Of Fragrance"), a strapline and three
+captioned marks, all laid out inside a 2:1 frame. Covered into a 416px
+band at desktop width it lost three fifths of its height — headline off
+the top, marks off the bottom — and the pan then scaled and slid what was
+left. The treatment was chosen for a kind of image the client had not
+sent.
+
+So: `object-contain`, no pan, and a width cap. The cap is the resolution
+talking — at 720px wide the plate was being upscaled nearly threefold
+across a desktop viewport and its headline went soft, which on a luxury
+shop reads as a cheap print. Held near its own size it stays sharp, and
+the midnight either side reads as deliberate matting.
 
 Decorative (`alt=""`, `aria-hidden`), because the name it illustrates is
-the `h1` immediately below; announcing it would say the fragrance twice.
-That also keeps an untranslated English string out of the component.
+the `h1` immediately below — and because the plate's own words are
+English, which must not be read aloud on the Arabic page.
 
-It reuses `animate-pan`, the slow drift written for the home hero: a still
-photograph stretched full-bleed reads as a flat backdrop, and the client's
-images are not large enough to hold up sharp at that width. The section's
-top padding drops from `pt-28` to `pt-14` when a banner is present — the
-band already supplies the space the fixed header needs, and keeping both
-left a gap above the name.
+**Two things this does not solve.** The plate's text is English and baked
+into the pixels, so `/ar` shows an English headline; a second image per
+locale is the fix, and it needs the client. And 720×360 is small for the
+job even contained. Both are the client's to answer — `ROADMAP.md`.
+
+The band carries `data-banner` purely as a test hook. The guard first
+keyed on `animate-pan`, and the moment the plate stopped panning the test
+went on passing while asserting nothing.
 
 ### 29. Six social accounts, labelled by country
 

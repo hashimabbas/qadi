@@ -363,43 +363,52 @@ function Gallery({
 }
 
 /**
- * The wide campaign photograph, full-bleed above the fragrance.
+ * The client's campaign plate, above the fragrance.
  *
- * Decorative: `aria-hidden` and an empty `alt`, because the name it
- * illustrates is the `h1` directly beneath it — a screen reader that
- * announced the picture would say it twice.
+ * This is a composed poster, not a photograph: it carries its own
+ * headline, a strapline and three captioned marks, all laid out inside
+ * the 2:1 frame. So it is shown **whole** — `object-contain`, letterboxed
+ * into midnight — rather than cropped to a band. An earlier pass had it
+ * full-bleed under `object-cover`, which at a desktop width threw away
+ * three fifths of its height: the headline went off the top and the
+ * three marks off the bottom, leaving the middle strip of a layout
+ * nobody had designed.
  *
- * It sits behind the fixed header on purpose, which is why the image is
- * darkened at the top: the navigation is transparent until the page is
- * scrolled, and gold on a pale photograph is unreadable.
+ * `animate-pan` is deliberately absent for the same reason. That drift
+ * was written for the home page's field photograph, where there is
+ * nothing to read and a still frame looks flat; here it would scale and
+ * slide the client's typography out of frame.
+ *
+ * Decorative: `aria-hidden` and an empty `alt`. The fragrance's name is
+ * the `h1` directly beneath, and the plate's own words are English —
+ * they must not be read aloud on the Arabic page.
  */
 function Banner({ src }: { src: string }) {
     return (
-        <div className="relative isolate -mb-px h-[clamp(14rem,34vw,26rem)] overflow-hidden">
+        // A stable hook for the test. Keying it on a class instead
+        // meant the guard quietly stopped guarding the moment the
+        // treatment changed, which is exactly what happened once.
+        <div data-banner="" className="relative isolate bg-midnight">
             <img
                 src={src}
                 alt=""
                 aria-hidden="true"
-                // Above the fold and the largest thing on screen, so it is
-                // fetched ahead of the gallery rather than after it.
+                // Above the fold and the largest thing on screen, so it
+                // is fetched ahead of the gallery rather than after it.
                 fetchPriority="high"
-                className="absolute inset-0 size-full animate-pan object-cover opacity-80"
+                // The plate is 720px wide. Held to its own width on a
+                // large screen it stays sharp; stretched to the viewport
+                // it was upscaled near threefold and its headline went
+                // soft, which on a luxury shop reads as a cheap print.
+                className="mx-auto block h-auto w-full max-w-[56rem] object-contain"
             />
 
-            {/* Three passes, each doing one job: the house tint over the
-                photograph, a dark top for the header to sit on, and a
-                fade into the page so the band has no bottom edge. */}
+            {/* The page's own top edge, under the fixed header: the
+                navigation is transparent until scrolled, and gold on the
+                plate's pale gold headline is unreadable. */}
             <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-[image:var(--gradient-field)] opacity-55 mix-blend-multiply"
-            />
-            <div
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-midnight to-transparent"
-            />
-            <div
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-midnight to-transparent"
+                className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-midnight to-transparent"
             />
         </div>
     );

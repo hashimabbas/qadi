@@ -144,7 +144,16 @@ Nothing below can be finished without an answer. All of it is edited at
    country — and they are in the footer (`DECISIONS.md` 29). The **WhatsApp
    number is still coming**; the client was waiting on it when the handles
    arrived, and question 2 above is where it lands.
-6. **Three answers about shipping**, now that RN Express's tariff has
+6. **An Arabic campaign plate, and a bigger one.** The banner on
+   `/products/oud-royale` is a composed poster with its headline, strapline
+   and three captions **baked into the pixels, in English** — so `/ar` shows
+   an English headline above an Arabic page, which no `t()` can reach. It
+   needs a second image per locale, which means a second media collection and
+   an Arabic plate from whoever made the first. Separately it is **720×360**,
+   small enough that it is capped at `max-w-[56rem]` rather than run
+   full-bleed; a 2000px-wide copy would let it span the page.
+   `DECISIONS.md` 28.
+7. **Three answers about shipping**, now that RN Express's tariff has
    arrived (`trans_prices.pdf`, applied 2026-11-28 — `DECISIONS.md` 21):
     - **From the client:** does the customer pay the courier's figure exactly,
       or a margin over it? The courier bills 25 EGP per return and 60 EGP for

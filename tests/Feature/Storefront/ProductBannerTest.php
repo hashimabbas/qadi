@@ -60,11 +60,22 @@ class ProductBannerTest extends TestCase
             $response = $this->get($path);
             $response->assertOk();
 
+            $html = $response->getContent() ?: '';
+
             $this->assertStringContainsString(
                 'src="'.$src.'"',
-                $response->getContent() ?: '',
+                $html,
                 "The banner reached {$path} as a prop but no <img> was drawn from it.",
             );
+
+            // Dropped from here on purpose: an assertion that the plate
+            // is contained rather than covered was written as
+            // `assertStringNotContainsString('object-cover')`, and
+            // `object-cover` belongs to the related-fragrance cards
+            // further down the same page. It passed only because the
+            // fixture has no related products with pictures. A whole-page
+            // substring cannot ask a question about one element.
+            $this->assertStringContainsString('data-banner', $html);
         }
     }
 
@@ -78,8 +89,12 @@ class ProductBannerTest extends TestCase
 
         // Most fragrances have no banner, and an empty band would be a
         // dark stripe above every one of them.
+        //
+        // Keyed on `data-banner`, not on a class: this assertion first
+        // named `animate-pan`, and when the plate stopped panning the
+        // test went on passing while testing nothing at all.
         $this->assertStringNotContainsString(
-            'animate-pan',
+            'data-banner',
             $response->getContent() ?: '',
         );
     }

@@ -1309,19 +1309,41 @@ the collection was added, and **no component ever read it**. Found by grepping
 `resources/js/` for the word, not by any test: the payload was correct the
 whole time it showed nothing.
 
-`/products/{slug}` now opens on it when there is one — full-bleed behind the
-transparent header, the house tint over it, dark at the top so the gold
-navigation stays readable, fading into the page at the bottom so the band has
-no edge. It reuses `animate-pan`, the slow drift written for the home hero: a
-still photograph stretched that wide reads as a flat backdrop, and the client's
-images are not large enough to hold up sharp. Decorative — `alt=""`,
-`aria-hidden` — because the name it illustrates is the `h1` directly beneath.
-The section's top padding drops from `pt-28` to `pt-14` when a banner is
-present; the band already supplies the space the fixed header needs.
+`/products/{slug}` now opens on it when there is one. The first attempt was
+wrong and the correction is the useful part of this entry: it went up
+full-bleed under `object-cover` with `animate-pan`, the drift written for the
+home page's field photograph. Then the file was opened and looked at. It is
+not a photograph — it is a composed poster, 720×360, with its own headline
+("The Art Of Fragrance"), a strapline and three captioned marks laid out
+inside a 2:1 frame. Covered into a 416px band at desktop width it lost three
+fifths of its height, headline off the top and marks off the bottom, and the
+pan then scaled and slid what survived. **A treatment had been chosen for a
+kind of image the client had not sent, from the shape of the data alone.**
+
+It is contained now, centred, capped at `max-w-[56rem]`, letterboxed into
+midnight, no pan. The cap is the resolution talking: 720px stretched across a
+desktop viewport is a near-threefold upscale and the headline went soft.
+Decorative — `alt=""`, `aria-hidden` — because the name it illustrates is the
+`h1` directly beneath, and because the plate's words are English and must not
+be read aloud on the Arabic page.
 
 `ProductBannerTest` asserts on the server-rendered `<img>`, and tells it from
 the prop by the slashes: `data-page` escapes them, the markup does not. Also
-checked by removing the render and watching it fail. `DECISIONS.md` 28.
+checked by removing the render and watching it fail.
+
+**The guard needed repairing too, and this is the sharper lesson.** Its
+companion assertion — that a fragrance without a plate grows no band — was
+keyed on `animate-pan`. The moment the plate stopped panning, that test went
+on passing while asserting nothing whatever. It keys on a `data-banner` hook
+now. A second assertion written in the same pass, that the plate is contained
+rather than covered, was deleted outright: it read the whole page for
+`object-cover`, which belongs to the related-fragrance cards further down, and
+passed only because the fixture has no related products with pictures. **A
+whole-page substring cannot ask a question about one element.**
+
+Two things left for the client: the plate's text is English and baked into the
+pixels, so `/ar` shows an English headline — a second image per locale is the
+fix — and 720×360 is small for the job even contained. `DECISIONS.md` 28.
 
 ### The footer's icons point at the house now
 
