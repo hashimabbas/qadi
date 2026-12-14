@@ -413,7 +413,7 @@ rendered fine on the storefront.
 
 Nothing was wrong with the files. `APP_URL` is `http://localhost:8000`,
 the panel was open on `http://127.0.0.1:8000`, and the public disk built
-its URLs from `APP_URL` — so the page was asking a *different origin* for
+its URLs from `APP_URL` — so the page was asking a _different origin_ for
 its pictures. An `<img>` does not mind that; FilePond does, because it
 fetches the file with XHR to measure it before drawing the preview, and
 nothing in the app answers with CORS headers. The request dies silently
@@ -441,6 +441,50 @@ so the flag reaches the parent only. Running
 The limit is therefore raised from inside the process, in
 `Tests\TestCase::setUp()`. Same 128 MB default as the PHPStan trap below,
 and the same lesson: a tool that dies on memory does not say so plainly.
+
+### Filament never asks media-library which disk to use
+
+Found by the client, 2026-12-14, on `/products/oud-royale`: six pictures
+uploaded through `/admin`, five slots on the page, three of them black.
+It reads exactly like the queued-conversion trap above — and it is not.
+Every conversion existed, on disk and in `generated_conversions`.
+
+`SpatieMediaLibraryFileUpload` is a Filament field before it is a
+media-library one. With no `disk()` of its own, `BaseFileUpload::getDiskName()`
+returns `config('filament.default_filesystem_disk')`, which the package
+defines as `env('FILESYSTEM_DISK', 'local')`. `.env` says `local`, and in
+Laravel 11+ `local` is `storage/app/private` — a directory `public/storage`
+does not point at and no URL reaches. Media-library's own `disk_name`
+defaults to `public` and was never consulted.
+
+So the two ways a picture enters this app disagreed, and the split is why
+it stayed hidden: seeders call `->toMediaCollection()`, take
+media-library's `public`, and work. Staff uploads went through Filament,
+took `local`, and 403'd. Every demo image was seeded, so the storefront
+looked right on a fresh machine and broke only for the client.
+
+`file_exists($media->getPath())` returns **true** for a stranded file —
+it is there, just not anywhere a browser can ask for. Check `$media->disk`,
+or fetch the URL over HTTP; the status is 403, not 404, because the
+request falls through to Laravel rather than hitting a missing file.
+
+The four uploaders are pinned with `->disk('public')` —
+`ProductMedia::DISK` carries the reasoning. Not fixed by setting
+`filament.default_filesystem_disk`: that same default places Filament's
+exports, and an export of orders carries customer addresses.
+
+`php artisan qadi:rescue-media` moves rows written before the fix and
+rebuilds their conversions; `--dry-run` lists them first. It leaves the
+private copy behind on purpose — a half-finished move must not lose a
+file the client cannot re-upload.
+
+**What the suite was asking.** `FragranceNoteImageTest` faked the `public`
+disk, uploaded, and asserted `hasMedia('image')` — true regardless of where
+the bytes went. The question was whether a picture was attached; nobody
+asked where. `MediaDiskTest` now forces
+`filament.default_filesystem_disk` to `local`, fakes **both** disks, and
+asserts the row's `disk` and that `local` is empty. Faking only `public`
+is not enough: a write to a real `local` succeeds quietly.
 
 ### Tooling notes
 

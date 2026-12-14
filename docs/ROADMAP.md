@@ -140,12 +140,7 @@ Nothing below can be finished without an answer. All of it is edited at
 5. **The house's own social handles**, and whether `hello@qadi.com` is a real
    address. The footer's three icons point at Instagram and Facebook
    themselves, which is a placeholder and now says so in a comment.
-6. **Whether the newsletter signup is real.** The form on the home page has no
-   route behind it and swallows the address it is given: a visitor types an
-   email, presses Subscribe, and nothing happens anywhere. It needs either a
-   mailing list to post to or to come off the page — it should not stay as it
-   is, and which of the two is the client's call, not a code decision.
-7. **Three answers about shipping**, now that RN Express's tariff has
+6. **Three answers about shipping**, now that RN Express's tariff has
    arrived (`trans_prices.pdf`, applied 2026-11-28 — `DECISIONS.md` 21):
     - **From the client:** does the customer pay the courier's figure exactly,
       or a margin over it? The courier bills 25 EGP per return and 60 EGP for
@@ -277,7 +272,14 @@ and should either be built or removed from `site-footer.tsx`:
 
 ### Phase 3 — public catalogue
 
-- Home page (hero, story, featured collection, pillars, newsletter).
+- `/products/{slug}` opens on the fragrance's `banner` when it has one
+  (2026-12-14). Only `oud-royale` carries one so far; the other four demo
+  fragrances have no pictures at all, so the shop grid falls back to the
+  drawn bottle for them — seeded data, not a fault.
+- Home page (hero, story, featured collection, pillars). The newsletter
+  signup that used to close the page came off on 2026-12-14 — the client
+  has no mailing service to post an address to, and the form swallowed
+  every address it was given (`DECISIONS.md` 26).
 - `/shop`: search, family / gender / occasion / price / in-stock filters, four
   sorts, pagination, partial reloads that preserve scroll and state.
 - `/products/{slug}`: gallery, size picker, live price, fragrance pyramid, story,

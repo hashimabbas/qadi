@@ -20,10 +20,27 @@ class ProductMedia
         'image/avif',
     ];
 
+    /**
+     * Every uploader below is pinned to the `public` disk.
+     *
+     * Filament does not ask media-library where to put a file. A
+     * `SpatieMediaLibraryFileUpload` with no `disk()` falls back to
+     * `config('filament.default_filesystem_disk')`, which is
+     * `env('FILESYSTEM_DISK', 'local')` — and `local` is
+     * `storage/app/private`, which no URL can reach. Media-library's own
+     * default is `public`, so seeded images landed correctly and every
+     * image staff uploaded landed somewhere the storefront answers 403
+     * for. Pinned here rather than by changing the Filament default,
+     * because that default also places exports, and an export of orders
+     * carries customer addresses — it belongs on a private disk.
+     */
+    private const DISK = 'public';
+
     public static function gallery(): SpatieMediaLibraryFileUpload
     {
         return SpatieMediaLibraryFileUpload::make('gallery')
             ->hiddenLabel()
+            ->disk(self::DISK)
             ->collection('gallery')
             ->multiple()
             ->reorderable()
@@ -61,6 +78,7 @@ class ProductMedia
     {
         return SpatieMediaLibraryFileUpload::make($collection)
             ->hiddenLabel()
+            ->disk(self::DISK)
             ->collection($collection)
             ->image()
             ->imageEditor()
@@ -72,6 +90,7 @@ class ProductMedia
     {
         return SpatieMediaLibraryFileUpload::make('banner')
             ->hiddenLabel()
+            ->disk(self::DISK)
             ->collection('banner')
             ->image()
             ->imageEditor()

@@ -355,3 +355,74 @@ an email with a bottle shot in it, an `og:image`, a feed. None exists
 today, and when one does it builds its own absolute URL from the request
 or from `APP_URL` at that point, which is the right place for the
 decision anyway: only that caller knows which host the reader will use.
+
+### 26. The newsletter signup came off the home page
+
+**2026-12-14.** The home page closed on a "Join the House" block: an email
+field, a Subscribe button, and a promise of "new arrivals and private events".
+Behind it was `onSubmit={(event) => event.preventDefault()}` and nothing else —
+no route, no controller, no table. A visitor typed their address, pressed the
+button, and it went nowhere. `ROADMAP.md` carried this as an open question for
+the client; the answer, given today, is that QADI has no mailing service to
+post an address to.
+
+So it is gone rather than wired to a `subscribers` table. Storing addresses
+with no way to send to them collects personal data the house cannot use, and
+the button would still be making a promise nobody is in a position to keep —
+a form that lies to a visitor is worse than no form. The `home.newsletter.*`
+keys are out of `lang/{ar,en}/storefront.php` too, so nothing is left to
+mislead the next session into thinking the feature half-exists.
+
+If the client signs up for a list later, this is a new build, not a revert: a
+route, validation, a double opt-in, and the provider's API.
+
+### 27. Image uploaders name their disk; the Filament default is left alone
+
+**2026-12-14.** Each `SpatieMediaLibraryFileUpload` in the panel carries
+`->disk('public')` — three in `ProductMedia`, one in `FragranceNoteForm`.
+
+They had none, so Filament used `config('filament.default_filesystem_disk')`,
+which is `env('FILESYSTEM_DISK', 'local')`, and `local` is
+`storage/app/private`. Nothing serves that path. Six pictures the client
+uploaded sat there returning 403 while the seeded ones, which take
+media-library's own `public` default, rendered — so the bug could only
+appear once somebody used the admin, which is the one path no seeder walks.
+
+The one-line alternative was to set `filament.default_filesystem_disk` to
+`public` and let every uploader inherit it. Rejected: that key also places
+Filament's exports, and the orders table carries names, phone numbers and
+street addresses. A config that makes images reachable should not quietly
+make an export of customer data reachable too. Four explicit calls are more
+to keep in step, and `MediaDiskTest` is what keeps them there — it drives
+all four fields with the default forced back to `local`.
+
+`qadi:rescue-media` repairs rows written before this. It moves the original,
+re-points `disk` and `conversions_disk`, empties `generated_conversions` so
+nothing is claimed before it exists, and regenerates. The private copy stays
+until a human deletes it: the client cannot re-upload what a failed move
+loses.
+
+### 28. The product banner is drawn, and it is decorative
+
+**2026-12-14.** `/products/{slug}` opens on the fragrance's `banner` image
+when it has one: full-bleed, behind the transparent header, fading into the
+page at both edges.
+
+It had been sent to the browser and declared in `types/catalog.ts` since the
+collection was added, and no component ever read it. The client uploaded a
+wide campaign shot, the prop arrived, and the page dropped it — found only
+by grepping `resources/js/` for the word. A props test cannot catch that
+shape of bug: the payload was correct the whole time. `ProductBannerTest`
+asserts on the server-rendered `<img>` instead, and tells the two apart by
+the slashes — the `data-page` JSON escapes them, the markup does not.
+
+Decorative (`alt=""`, `aria-hidden`), because the name it illustrates is
+the `h1` immediately below; announcing it would say the fragrance twice.
+That also keeps an untranslated English string out of the component.
+
+It reuses `animate-pan`, the slow drift written for the home hero: a still
+photograph stretched full-bleed reads as a flat backdrop, and the client's
+images are not large enough to hold up sharp at that width. The section's
+top padding drops from `pt-28` to `pt-14` when a banner is present — the
+band already supplies the space the fixed header needs, and keeping both
+left a gap above the name.

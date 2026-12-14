@@ -98,15 +98,6 @@ return [
             'gift_title' => 'Gift Guide',
             'gift_body' => 'Elegant packaging and hand-picked pairings for every occasion.',
         ],
-
-        'newsletter' => [
-            'eyebrow' => 'Join the House',
-            'title' => 'Be the first to discover new releases',
-            'email' => 'Email address',
-            'placeholder' => 'your@email.com',
-            'subscribe' => 'Subscribe',
-            'note' => 'No spam — only new arrivals and private events.',
-        ],
     ],
 
     'about' => [

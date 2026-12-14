@@ -33,6 +33,10 @@ class FragranceNoteForm
                 ->schema([
                     SpatieMediaLibraryFileUpload::make('image')
                         ->hiddenLabel()
+                        // Filament would otherwise use its own default disk,
+                        // `local`, which is storage/app/private and serves no
+                        // URL — see ProductMedia::DISK for the whole story.
+                        ->disk('public')
                         ->collection('image')
                         ->image()
                         ->imageEditor()

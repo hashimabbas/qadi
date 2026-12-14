@@ -20,7 +20,6 @@ import { ProductCard } from '@/components/storefront/product-card';
 import { Reveal } from '@/components/storefront/reveal';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { useTranslations } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import type { ProductCard as ProductCardData } from '@/types/catalog';
 
 interface Props {
@@ -37,7 +36,6 @@ export default function Welcome({ featured }: Props) {
             <Story />
             <Collection products={featured.data} />
             <Pillars />
-            <Newsletter />
             <BagBarSpacer />
             <BagBar />
         </StorefrontLayout>
@@ -326,57 +324,6 @@ function Pillars() {
                     ))}
                 </div>
             </div>
-        </section>
-    );
-}
-
-/* ------------------------------------------------------------------ */
-
-function Newsletter() {
-    const { t } = useTranslations();
-
-    return (
-        <section className="relative overflow-hidden py-24">
-            <div
-                aria-hidden="true"
-                className="absolute inset-0 -z-10 bg-[image:var(--gradient-field)] opacity-70"
-            />
-            <LatticeBackdrop className="-z-10 opacity-[0.05]" />
-
-            <Reveal className="mx-auto max-w-2xl px-5 text-center sm:px-8">
-                <Eyebrow>{t('home.newsletter.eyebrow')}</Eyebrow>
-                <h2 className="mt-5 text-[clamp(1.6rem,3.2vw,2.4rem)] leading-tight font-light text-sand">
-                    {t('home.newsletter.title')}
-                </h2>
-                <form
-                    className="mt-9 flex flex-col gap-3 sm:flex-row"
-                    onSubmit={(event) => event.preventDefault()}
-                >
-                    <label className="sr-only" htmlFor="newsletter-email">
-                        {t('home.newsletter.email')}
-                    </label>
-                    <input
-                        id="newsletter-email"
-                        type="email"
-                        required
-                        placeholder={t('home.newsletter.placeholder')}
-                        className={cn(
-                            'h-12 flex-1 rounded-sm border border-gold/25 bg-midnight/60 px-4',
-                            'text-sand placeholder:text-sand/35',
-                            'transition-colors outline-none focus:border-gold',
-                        )}
-                    />
-                    <button
-                        type="submit"
-                        className="h-12 rounded-sm bg-[image:var(--gradient-gold)] px-8 text-[0.78rem] font-semibold tracking-[0.2em] text-midnight uppercase transition-opacity hover:opacity-90"
-                    >
-                        {t('home.newsletter.subscribe')}
-                    </button>
-                </form>
-                <p className="mt-4 text-xs text-sand/40">
-                    {t('home.newsletter.note')}
-                </p>
-            </Reveal>
         </section>
     );
 }

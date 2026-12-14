@@ -113,7 +113,16 @@ export default function ProductShow({ product, related }: Props) {
                 )}
             </Head>
 
-            <section className="relative overflow-hidden pt-28 pb-20">
+            {product.banner && <Banner src={product.banner} />}
+
+            <section
+                className={cn(
+                    'relative overflow-hidden pb-20',
+                    // The banner already carries the space the fixed header
+                    // needs; without one the section has to make its own.
+                    product.banner ? 'pt-14' : 'pt-28',
+                )}
+            >
                 <div
                     aria-hidden="true"
                     className="absolute inset-0 -z-20 bg-[image:var(--gradient-field)]"
@@ -349,6 +358,49 @@ function Gallery({
                     ))}
                 </div>
             )}
+        </div>
+    );
+}
+
+/**
+ * The wide campaign photograph, full-bleed above the fragrance.
+ *
+ * Decorative: `aria-hidden` and an empty `alt`, because the name it
+ * illustrates is the `h1` directly beneath it — a screen reader that
+ * announced the picture would say it twice.
+ *
+ * It sits behind the fixed header on purpose, which is why the image is
+ * darkened at the top: the navigation is transparent until the page is
+ * scrolled, and gold on a pale photograph is unreadable.
+ */
+function Banner({ src }: { src: string }) {
+    return (
+        <div className="relative isolate -mb-px h-[clamp(14rem,34vw,26rem)] overflow-hidden">
+            <img
+                src={src}
+                alt=""
+                aria-hidden="true"
+                // Above the fold and the largest thing on screen, so it is
+                // fetched ahead of the gallery rather than after it.
+                fetchPriority="high"
+                className="absolute inset-0 size-full animate-pan object-cover opacity-80"
+            />
+
+            {/* Three passes, each doing one job: the house tint over the
+                photograph, a dark top for the header to sit on, and a
+                fade into the page so the band has no bottom edge. */}
+            <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-[image:var(--gradient-field)] opacity-55 mix-blend-multiply"
+            />
+            <div
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-midnight to-transparent"
+            />
+            <div
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-midnight to-transparent"
+            />
         </div>
     );
 }
