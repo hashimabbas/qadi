@@ -1224,3 +1224,160 @@ uploaders and the product page have now been looked at by somebody, which is
 how both bugs above arrived. **The pyramid's medallion row still has not
 been**: it sits below the fold of the screenshot that found the blank bottle
 shot. It is the one piece of this work nobody has confirmed with their eyes.
+
+---
+
+## Session — 2026-12-14 — the pictures that were there all along
+
+Three things the client asked for, and one of them was not the bug it looked
+like.
+
+### The newsletter came off the home page
+
+"Join the House · Be the first to discover new releases", an email field and a
+Subscribe button. Behind them: `onSubmit={(event) => event.preventDefault()}`
+and nothing else. No route, no controller, no table. A visitor typed their
+address, pressed the button, and it went nowhere.
+
+`ROADMAP.md` had carried this as open question 6 for the client, and the answer
+came today: the house has no mailing service. So it is gone rather than wired
+to a `subscribers` table — storing addresses nobody can send to collects
+personal data the house cannot use, behind a button still promising to write.
+The `home.newsletter.*` keys went with it, so nothing is left to suggest the
+feature half-exists. `DECISIONS.md` 26.
+
+### Six images uploaded, three slots black — and every conversion was fine
+
+The client's screenshot of `/products/oud-royale`: five gallery thumbnails,
+three of them empty. It reads exactly like the queued-conversion trap found
+the day before, and it was not that. Every conversion existed, on disk and in
+`generated_conversions`. `file_exists($media->getPath())` returned **true**
+for all six.
+
+They answered **403**, not 404. The files were on the wrong disk.
+
+`SpatieMediaLibraryFileUpload` is a Filament field before it is a
+media-library one. Given no `disk()`, it takes
+`config('filament.default_filesystem_disk')` — `env('FILESYSTEM_DISK',
+'local')` — and `local` is `storage/app/private`, which `public/storage` does
+not point at. Media-library's own `disk_name` defaults to `public` and was
+never consulted.
+
+So the two ways a picture enters this app disagreed, and **the split is why it
+stayed hidden**: seeders call `->toMediaCollection()`, take `public`, and
+work. Staff uploads went through Filament, took `local`, and 403'd. Every demo
+image is seeded, so the storefront looked right on a fresh machine and broke
+only for the client — the one path no test and no seeder walks.
+
+The four uploaders now name their disk. **Not** fixed by changing
+`filament.default_filesystem_disk`, which is one line and would have covered
+every future uploader too: that key also places Filament's exports, and the
+orders table carries names, phone numbers and street addresses. A config that
+makes images reachable must not quietly make an export of customer data
+reachable.
+
+`php artisan qadi:rescue-media` repairs rows written before the fix — moves
+the original, re-points `disk` and `conversions_disk`, empties
+`generated_conversions` so nothing is claimed before it exists, regenerates.
+It leaves the private copy behind: a half-finished move must not lose a file
+the client cannot upload again. `--dry-run` lists first. Run here on the four
+stranded rows, then the queue drained by hand for the two queued sizes.
+
+`TRAPS.md`, `DECISIONS.md` 27.
+
+### What the suite was asking, and what it was not
+
+`FragranceNoteImageTest` faked the `public` disk, uploaded, and asserted
+`hasMedia('image')` — true no matter where the bytes went. The question was
+whether a picture was attached. Nobody asked where.
+
+`MediaDiskTest` forces `filament.default_filesystem_disk` back to `local`,
+fakes **both** disks, and asserts the row's `disk` and that `local` is empty.
+Faking only `public` is not enough: a write to a real `local` succeeds
+quietly — and did, repeatedly. `storage/app/private/1` and `/2` held forty-odd
+111-byte PNGs when this session opened, droppings from every past run of the
+note test. They are gone with the rest.
+
+The guard was checked by removing the fix and watching it fail, not by
+watching it pass.
+
+### The sixth image was never drawn at all
+
+Six uploaded, five in the gallery strip — because `banner` is not a gallery
+slot. It had been sent to the browser and declared in `types/catalog.ts` since
+the collection was added, and **no component ever read it**. Found by grepping
+`resources/js/` for the word, not by any test: the payload was correct the
+whole time it showed nothing.
+
+`/products/{slug}` now opens on it when there is one — full-bleed behind the
+transparent header, the house tint over it, dark at the top so the gold
+navigation stays readable, fading into the page at the bottom so the band has
+no edge. It reuses `animate-pan`, the slow drift written for the home hero: a
+still photograph stretched that wide reads as a flat backdrop, and the client's
+images are not large enough to hold up sharp. Decorative — `alt=""`,
+`aria-hidden` — because the name it illustrates is the `h1` directly beneath.
+The section's top padding drops from `pt-28` to `pt-14` when a banner is
+present; the band already supplies the space the fixed header needs.
+
+`ProductBannerTest` asserts on the server-rendered `<img>`, and tells it from
+the prop by the slashes: `data-page` escapes them, the markup does not. Also
+checked by removing the render and watching it fail. `DECISIONS.md` 28.
+
+### The footer's icons point at the house now
+
+Two of them had pointed at `instagram.com` and `facebook.com` themselves since
+the footer was built — links that went somewhere, just not to QADI. The client
+sent the real handles.
+
+**Six, not three.** A separate account per country: Sudan where the house
+began, Egypt where it trades. Egypt leads, because this shop ships inside
+Egypt only. Each row is prefixed with its country rather than merged into one
+strip of six marks — the two Instagram handles differ by a single dot,
+`qadifragrance` against `qadi.fragrance`, and nothing on an icon says which is
+which. Every link's accessible name is "QADI on :network, :country" in both
+languages; without one a screen reader reads six links called "link".
+
+The URLs arrived carrying `igsi`, `_t`, `rdid` and `share_url` — one-time
+parameters from whichever phone copied the link. They expire, so the link
+would rot quietly, and they describe the person who shared rather than the
+house. Stripped to the canonical profile address; `SocialLinksTest` asserts
+none came back.
+
+Lucide dropped brand glyphs and keeps only Instagram and Facebook, so TikTok
+is drawn in `social-icons.tsx` at the same weight. `aria-label="Email"` was
+English written into a component, which the house rules forbid; it comes from
+`lang/` now. `DECISIONS.md` 29.
+
+### Still the client's word, and still unseen
+
+The test does **not** call the networks. A suite that fetched Instagram would
+be slow, flaky, and would tell them whenever anyone ran it, so it asserts the
+links are rendered and spelled as given — not that the accounts exist.
+
+And **nothing in this session was looked at**. No browser was available to it:
+every claim above rests on the served HTML, the status codes and the suite.
+The banner's height, the strength of its gradients and the alignment of the
+two social rows are the pieces most likely to need a nudge once somebody opens
+the page.
+
+### Where the open questions stand
+
+Question 6, the newsletter, is **closed** — the form is gone. Question 5 is
+**half** closed: the handles are in, `hello@qadi.com` is still the address
+printed on the brand book with nothing confirming anyone reads it. The
+**WhatsApp number is still coming** — the client was waiting on it when the
+handles arrived, and it lands in question 2, where the number on this machine
+carries a Sudanese country code for a house trading in Egypt.
+
+The trap count written into `CLAUDE.md` was wrong for the second time — "three"
+once, then "twenty-one". It is thirty-three now, and the line says so. The
+commit message on `0ccdd02` cites "TRAPS.md 34 and 35" and should not, twice
+over: the entries in that file are headings and carry no numbers at all, and
+this session added **one** of them — "Filament never asks media-library which
+disk to use". Read the file, not that reference. Three sessions have now
+miscounted this file in three different ways, which is the argument for never
+writing the figure anywhere but here.
+
+252 tests, 1,674 assertions. The storefront driven over HTTP against MySQL in
+both languages: every image URL 200, six social links and six distinct
+accessible names on every page, no placeholder surviving anywhere.
