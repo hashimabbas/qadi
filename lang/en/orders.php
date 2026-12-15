@@ -23,7 +23,7 @@ return [
         'rejected' => 'Not received',
     ],
 
-    'invalid_phone' => 'Enter an Egyptian mobile number, for example 01012345678.',
+    'invalid_phone' => 'Enter a mobile number: an Egyptian one like 01012345678, or any other with its country code, like +249912345678.',
 
     'placed' => 'Your order :number has been placed.',
     'transfer_noted' => 'Thank you — we will confirm your transfer shortly.',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\ContactTopic;
+use App\Rules\MobilePhone;
 use App\Support\Settings;
 use App\Support\WhatsApp;
 use Database\Factories\ContactMessageFactory;
@@ -92,13 +93,13 @@ class ContactMessage extends Model
      * A WhatsApp link to the *customer*, pre-filled with nothing.
      *
      * The shop answers on WhatsApp, and retyping a phone number into a
-     * phone is how a manager answers the wrong person. Egyptian mobiles
-     * are stored as `01XXXXXXXXX`; WhatsApp wants a country code and no
-     * leading zero.
+     * phone is how a manager answers the wrong person. `MobilePhone`
+     * knows the two shapes a stored number comes in and which of them is
+     * missing its country code.
      */
     public function whatsappUrl(): string
     {
-        return WhatsApp::link('20'.ltrim($this->phone, '0'));
+        return WhatsApp::link(MobilePhone::dialled($this->phone));
     }
 
     /**

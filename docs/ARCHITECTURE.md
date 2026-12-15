@@ -169,8 +169,10 @@ reference is nullable and nothing is displayed through it.
   customer. A bag that changed while the checkout form was open is sent back to
   the cart — quietly placing a smaller order would be a different deal.
 - **Guest checkout.** No account; the order carries its own copy of who to
-  deliver to. The phone is required and normalised to `01XXXXXXXXX` so one
-  customer is not three to a search box. Email is optional, so the confirmation
+  deliver to. The phone is required and normalised by `App\Rules\MobilePhone`
+  so one customer is not three to a search box: Egyptian numbers to
+  `01XXXXXXXXX`, anything else to `+<code><number>`. A foreign number is a
+  customer, not an error — `DECISIONS.md` 30. Email is optional, so the confirmation
   page has to stand alone: it is reachable by the UUID token in its URL, by a
   signed-in owner, or by the session having proved itself — and is a **404** to
   anyone else, because order numbers are sequential and confirming one exists

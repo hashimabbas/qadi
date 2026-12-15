@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderSummaryResource;
 use App\Models\Order;
-use App\Rules\EgyptianPhone;
+use App\Rules\MobilePhone;
 use App\Support\Locale;
 use App\Support\PlacedOrders;
 use Illuminate\Http\RedirectResponse;
@@ -63,12 +63,12 @@ class OrderLookupController extends Controller
     public function lookup(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'phone' => ['required', 'string', new EgyptianPhone],
+            'phone' => ['required', 'string', new MobilePhone],
             'number' => ['nullable', 'string', 'max:24'],
         ]);
 
         // Validated, so `normalise` cannot return null here.
-        $phone = (string) EgyptianPhone::normalise($validated['phone']);
+        $phone = (string) MobilePhone::normalise($validated['phone']);
 
         $this->assertNotGrinding($phone);
 

@@ -481,3 +481,36 @@ Nothing in the suite calls Instagram, TikTok or Facebook — it would be
 slow, flaky, and would tell them whenever anyone ran the tests — so the
 test asserts the links are rendered and spelled as given, not that the
 accounts exist.
+
+### 30. A customer with a foreign number is a customer
+
+2026-12-15. `EgyptianPhone` accepted `01[0125]XXXXXXXX` and refused
+everything else, including `+971501234567` — there was a test asserting the
+refusal, named for it, green. It had looked like input validation. It was a
+sales policy: a Sudanese buyer holding a Sudanese line could not finish a
+checkout at a Sudanese house's shop, and the message they were given,
+"Enter an Egyptian mobile number", told them the shop was not for them.
+`BRIEF.md` 91 — "is the site for Egypt alone?" — had never been answered,
+and the strict rule quietly answered it the wrong way.
+
+The rule is now `App\Rules\MobilePhone`. What it refuses is a number
+nobody could dial, never a number from elsewhere.
+
+**Two stored shapes, and that is deliberate.** Egyptian numbers keep
+`01XXXXXXXXX`; everything else keeps `+<code><number>`. A single E.164
+column was the tidier answer and was not taken: `+201012345678` is not what
+the courier's sheet says, not what a manager types into the admin's search
+box, and a `LIKE` for `0101…` would stop finding its own orders. Nine in
+ten numbers are Egyptian and the local shape is the one the shop reads in.
+
+**A bare number with no country code is refused, and this is the one piece
+of friction kept on purpose.** `0912345678` is an ordinary Sudanese mobile
+and an ordinary Egyptian typo in the same ten digits; nothing distinguishes
+them, and the shop guessing means a courier ringing a stranger. So the
+checkout hint asks for the code before the field is typed in, in both
+languages, rather than only the error asking after.
+
+`MobilePhone::dialled()` is where a stored number becomes a dialling
+string. `ContactMessage::whatsappUrl()` had built one by hand as
+`'20'.ltrim($phone, '0')`, which is correct for every number the old rule
+would accept and wrong for every number it would not.

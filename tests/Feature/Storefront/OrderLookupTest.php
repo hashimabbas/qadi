@@ -190,6 +190,15 @@ class OrderLookupTest extends TestCase
             ->assertSessionHasErrors('phone');
     }
 
+    /** A buyer who ordered on a Sudanese number finds the order on it. */
+    public function test_a_foreign_number_finds_its_own_order(): void
+    {
+        $order = $this->order('+249912345678');
+
+        $this->post('/orders/track', ['phone' => '+249 91 234 5678'])
+            ->assertRedirect('/orders/'.$order->number);
+    }
+
     /**
      * One phone number cannot be ground down from a rented address list.
      *

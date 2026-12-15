@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Enums\ContactTopic;
-use App\Rules\EgyptianPhone;
+use App\Rules\MobilePhone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
 
@@ -30,7 +30,7 @@ class StoreContactMessageRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'min:3', 'max:120'],
-            'phone' => ['required', 'string', new EgyptianPhone],
+            'phone' => ['required', 'string', new MobilePhone],
             'email' => ['nullable', 'email:rfc', 'max:160'],
             'topic' => ['required', new Enum(ContactTopic::class)],
 
@@ -50,7 +50,7 @@ class StoreContactMessageRequest extends FormRequest
     protected function passedValidation(): void
     {
         $this->merge([
-            'phone' => EgyptianPhone::normalise((string) $this->input('phone')),
+            'phone' => MobilePhone::normalise((string) $this->input('phone')),
         ]);
     }
 

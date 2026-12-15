@@ -325,7 +325,8 @@ and should either be built or removed from `site-footer.tsx`:
 
 - `orders` + `order_items`: every price, name, size and box choice **frozen**
   at purchase. An order never reads the catalogue again.
-- Guest checkout, no account: phone required and normalised to `01XXXXXXXXX`,
+- Guest checkout, no account: phone required and normalised (`01XXXXXXXXX`
+  in Egypt, `+<code><number>` elsewhere),
   email optional, consent to how the details are used required.
 - Stock decremented inside a locked transaction — the cart's `reconcile()` is
   advisory, this is the authority. A bag that changed under the customer is

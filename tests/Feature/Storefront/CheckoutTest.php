@@ -189,13 +189,40 @@ class CheckoutTest extends TestCase
         $this->assertNull(Order::query()->firstOrFail()->customer_email);
     }
 
-    public function test_a_landline_or_a_foreign_number_is_refused(): void
+    /**
+     * The house is Sudanese and so are many of its buyers. A number the
+     * courier can ring is the requirement; an Egyptian number is not.
+     */
+    public function test_a_foreign_number_with_its_country_code_is_accepted(): void
+    {
+        $variant = $this->variant(stock: 9);
+        $this->governorate();
+
+        foreach (['+249 91 234 5678', '00249912345678'] as $phone) {
+            $this->post('/cart', ['variant' => $variant->id]);
+            $this->post('/checkout', $this->details(['customer_phone' => $phone]))
+                ->assertRedirect();
+        }
+
+        $this->assertSame(
+            ['+249912345678'],
+            Order::query()->pluck('customer_phone')->unique()->values()->all(),
+        );
+    }
+
+    /**
+     * What is refused is a number nobody could dial, not a number from
+     * somewhere else. `0912345678` is a Sudanese mobile and an Egyptian
+     * typo in the same digits, and with no country code in front of it
+     * the shop would be guessing which.
+     */
+    public function test_a_number_that_cannot_be_dialled_is_refused(): void
     {
         $variant = $this->variant();
         $this->governorate();
         $this->post('/cart', ['variant' => $variant->id]);
 
-        foreach (['0223456789', '+971501234567', '0191234567'] as $phone) {
+        foreach (['0223456789', '0912345678', '0191234567', '12345'] as $phone) {
             $this->post('/checkout', $this->details(['customer_phone' => $phone]))
                 ->assertSessionHasErrors('customer_phone');
         }

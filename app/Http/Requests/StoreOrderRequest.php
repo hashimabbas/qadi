@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Enums\PaymentMethod;
-use App\Rules\EgyptianPhone;
+use App\Rules\MobilePhone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
@@ -29,7 +29,7 @@ class StoreOrderRequest extends FormRequest
     {
         return [
             'customer_name' => ['required', 'string', 'min:3', 'max:120'],
-            'customer_phone' => ['required', 'string', new EgyptianPhone],
+            'customer_phone' => ['required', 'string', new MobilePhone],
             'customer_email' => ['nullable', 'email:rfc', 'max:160'],
 
             'governorate' => [
@@ -57,7 +57,7 @@ class StoreOrderRequest extends FormRequest
     protected function passedValidation(): void
     {
         $this->merge([
-            'customer_phone' => EgyptianPhone::normalise((string) $this->input('customer_phone')),
+            'customer_phone' => MobilePhone::normalise((string) $this->input('customer_phone')),
         ]);
     }
 

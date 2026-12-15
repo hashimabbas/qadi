@@ -105,6 +105,23 @@ class ContactTest extends TestCase
         );
     }
 
+    /**
+     * A foreign number keeps its country code, and the WhatsApp link the
+     * manager clicks is built from that and not from a guessed `20`.
+     */
+    public function test_a_foreign_number_keeps_its_country_code(): void
+    {
+        $this->post('/contact', [...$this->valid, 'phone' => '00249 91 234 5678']);
+
+        $message = ContactMessage::query()->sole();
+
+        $this->assertSame('+249912345678', $message->phone);
+        $this->assertSame(
+            'https://api.whatsapp.com/send?phone=249912345678',
+            $message->whatsappUrl(),
+        );
+    }
+
     public function test_an_email_is_optional_but_a_phone_is_not(): void
     {
         $this->post('/contact', [...$this->valid, 'email' => null])
