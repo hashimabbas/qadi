@@ -9,6 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
 /**
@@ -37,6 +38,7 @@ class Preflight extends Command
     {
         $this->assets();
         $this->storage();
+        $this->pictures();
         $this->database();
         $this->shop();
         $this->environment();
@@ -160,6 +162,44 @@ class Preflight extends Command
                 ? $this->passed($path, 'writable')
                 : $this->failed($path, 'not writable; Laravel cannot cache, log or hold a session');
         }
+    }
+
+    /**
+     * A real picture, fetched the way a browser fetches it.
+     *
+     * `public/storage` can be a perfectly good symlink and every bottle
+     * still answer 404: on a shared host the served folder is
+     * `public_html`, and a link made in the app's own `public/` points at
+     * the right file from a folder nobody is serving. The link has to be
+     * where the document root is.
+     */
+    private function pictures(): void
+    {
+        $media = Media::query()->orderBy('id')->first();
+
+        if ($media === null) {
+            $this->warned('pictures', 'none in the database yet');
+
+            return;
+        }
+
+        $url = $media->getUrl();
+        $absolute = str_starts_with($url, 'http')
+            ? $url
+            : rtrim((string) config('app.url'), '/').$url;
+
+        try {
+            $response = Http::timeout(5)->get($absolute);
+        } catch (Throwable) {
+            $this->warned('pictures', 'could not fetch '.$url.' to check it');
+
+            return;
+        }
+
+        $response->successful()
+            ? $this->passed('pictures', 'served from '.$url)
+            : $this->failed('pictures', $url.' answers '.$response->status()
+                .'. The storage link has to be in the folder the host serves — `public_html/storage`, not the app\'s own `public/storage`.');
     }
 
     private function database(): void

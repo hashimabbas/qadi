@@ -206,10 +206,24 @@ which is a symlink:
 php artisan storage:link
 ```
 
+**The link has to be in the folder the host serves.** `storage:link` makes
+it inside the app's own `public/`, which is right only when the domain
+points there. In the `public_html` layout that link is in a folder nobody
+serves and every picture answers 404 while the link itself is perfectly
+good — found on the client's first deploy, 2026-12-15. There, make it by
+hand instead:
+
+```bash
+ln -s /home/<user>/qadi/storage/app/public /home/<user>/public_html/storage
+```
+
 Without a terminal, make the symlink in cPanel's file manager, or — if the
 host forbids symlinks — copy `storage/app/public` to `public_html/storage`
 and remember that any picture uploaded in the admin afterwards will not
 appear until it is copied again. The symlink is worth asking support for.
+
+`php artisan qadi:preflight` fetches a real picture over HTTP, so it tells
+you which of the two you have.
 
 Upload `storage/app/public` itself with the rest of the files; it is 2.3 MB
 and the `media` rows in the export point at exactly those names.

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Governorate;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Role;
@@ -89,6 +91,29 @@ class PreflightTest extends TestCase
 
         $this->artisan('qadi:preflight')
             ->expectsOutputToContain('branding')
+            ->assertFailed();
+    }
+
+    /**
+     * A picture is checked by fetching it, not by trusting the link.
+     *
+     * `public/storage` can be a perfectly good symlink while every bottle
+     * answers 404, because the host serves `public_html` and the link was
+     * made in the app's own `public/`. Only the URL knows.
+     */
+    public function test_a_picture_the_site_will_not_serve_fails_the_check(): void
+    {
+        $this->admin();
+
+        $product = Product::factory()->create();
+        $product->addMedia(UploadedFile::fake()->image('bottle.png', 40, 40))
+            ->preservingOriginal()
+            ->toMediaCollection('gallery');
+
+        Http::fake(['*storage*' => Http::response('', 404), '*' => Http::response('', 200)]);
+
+        $this->artisan('qadi:preflight')
+            ->expectsOutputToContain('pictures')
             ->assertFailed();
     }
 
