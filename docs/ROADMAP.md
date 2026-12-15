@@ -1,11 +1,33 @@
 # Roadmap
 
-Status as of **2026-12-14**. Keep this file honest: it is the first thing read
+Status as of **2026-12-15**. Keep this file honest: it is the first thing read
 each session, and a wrong line here costs more than a missing one.
 
 ---
 
 ## Start here, next session
+
+> ### The shop is live
+>
+> **`https://qadi-perfumes.com`, 2026-12-15.** The client uploaded it from the
+> bundle built on the dev machine; no session has ever had access to the host.
+> The storefront, the admin, the catalogue, the pictures and `/shop` all work
+> there, confirmed by the client.
+>
+> Run `php artisan qadi:preflight` **on the host** before believing anything
+> about it. `docs/DEPLOY.md` is the whole procedure; `TRAPS.md` has the two
+> things that broke on the real host and could not break here — `ext-intl`
+> off, which takes down `/shop` alone, and a storage symlink made in the
+> app's own `public/` while the host serves `public_html`.
+>
+> **Left with the client:** the two cron lines (`schedule:run`, and
+> `queue:work --stop-when-empty`, without which an uploaded picture never
+> gets its resized copies), a look at the live site with their own eyes, and
+> a test order deleted so the first real one is QD-10001.
+>
+> **A change deployed later** is: build here, upload the changed files **with
+> `public/build`**, then `migrate --force` and `optimize:clear` there. Never
+> `migrate:fresh`. `public/hot` must never travel.
 
 **Everything through phase 12 is built**: catalogue, cart, the gift box,
 checkout and orders, the storefront in English and Arabic, the two legal pages,

@@ -1493,3 +1493,132 @@ should never have been written anywhere but there.
 
 279 tests, 1,710 assertions, every static check clean. Both commits are
 pushed to `origin/main`.
+
+### Sudan became a place the shop delivers to
+
+The client sells to Sudan at a rate of its own and does not want its states
+listed. `governorates` holds two kinds of row now, told apart by a `country`
+column with `App\Enums\ShippingCountry` as its closed list: Egypt
+governorate by governorate, because the courier prices it that way, and a
+whole country at one flat rate otherwise. The table keeps its name —
+renaming it would move `governorate_id` on every order ever placed to buy
+what a column already buys — so the _words_ changed instead: "Governorate or
+country" in the field, "Destinations" in the admin, `destinations` in the
+Inertia prop. `DECISIONS.md` 31.
+
+The select groups by country. Ungrouped, "Sudan — EGP 500" sat among the
+governorates and read as one of them.
+
+It ships switched **off**, because the client has no rate for it yet. The
+seeder has refused to invent one since Matrouh and New Valley were left
+unlisted: an order the shop cannot cost is worse than an order it cannot
+take. Cash on delivery stays available everywhere — asked directly, the
+client said both methods apply.
+
+The cart and the checkout had each built the destination list in a private
+method of its own, which had to agree and nothing made it. One
+`ShippingDestinationResource` now.
+
+### The cart was not recognisable as a cart
+
+The client's own report: customers were not finishing orders. Three things
+were wrong at once and only the first was visible.
+
+`ShoppingBag` is a handbag with a handle and at 18px in a dark header it
+reads as a briefcase; `ShoppingCart` is the one shape a shopper recognises
+without being taught. The pill is labelled now as well as drawn, once the
+cart holds something. And the whole storefront said "bag" and «الحقيبة» —
+defensible in English, not what an Arabic shopper calls it, and the client's
+own word twice over was «السلة». One concept, one word per language, and it
+is the word on the glyph.
+
+The toast said what had happened and not what to do: it reads "Added to your
+cart. Open the cart to complete your order." and carries a button to the
+cart in the page's own language. `DECISIONS.md` 32.
+
+### Laravel's logo was in the tab, and its name in the title
+
+For three weeks. `APP_NAME` was never changed from the starter kit's
+default, `VITE_APP_NAME` inherits it, and `public/` still held the kit's
+three icons. It is the first thing a customer sees of the house and the one
+part of the window a page does not draw, which is why no test caught it.
+
+`public/favicon.svg` is the same `QadiMark` the header draws, lifted from
+the component with its transforms intact. The raster sizes and the 1200×630
+card were rendered from those same paths, so none can drift from the
+designer's artwork. The head carries `og:` and `twitter:` tags and a
+description in the page's own language, because an Inertia page gives a
+crawler a mount point and little else.
+
+Then the client sent a screenshot and the logo was still there — of the
+**admin** tab. Filament renders its own layout and emits no icon link at all
+unless a panel names one. And a favicon is cached harder than anything else
+a browser keeps, so every icon URL carries `?v=` from
+`App\Support\Brand::VERSION`. `DECISIONS.md` 33.
+
+### The shop was built as the host would receive it, and it was broken
+
+`qadi:content-dump` writes the catalogue, the pictures' rows, the shipping
+rates as the shop has edited them and the settings — and no orders, carts,
+contact messages or accounts. Twelve test orders on a live shop are sales
+the client did not make, and `Order::nextNumber()` counts from the last id,
+so they would have numbered the first real order QD-10013.
+`--with-schema --with-admin` makes a single file for a host with no
+terminal.
+
+Then the bundle itself was built — no dev dependencies, `APP_DEBUG` off, SSR
+off — and **driven over HTTP from that copy**. It served HTML at 200 and
+loaded no CSS and no JavaScript at all: `public/hot` had travelled with it.
+Vite writes it while `npm run dev` runs, git never carries it, an upload
+does, and with it present every page asks a dev server on the uploader's
+laptop for its assets. Nothing in the suite can see that file; only driving
+what will actually be uploaded can. `TRAPS.md`.
+
+The same run caught Sudan listed at 0.00 — free delivery to another country,
+decided by nobody — which the export had already carried. Both the export
+and the check refuse that now.
+
+### Live, and what the real host taught
+
+**The shop is up at `https://qadi-perfumes.com`.** The client uploaded it;
+this session had no access to the host and said so.
+
+Two failures came back, and both are now in `TRAPS.md` because both are the
+file's own subject — green suite, broken live:
+
+- `/shop` answered 500 while every other page worked. `ext-intl` was off,
+  which a shared host does by default, and `Money::format()` builds a
+  `NumberFormatter`. The shop prints its filter's price range even when the
+  catalogue is empty, so it is the one page that formats a price whatever
+  the data.
+- Every picture answered 404 while `storage:link` and the check both
+  reported a good link. They were truthful about the wrong folder: the host
+  serves `public_html` and the link was made inside the app's own `public/`.
+
+`qadi:preflight` was written for this session and changed twice because of
+it. It now fetches the icons and a real picture **over HTTP** rather than
+looking on disk — a disk check had already failed a site that was serving
+its favicon perfectly. It reports the hot file, the built assets, the
+storage link, writable directories, the database and its pending
+migrations, a destination listed at no charge, the WhatsApp number, an admin
+account, `APP_DEBUG`, `APP_KEY`, `APP_URL`, the three extensions, the queue
+and SSR, and exits non-zero on anything a customer would meet.
+
+### Where it stopped
+
+The storefront, the admin, the catalogue, the pictures and `/shop` all work
+on the host, confirmed by the client. Left for them, with the lines written
+out in `DEPLOY.md`: the two cron entries — `schedule:run` for the unpaid
+transfer sweep, and `queue:work --stop-when-empty` which is this shop's
+substitute for a worker, without which a picture uploaded in the admin never
+gets its resized copies — and a look at the live site with their own eyes,
+ending with a test order deleted so the first real one is QD-10001.
+
+Still waiting on the client: **the delivery rate to Sudan** and its window;
+the row is there and one number and one toggle list it. The bank account on
+the host is whatever they filled in, and nothing in the code can tell a real
+account from digits typed to see the page work.
+
+The trap count is **thirty-seven** — this session added three.
+
+304 tests, 1,843 assertions, every static check clean.

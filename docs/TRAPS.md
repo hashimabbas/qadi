@@ -429,6 +429,44 @@ only go wrong on a host: a missing `public/build`, an unlinked
 `public/storage`, pending migrations, `APP_DEBUG` on, a missing admin
 account, a destination listed at no charge.
 
+### `ext-intl` takes one page down and leaves the rest standing
+
+Found on the client's first deploy, 2026-12-15. `/shop` answered 500 on the
+host; the home page, the contact page, the legal pages and the whole admin
+panel worked. It reads as a bug in that one page, and the stack trace is
+sixty frames of middleware with the message scrolled off the top.
+
+`Money::format()` builds a `NumberFormatter`, which is `ext-intl`, and the
+extension is off by default on a good deal of shared hosting. The shop is
+the only page that formats a price **whatever the data**: it prints the
+filter's price range even when the catalogue is empty, so it fell over on a
+shop with no products in it yet.
+
+Nothing in the suite can see this — the dev machine has `intl`, and a test
+that skipped without it would be a test nobody notices. `qadi:preflight`
+names the extension, the page it takes down, and the cPanel menu that turns
+it on.
+
+### A perfect symlink in a folder nobody serves
+
+Same deploy. `php artisan storage:link` reported success, `qadi:preflight`
+reported `public/storage | linked`, and every bottle on the site answered 404.
+
+Both were telling the truth about the wrong folder. On a shared host the
+document root is `public_html`, and the app sits elsewhere; `storage:link`
+makes the link inside the app's own `public/`, which is served by nobody.
+The link has to be made where the document root is:
+
+```bash
+ln -s /home/<user>/qadi/storage/app/public /home/<user>/public_html/storage
+```
+
+The lesson is the one the icons taught an hour earlier in the same session:
+a disk check answers a question nobody asked. `qadi:preflight` now takes the
+first `media` row, builds the URL the page would build, and fetches it — and
+the icons are fetched the same way, after the check reported a missing
+favicon on a site that was serving one.
+
 ### A queued conversion is a URL to a file that is not there
 
 Found by the client, 2026-12-13, on `/products/oud-royale`: the three
