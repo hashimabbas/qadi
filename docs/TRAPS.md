@@ -407,6 +407,28 @@ tests and all three passed a number that already carried its code, so the
 class was never asked the question that mattered. A fixture written in the
 correct shape is a fixture that cannot catch the incorrect one.
 
+### `public/hot` makes a live shop load nothing, at HTTP 200
+
+Found while building the upload bundle, 2026-12-15. Vite writes
+`public/hot` while `npm run dev` runs, holding the dev server's address.
+`.gitignore` carries it, so git never does — and an FTP upload copies the
+folder as it stands. With that file present, `@vite` stops reading the
+build manifest and points every page at `http://[::1]:5173`: the shop
+answers 200, serves its HTML, and loads no CSS and no JavaScript at all.
+On the host that address is the uploader's own laptop, so it fails for
+everyone else and works for whoever uploaded it, if their dev server
+happens to be running.
+
+Nothing in the suite can see this. The file does not exist in a test run,
+the pages render, every assertion passes. It is visible only by driving a
+copy of what will actually be uploaded, which is why the bundle is built
+and driven before it leaves the machine.
+
+`php artisan qadi:preflight` fails on it, with the other things that can
+only go wrong on a host: a missing `public/build`, an unlinked
+`public/storage`, pending migrations, `APP_DEBUG` on, a missing admin
+account, a destination listed at no charge.
+
 ### A queued conversion is a URL to a file that is not there
 
 Found by the client, 2026-12-13, on `/products/oud-royale`: the three

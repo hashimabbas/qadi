@@ -74,7 +74,18 @@ tests/                # nothing on a live shop runs them
 storage/app/deploy/   # the database exports made in step 6
 storage/logs/*.log    # start the live shop with an empty log
 bootstrap/ssr/        # only if SSR stays off
+public/hot            # **delete it**. See below — it blanks the whole shop
+public/fonts-manifest.dev.json
 ```
+
+> `public/hot` is the one to check twice. Vite writes it while
+> `npm run dev` runs and git never carries it, so it is invisible to every
+> habit you have — and with it uploaded, every page asks a dev server on
+> **your** laptop for its CSS and JavaScript. The shop answers 200 and
+> renders nothing. `TRAPS.md` has it.
+
+Caches must not travel either: `bootstrap/cache/config.php` holds the
+database password of wherever it was built.
 
 And these, which git ignores but the shop cannot run without:
 
@@ -218,7 +229,15 @@ it, and the storefront shows holes where pictures should be.
 
 ```bash
 php artisan optimize        # config, routes and views cached
+php artisan qadi:preflight  # the check below, from the host itself
 ```
+
+`qadi:preflight` is the list in step 11 that a machine can answer: the
+`hot` file, the built assets, the storage link, writable directories, the
+database and its migrations, a destination listed at no charge, the
+WhatsApp number, an admin account, `APP_DEBUG`, `APP_KEY`, `APP_URL`, the
+three extensions, the queue and SSR. It exits non-zero on anything a
+customer would meet. It is not a substitute for opening the site.
 
 Without a terminal, skip it — the shop runs uncached, a little slower.
 Whenever you upload a change afterwards, run `php artisan optimize:clear`

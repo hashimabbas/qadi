@@ -46,7 +46,7 @@ These are settled. Do not reopen them without being asked to.
    A plain `LIKE` on a JSON column is case-sensitive in MySQL and
    case-insensitive in the SQLite test database. See `docs/TRAPS.md`.
 5. **A green test suite is not evidence.** Every bug in `docs/TRAPS.md` — all
-   thirty-four of them — shipped past one. (The count in this line has been
+   thirty-five of them — shipped past one. (The count in this line has been
    wrong twice, "three" and then "twenty-one", which is its own lesson:
    `TRAPS.md` is the tally, not a number written here.) After each feature, drive the real routes over HTTP
    against the live MySQL server before calling it done. If you could not see
@@ -92,6 +92,9 @@ php artisan db:seed --class=NoteImageSeeder     # draws the ten notes' pictures;
                         # skips any note that already has one, --force-art replaces
 php artisan media-library:regenerate --only-missing   # when a queued `card` or
                         # `full` was never made and the storefront shows a hole
+php artisan qadi:preflight   # on a deployed host: assets, storage link,
+                        # database, settings, extensions. Fails on anything a
+                        # customer would meet. See docs/DEPLOY.md
 php artisan qadi:content-dump   # the catalogue, pictures, rates and settings as
                         # SQL for the live host — never an order, a cart or a
                         # contact message. --with-schema --with-admin for a host

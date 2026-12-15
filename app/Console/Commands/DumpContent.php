@@ -180,6 +180,19 @@ class DumpContent extends Command
             $counts,
         ));
 
+        // Carried faithfully, which is the danger: a destination switched
+        // on before it was priced goes to the live shop as free delivery.
+        $unpriced = DB::table('governorates')
+            ->where('is_active', true)
+            ->where('shipping_fee', '<=', 0)
+            ->pluck('code')
+            ->all();
+
+        if ($unpriced !== []) {
+            $this->warn('Listed at no charge, and this file carries them: '.implode(', ', $unpriced));
+            $this->line('Price them or switch them off in the admin, then export again.');
+        }
+
         $this->info('Wrote '.$file);
         $this->line($admin === null
             ? 'Carries no orders, carts, contact messages or accounts.'

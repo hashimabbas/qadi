@@ -57,3 +57,10 @@ yarn-error.log
 # rates it sets are in the seeder and in DECISIONS.md 21; the file itself
 # stays out of the repository. Keep a copy somewhere the shop can find it.
 /trans_prices.pdf
+# Material the client sent, and anything zipped up for an upload: both
+# live in the project root and neither belongs in the history. An
+# 81 MB `qadi.zip` was committed by one `git add -A` before this line.
+/qadi.zip
+/qadi_pdf.pdf
+/main_image.jpeg
+/qadi
