@@ -115,7 +115,9 @@ class ShippingTariffTest extends TestCase
 
         $this->assertCount(24, $listed);
 
-        foreach (['matrouh', 'new-valley', 'north-sinai'] as $unquoted) {
+        // Sudan sits in the same table and is unpriced too — see
+        // `ShippingDestinationTest`.
+        foreach (['matrouh', 'new-valley', 'north-sinai', 'sudan'] as $unquoted) {
             $this->assertNotContains($unquoted, $listed);
         }
     }

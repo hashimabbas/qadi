@@ -88,7 +88,12 @@ A line marked **✅ built** needs nothing. **next** is the phase being built now
 5. **Privacy policy and terms**: drafted here and awaiting approval. Does a
    lawyer review it, and what is the real returns window?
 6. **Sudan**: is the physical shop ever to appear on the site — an address, a
-   phone, opening hours — or is the site for Egypt alone?
+   phone, opening hours — or is the site for Egypt alone? **Partly answered,
+   2026-12-15**: the shop delivers to Sudan at a flat rate, as one destination
+   rather than a list of states, and a customer's phone may come from anywhere
+   (`DECISIONS.md` 30, 31). The rate itself has not been quoted and the row
+   waits switched off. The physical shop's own address and hours are still
+   unasked.
 7. **Returns and exchanges**: is there a policy, and does it need a page?
 8. **Does the gift box have its own stock**, or is it always available when the
    fragrance is?

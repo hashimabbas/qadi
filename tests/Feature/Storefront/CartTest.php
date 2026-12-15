@@ -278,13 +278,13 @@ class CartTest extends TestCase
             ->assertSessionHasErrors('governorate');
     }
 
-    public function test_the_governorate_list_offers_every_active_one(): void
+    public function test_the_destination_list_offers_every_active_one(): void
     {
         Governorate::factory()->count(3)->create();
         Governorate::factory()->create(['is_active' => false]);
 
         $this->get('/cart')->assertInertia(
-            fn (AssertableInertia $page) => $page->has('governorates', 3),
+            fn (AssertableInertia $page) => $page->has('destinations', 3),
         );
     }
 

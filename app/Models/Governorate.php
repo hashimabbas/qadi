@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\ShippingCountry;
 use Database\Factories\GovernorateFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,9 +12,15 @@ use Illuminate\Database\Eloquent\Model;
 use Spatie\Translatable\HasTranslations;
 
 /**
- * An Egyptian governorate and what it costs to deliver there.
+ * Somewhere the shop delivers, and what it costs to get there.
+ *
+ * Two kinds of row, told apart by `country`: an Egyptian governorate,
+ * because the courier prices Egypt governorate by governorate, and a
+ * whole country at one flat rate — Sudan, so far. The table is still
+ * called `governorates`; `DECISIONS.md` 31 says why it was not renamed.
  *
  * @property string $code
+ * @property ShippingCountry $country
  * @property-read string $name
  * @property string $shipping_fee
  * @property int $delivery_days_min
@@ -32,6 +39,7 @@ class Governorate extends Model
 
     protected $fillable = [
         'code',
+        'country',
         'name',
         'shipping_fee',
         'delivery_days_min',
@@ -44,6 +52,7 @@ class Governorate extends Model
     {
         return [
             'name' => 'array',
+            'country' => ShippingCountry::class,
             'shipping_fee' => 'decimal:2',
             'delivery_days_min' => 'integer',
             'delivery_days_max' => 'integer',
@@ -57,10 +66,17 @@ class Governorate extends Model
         return 'code';
     }
 
-    /** @param  Builder<Governorate>  $query */
+    /**
+     * @param  Builder<Governorate>  $query
+     *
+     * Ordered by country first so a select can group the options in the
+     * order it receives them, without sorting anything in the browser.
+     */
     public function scopeActive(Builder $query): void
     {
-        $query->where('is_active', true)->orderBy('sort_order');
+        $query->where('is_active', true)
+            ->orderBy('country')
+            ->orderBy('sort_order');
     }
 
     /** "2–5 days", for the delivery estimate on the cart. */

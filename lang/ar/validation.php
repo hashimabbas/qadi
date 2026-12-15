@@ -60,7 +60,7 @@ return [
         'customer_name' => 'الاسم',
         'customer_phone' => 'رقم الموبايل',
         'customer_email' => 'البريد الإلكتروني',
-        'governorate' => 'المحافظة',
+        'governorate' => 'جهة التوصيل',
         'city' => 'المدينة أو المنطقة',
         'street' => 'الشارع والعمارة',
         'notes' => 'الملاحظات',

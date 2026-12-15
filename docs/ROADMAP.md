@@ -127,24 +127,30 @@ Nothing below can be finished without an answer. All of it is edited at
    typed to see the page work, and the number on this machine looks like the
    latter.** Confirm it with the client before a customer is asked to send
    money anywhere. No IBAN yet.
-2. **The WhatsApp number** that receives payment notices is filled in on this
-   machine too, and it carries a **Sudanese country code** for a house trading
-   in Egypt — plausible, given where QADI is from, and worth one question.
-3. **The hold window** for an unpaid transfer. 48 hours is the placeholder.
-4. **Approval of the legal text**, the **returns window** (14 days is the
+2. ~~**The WhatsApp number**~~ **answered 2026-12-15**: `01000465388`, the
+   client's own line, is in the settings. A number typed the local Egyptian way
+   now gets its country code on the way to WhatsApp — without one the link
+   opened a chat with nobody and said nothing about it (`TRAPS.md`).
+3. **The delivery rate to Sudan**, and the window to quote with it. The row
+   exists — one destination for the whole country, `DECISIONS.md` 31 — and it
+   is listed at `/admin/governorates` the moment somebody puts a figure in it
+   and switches it on. It ships switched off because an order the shop cannot
+   cost is worse than an order it cannot take.
+4. **The hold window** for an unpaid transfer. 48 hours is the placeholder.
+5. **Approval of the legal text**, the **returns window** (14 days is the
    placeholder) and the **contact email and phone**. The text is a draft
    written here, not the client's, and a lawyer should read it — `BRIEF.md`.
    The email and phone are now printed on `/contact` as well, which shows a
    fallback sentence until they arrive. The footer printed an invented
    telephone number until 2026-11-28 and now prints none — `DECISIONS.md` 22.
-5. **Whether `hello@qadi.com` is a real address.** It is still the one
+6. **Whether `hello@qadi.com` is a real address.** It is still the one
    printed on the brand book and nothing has confirmed anyone reads it. The
    social handles half of this question is **answered**: the client sent six
    accounts on 2026-12-14 — Instagram, TikTok and Facebook, one pair per
    country — and they are in the footer (`DECISIONS.md` 29). The **WhatsApp
    number is still coming**; the client was waiting on it when the handles
    arrived, and question 2 above is where it lands.
-6. **An Arabic campaign plate, and a bigger one.** The banner on
+7. **An Arabic campaign plate, and a bigger one.** The banner on
    `/products/oud-royale` is a composed poster with its headline, strapline
    and three captions **baked into the pixels, in English** — so `/ar` shows
    an English headline above an Arabic page, which no `t()` can reach. It
@@ -153,7 +159,7 @@ Nothing below can be finished without an answer. All of it is edited at
    small enough that it is capped at `max-w-[56rem]` rather than run
    full-bleed; a 2000px-wide copy would let it span the page.
    `DECISIONS.md` 28.
-7. **Three answers about shipping**, now that RN Express's tariff has
+8. **Three answers about shipping**, now that RN Express's tariff has
    arrived (`trans_prices.pdf`, applied 2026-11-28 — `DECISIONS.md` 21):
     - **From the client:** does the customer pay the courier's figure exactly,
       or a margin over it? The courier bills 25 EGP per return and 60 EGP for

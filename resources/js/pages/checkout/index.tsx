@@ -9,6 +9,7 @@ import {
 import { useMemo, useRef } from 'react';
 import { BrandButton } from '@/components/storefront/button';
 import {
+    DestinationOptions,
     Field,
     Fieldset,
     inputClass,
@@ -25,13 +26,13 @@ import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
     Cart,
-    GovernorateOption,
     PaymentMethodOption,
+    ShippingDestination,
 } from '@/types/catalog';
 
 interface Props {
     cart: Cart;
-    governorates: GovernorateOption[];
+    destinations: ShippingDestination[];
     paymentMethods: PaymentMethodOption[];
     consent: string;
     transferHelp: { title: string; help: string; warning: string };
@@ -45,7 +46,7 @@ const methodIcons: Record<string, typeof Banknote> = {
 
 export default function Checkout({
     cart,
-    governorates,
+    destinations,
     paymentMethods,
     consent,
     transferHelp,
@@ -67,8 +68,8 @@ export default function Checkout({
     // The bag's shipping line only knows the governorate already chosen
     // in the cart; picking another one here has to move the total too.
     const shipping = useMemo(
-        () => governorates.find((item) => item.code === data.governorate),
-        [governorates, data.governorate],
+        () => destinations.find((item) => item.code === data.governorate),
+        [destinations, data.governorate],
     );
 
     const form = useRef<HTMLFormElement>(null);
@@ -235,14 +236,9 @@ export default function Checkout({
                                         <option value="">
                                             {t('checkout.choose_governorate')}
                                         </option>
-                                        {governorates.map((item) => (
-                                            <option
-                                                key={item.code}
-                                                value={item.code}
-                                            >
-                                                {item.name} — {item.fee}
-                                            </option>
-                                        ))}
+                                        <DestinationOptions
+                                            destinations={destinations}
+                                        />
                                     </Select>
                                 </Field>
 

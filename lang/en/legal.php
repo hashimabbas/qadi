@@ -7,7 +7,7 @@ declare(strict_types=1);
  *
  * A **draft** written from what the shop actually does — guest checkout,
  * a phone number as the identity of an order, a payment notice sent on
- * WhatsApp, delivery inside Egypt only. It is not legal advice and the
+ * WhatsApp, delivery to Egypt and Sudan. It is not legal advice and the
  * client should have a lawyer read it before it is relied on; the open
  * points are listed in BRIEF.md.
  *
@@ -71,7 +71,7 @@ return [
             ],
             [
                 'heading' => 'Delivery',
-                'body' => "We deliver anywhere in Egypt. The fee depends on the governorate and is shown before you confirm, along with how long delivery usually takes.\n\nWe do not ship outside Egypt. Delivery windows are the courier's usual times, not a guarantee — public holidays and the weather move them.",
+                'body' => "We deliver anywhere in Egypt, and to Sudan. The fee depends on where the order is going and is shown before you confirm, along with how long delivery usually takes.\n\nWe ship nowhere else. Delivery windows are the courier's usual times, not a guarantee — public holidays, customs and the weather move them.",
             ],
             [
                 'heading' => 'Paying',

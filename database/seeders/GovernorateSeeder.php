@@ -8,7 +8,8 @@ use App\Models\Governorate;
 use Illuminate\Database\Seeder;
 
 /**
- * Egypt's 27 governorates at RN Express's rates.
+ * Everywhere the shop delivers: Egypt's 27 governorates at RN Express's
+ * rates, and Sudan as one row for the whole country.
  *
  * The figures are the courier's own tariff (`trans_prices.pdf`,
  * 2026-11-28), not estimates. Its nine bands, in working days rather
@@ -21,6 +22,12 @@ use Illuminate\Database\Seeder;
  * Matrouh, New Valley and North Sinai are in no band at all and ship
  * unlisted, because an order the shop cannot cost is worse than an order
  * it cannot take.
+ *
+ * Sudan is deliberately **not** split into states — the client's call: the
+ * rate is flat for the country, and eighteen rows nobody prices separately
+ * would be eighteen rows to keep. It is seeded switched **off**, because
+ * its rate has not been quoted yet and an order the shop cannot cost is
+ * worse than an order it cannot take. One toggle in the admin lists it.
  *
  * The shop edits all of this in the admin as the tariff changes, and the
  * seeder never overwrites a rate that already exists — an existing
@@ -74,20 +81,54 @@ class GovernorateSeeder extends Seeder
         ['north-sinai', 'North Sinai', 'شمال سيناء', 160, 4, 7, false],
     ];
 
+    /**
+     * Destinations outside Egypt: whole countries, one row each.
+     *
+     * @var list<array{string, string, string, string, int, int, int, bool}>
+     */
+    private const COUNTRIES = [
+        // code, country, English, Arabic, fee, min days, max days, listed
+        // The fee is a placeholder and is never charged while the row is
+        // switched off — the client had not been quoted one when this was
+        // written (2026-12-15), and the window is provisional with it.
+        ['sudan', 'SD', 'Sudan', 'السودان', 0, 7, 14, false],
+    ];
+
     public function run(): void
     {
         foreach (self::GOVERNORATES as $index => [$code, $en, $ar, $fee, $min, $max, $listed]) {
-            Governorate::firstOrCreate(
-                ['code' => $code],
-                [
-                    'name' => ['en' => $en, 'ar' => $ar],
-                    'shipping_fee' => $fee,
-                    'delivery_days_min' => $min,
-                    'delivery_days_max' => $max,
-                    'is_active' => $listed,
-                    'sort_order' => $index,
-                ],
-            );
+            $this->destination($code, 'EG', $en, $ar, $fee, $min, $max, $listed, $index);
         }
+
+        // Sorted after every governorate, so the select reads as Egypt
+        // first and elsewhere second however many rows arrive later.
+        foreach (self::COUNTRIES as $index => [$code, $country, $en, $ar, $fee, $min, $max, $listed]) {
+            $this->destination($code, $country, $en, $ar, $fee, $min, $max, $listed, 100 + $index);
+        }
+    }
+
+    private function destination(
+        string $code,
+        string $country,
+        string $en,
+        string $ar,
+        int $fee,
+        int $min,
+        int $max,
+        bool $listed,
+        int $sort,
+    ): void {
+        Governorate::firstOrCreate(
+            ['code' => $code],
+            [
+                'country' => $country,
+                'name' => ['en' => $en, 'ar' => $ar],
+                'shipping_fee' => $fee,
+                'delivery_days_min' => $min,
+                'delivery_days_max' => $max,
+                'is_active' => $listed,
+                'sort_order' => $sort,
+            ],
+        );
     }
 }

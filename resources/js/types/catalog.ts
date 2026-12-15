@@ -197,9 +197,16 @@ export interface Cart {
     maxPerLine: number;
 }
 
-export interface GovernorateOption {
+/**
+ * Somewhere the shop delivers: an Egyptian governorate, or a whole country
+ * at one flat rate. `country` is what the select groups by — Sudan read as
+ * a governorate when the list was ungrouped.
+ */
+export interface ShippingDestination {
     code: string;
     name: string;
+    country: string;
+    countryName: string;
     fee: string;
     deliveryWindow: string;
 }

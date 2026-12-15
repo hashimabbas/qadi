@@ -11,6 +11,13 @@ declare(strict_types=1);
  * where they are read, not by what they mean.
  */
 return [
+    // Named for `App\Enums\ShippingCountry`, which groups the delivery
+    // select: Egypt by governorate, anywhere else as one country.
+    'countries' => [
+        'EG' => 'Egypt',
+        'SD' => 'Sudan',
+    ],
+
     'language' => [
         'ar' => 'العربية',
         'en' => 'English',
@@ -251,11 +258,11 @@ return [
         'summary' => 'Summary',
         'subtotal' => 'Subtotal',
         'delivery' => 'Delivery',
-        'select_governorate' => 'Select governorate',
+        'select_governorate' => 'Select destination',
         'governorate' => 'Delivering to',
         'total' => 'Total',
         'checkout' => 'Checkout',
-        'cod_note' => 'Cash on delivery available across Egypt',
+        'cod_note' => 'Cash on delivery available',
         'delivery_window' => 'Arrives in :window',
 
         // Shown wherever the bag is not empty and the page is not the
@@ -288,8 +295,8 @@ return [
         'email' => 'Email',
         'email_hint' => 'Optional — for a copy of this order.',
         'address' => 'Delivery address',
-        'governorate' => 'Governorate',
-        'choose_governorate' => 'Choose a governorate',
+        'governorate' => 'Governorate or country',
+        'choose_governorate' => 'Choose where it is going',
         'city' => 'City or area',
         'street' => 'Street and building',
         'notes' => 'Anything the courier should know',

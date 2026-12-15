@@ -25,9 +25,9 @@ class GovernorateResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Shipping';
 
-    protected static ?string $navigationLabel = 'Governorates';
+    protected static ?string $navigationLabel = 'Destinations';
 
-    protected static ?string $modelLabel = 'Governorate';
+    protected static ?string $modelLabel = 'Destination';
 
     protected static ?string $recordTitleAttribute = 'code';
 

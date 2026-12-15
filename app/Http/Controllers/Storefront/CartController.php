@@ -7,12 +7,12 @@ namespace App\Http\Controllers\Storefront;
 use App\Exceptions\CartException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CartResource;
+use App\Http\Resources\ShippingDestinationResource;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Governorate;
 use App\Models\ProductVariant;
 use App\Services\CartService;
-use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -32,7 +32,7 @@ class CartController extends Controller
 
         $response = Inertia::render('cart/index', [
             'cart' => (new CartResource($cart))->resolve(),
-            'governorates' => $this->governorateOptions(),
+            'destinations' => ShippingDestinationResource::listed(),
         ]);
 
         if ($adjusted !== []) {
@@ -169,20 +169,5 @@ class CartController extends Controller
         abort_unless($item->cart_id === $cart->getKey(), 404);
 
         return $cart;
-    }
-
-    /** @return array<int, array<string, mixed>> */
-    private function governorateOptions(): array
-    {
-        return Governorate::query()
-            ->active()
-            ->get()
-            ->map(fn (Governorate $governorate) => [
-                'code' => $governorate->code,
-                'name' => (string) $governorate->name,
-                'fee' => Money::format($governorate->shipping_fee),
-                'deliveryWindow' => $governorate->deliveryWindow(),
-            ])
-            ->all();
     }
 }

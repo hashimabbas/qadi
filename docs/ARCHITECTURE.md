@@ -168,6 +168,12 @@ reference is nullable and nothing is displayed through it.
   shipping a short one. The cart's `reconcile()` only warns a browsing
   customer. A bag that changed while the checkout form was open is sent back to
   the cart — quietly placing a smaller order would be a different deal.
+- **Destinations.** `governorates` holds everywhere the shop delivers: Egypt
+  governorate by governorate, because the courier prices it that way, and a
+  whole country at one flat rate otherwise — Sudan, so far, marked by the
+  `country` column (`App\Enums\ShippingCountry`). The select groups on it.
+  `ShippingDestinationResource` is the only place one becomes JSON, for both
+  the cart and the checkout. `DECISIONS.md` 31.
 - **Guest checkout.** No account; the order carries its own copy of who to
   deliver to. The phone is required and normalised by `App\Rules\MobilePhone`
   so one customer is not three to a search box: Egyptian numbers to

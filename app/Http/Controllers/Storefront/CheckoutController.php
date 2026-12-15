@@ -10,13 +10,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOrderRequest;
 use App\Http\Resources\CartResource;
 use App\Http\Resources\OrderResource;
+use App\Http\Resources\ShippingDestinationResource;
 use App\Mail\OrderPlaced;
 use App\Models\Governorate;
 use App\Models\Order;
 use App\Services\CartService;
 use App\Services\OrderService;
 use App\Support\Locale;
-use App\Support\Money;
 use App\Support\PlacedOrders;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
@@ -52,7 +52,7 @@ class CheckoutController extends Controller
 
         return Inertia::render('checkout/index', [
             'cart' => (new CartResource($cart))->resolve(),
-            'governorates' => $this->governorateOptions(),
+            'destinations' => ShippingDestinationResource::listed(),
             'paymentMethods' => $this->paymentMethodOptions(),
             'consent' => __('checkout.consent'),
             'transferHelp' => [
@@ -184,21 +184,6 @@ class CheckoutController extends Controller
         // 404 rather than 403: order numbers are sequential, and telling
         // a stranger that QD-10042 exists is itself an answer.
         abort_unless($placedHere || $hasToken || $owns, 404);
-    }
-
-    /** @return array<int, array<string, mixed>> */
-    private function governorateOptions(): array
-    {
-        return Governorate::query()
-            ->active()
-            ->get()
-            ->map(fn (Governorate $governorate) => [
-                'code' => $governorate->code,
-                'name' => (string) $governorate->name,
-                'fee' => Money::format($governorate->shipping_fee),
-                'deliveryWindow' => $governorate->deliveryWindow(),
-            ])
-            ->all();
     }
 
     /**

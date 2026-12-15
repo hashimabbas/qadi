@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Governorates\Schemas;
 
+use App\Enums\ShippingCountry;
 use App\Filament\Support\Translated;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
@@ -25,6 +27,16 @@ class GovernorateForm
                     ->maxLength(255)
                     ->unique(ignoreRecord: true)
                     ->helperText('Used in URLs and order records. Do not change it once orders exist.'),
+
+                Select::make('country')
+                    ->label('Country')
+                    ->options(ShippingCountry::options())
+                    ->default(ShippingCountry::Egypt->value)
+                    ->required()
+                    ->native(false)
+                    // The checkout select groups by this, so a row filed
+                    // under the wrong country reads as a governorate of it.
+                    ->helperText('Egypt is listed governorate by governorate. Anywhere else is one row for the whole country.'),
             ])->columns(1),
 
             Section::make('Delivery')
@@ -32,6 +44,9 @@ class GovernorateForm
                 ->schema([
                     TextInput::make('shipping_fee')
                         ->label('Delivery charge')
+                        // Every price in the shop is EGP, including a
+                        // delivery charge to somewhere that does not use it.
+                        ->helperText('In Egyptian pounds, wherever the order is going.')
                         ->prefix('EGP')
                         ->numeric()
                         ->minValue(0)

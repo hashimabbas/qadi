@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BrandLink } from '@/components/storefront/button';
-import { Select } from '@/components/storefront/form';
+import { DestinationOptions, Select } from '@/components/storefront/form';
 import {
     Eyebrow,
     GoldDivider,
@@ -19,14 +19,14 @@ import { OrderSteps } from '@/components/storefront/order-steps';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { Cart, CartLine, GovernorateOption } from '@/types/catalog';
+import type { Cart, CartLine, ShippingDestination } from '@/types/catalog';
 
 interface Props {
     cart: Cart;
-    governorates: GovernorateOption[];
+    destinations: ShippingDestination[];
 }
 
-export default function CartPage({ cart, governorates }: Props) {
+export default function CartPage({ cart, destinations }: Props) {
     const { t, choice, url } = useTranslations();
 
     return (
@@ -95,7 +95,7 @@ export default function CartPage({ cart, governorates }: Props) {
                                 </div>
                             </div>
 
-                            <Summary cart={cart} governorates={governorates} />
+                            <Summary cart={cart} destinations={destinations} />
                         </div>
                     )}
                 </div>
@@ -273,10 +273,10 @@ function StepButton({
 
 function Summary({
     cart,
-    governorates,
+    destinations,
 }: {
     cart: Cart;
-    governorates: GovernorateOption[];
+    destinations: ShippingDestination[];
 }) {
     const { t, url } = useTranslations();
 
@@ -310,11 +310,7 @@ function Summary({
                     className="mt-2 h-11"
                 >
                     <option value="">{t('cart.select_governorate')}</option>
-                    {governorates.map((governorate) => (
-                        <option key={governorate.code} value={governorate.code}>
-                            {governorate.name} — {governorate.fee}
-                        </option>
-                    ))}
+                    <DestinationOptions destinations={destinations} />
                 </Select>
 
                 {cart.governorate && (

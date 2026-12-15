@@ -514,3 +514,48 @@ languages, rather than only the error asking after.
 string. `ContactMessage::whatsappUrl()` had built one by hand as
 `'20'.ltrim($phone, '0')`, which is correct for every number the old rule
 would accept and wrong for every number it would not.
+
+### 31. Sudan is one destination, not eighteen states
+
+2026-12-15, the client's instruction. The shop delivers to Sudan at a rate
+of its own, and the states are not to be listed: one row for the country,
+one fee, one window.
+
+`governorates` therefore holds two kinds of row, told apart by a new
+`country` column, and `App\Enums\ShippingCountry` is the closed list of
+what may go in it. The enum is not a free-text field on purpose — a country
+has to be named in Arabic and English before it can appear in a select, and
+a translated name cannot come from something staff type.
+
+**The table keeps its name.** `shipping_destinations` is what it now holds,
+and renaming it would move `governorate_id` on every order ever placed and
+rewrite nine files to buy what a column already bought. The lie is in one
+table name, documented here, instead of in a migration that touches live
+orders. The _user-facing_ words were changed instead: the field reads
+"Governorate or country", the admin lists "Destinations", and the Inertia
+prop is `destinations`.
+
+**The select groups by country.** Ungrouped, "Sudan — EGP 500" sat in a
+list of governorates and read as one of them. `Governorate::scopeActive()`
+orders by country first so `DestinationOptions` folds rather than sorts,
+and with a single country no `optgroup` is drawn at all — Egypt-only shops
+see exactly the markup they saw before.
+
+**It ships switched off.** The client had no rate for Sudan when this was
+built, and `GovernorateSeeder` has refused to invent one since the day
+Matrouh and New Valley were left unlisted: an order the shop cannot cost is
+worse than an order it cannot take. One toggle and one number in the admin
+list it, with no deploy. The delivery window is the client's to set there
+too — they asked for it that way.
+
+**Cash on delivery stays available.** Asked directly whether a Sudanese
+order may be paid in cash, the client said both methods apply everywhere.
+Nothing filters payment methods by destination, and
+`ShippingDestinationTest` pins that, so the day it changes it changes on
+purpose. The charge is in EGP wherever the order goes — the shop has one
+currency, `DECISIONS.md` 3.
+
+**One builder, not two.** The cart and the checkout each assembled this
+list in a private method of their own. They had to agree and nothing made
+them; `App\Http\Resources\ShippingDestinationResource` is now the only
+place a destination becomes JSON, which is the house rule anyway.
