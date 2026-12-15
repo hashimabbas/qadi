@@ -15,6 +15,7 @@ a session does not have to re-derive what an earlier session already settled:
 | Why something is the way it is     | `docs/DECISIONS.md`                              |
 | Bugs that pass tests and fail live | `docs/TRAPS.md` ← **read before writing tests**  |
 | Getting it running locally         | `docs/SETUP.md`                                  |
+| Putting it on a shared host        | `docs/DEPLOY.md`                                 |
 | What happened in past sessions     | `docs/SESSION-LOG.md`                            |
 | Working without burning tokens     | `docs/CONTEXT-BUDGET.md`                         |
 
@@ -91,6 +92,10 @@ php artisan db:seed --class=NoteImageSeeder     # draws the ten notes' pictures;
                         # skips any note that already has one, --force-art replaces
 php artisan media-library:regenerate --only-missing   # when a queued `card` or
                         # `full` was never made and the storefront shows a hole
+php artisan qadi:content-dump   # the catalogue, pictures, rates and settings as
+                        # SQL for the live host — never an order, a cart or a
+                        # contact message. --with-schema --with-admin for a host
+                        # with no terminal. See docs/DEPLOY.md
 php artisan qadi:rescue-media --dry-run   # pictures stranded on a private disk;
                         # drop --dry-run to move them. Filament uploads landed
                         # there until 2026-12-14 and answered 403 — see TRAPS

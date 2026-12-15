@@ -16,8 +16,19 @@ return [
     */
 
     'ssr' => [
-        'enabled' => true,
-        'url' => 'http://127.0.0.1:13714',
+        /*
+         * Off wherever there is no Node process to answer.
+         *
+         * SSR needs `php artisan inertia:start-ssr` running and kept
+         * running. A shared host usually cannot do that, and with the
+         * renderer unreachable every page pays for a refused connection
+         * before falling back to rendering in the browser. The shop
+         * works either way; what it loses switched off is the first
+         * paint and what a search engine reads without running
+         * JavaScript. See `docs/DEPLOY.md`.
+         */
+        'enabled' => env('INERTIA_SSR_ENABLED', true),
+        'url' => env('INERTIA_SSR_URL', 'http://127.0.0.1:13714'),
         // 'bundle' => base_path('bootstrap/ssr/ssr.mjs'),
 
     ],
