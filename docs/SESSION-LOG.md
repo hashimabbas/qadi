@@ -1403,3 +1403,93 @@ writing the figure anywhere but here.
 252 tests, 1,674 assertions. The storefront driven over HTTP against MySQL in
 both languages: every image URL 200, six social links and six distinct
 accessible names on every page, no placeholder surviving anywhere.
+
+## Session — 2026-12-15 — the number arrived, and it was not the only one
+
+**The WhatsApp number the last four sessions were waiting on came in:
+`01000465388`, the client's own line.** It replaced the Sudanese number the
+settings carried, and on the way in it exposed a failure with nothing to see.
+
+### A number with no country code does not fail, it just reaches nobody
+
+`Settings::whatsappNumber()` stripped the non-digits and stopped. That is
+right for `+249960754111` and wrong for `01000465388` — the shape Egypt
+writes, and the shape the admin field's own placeholder had been inviting.
+The trunk `0` sits where the country code belongs, so WhatsApp gets
+`phone=01000465388`, finds no account, and opens on an empty chat. No error,
+no 404: the button works and reaches no one.
+
+The translation now happens in `Settings::whatsappNumber()`, for the four
+live Egyptian networks only, so the house's old Sudanese line still passes
+through whole. `WhatsApp::link()` had three tests and all three passed it a
+number that already carried its code, so the class was never asked the
+question that mattered. `TRAPS.md` has the entry.
+
+### Then the client's second sentence, which was worth more than the first
+
+A buyer may be Sudanese and hold no Egyptian number — and the checkout
+refused them. `EgyptianPhone` accepted `01[0125]XXXXXXXX` and nothing else,
+and there was a **test asserting the refusal, named for it, green**:
+`test_a_landline_or_a_foreign_number_is_refused`. It had looked like input
+validation since checkout was built on 2026-11-27. It was a sales policy: a
+Sudanese buyer at a Sudanese house's shop could not finish a checkout, and
+the words they got —
+"Enter an Egyptian mobile number" — told them the shop was not for them.
+
+`App\Rules\MobilePhone` replaces it. What it refuses is a number nobody
+could dial, never a number from elsewhere. Two stored shapes, one per number:
+Egyptian stays `01XXXXXXXXX`, everything else keeps `+<code><number>`. The
+tidier single E.164 column was considered and not taken — `DECISIONS.md` 30
+has the reasons, the admin's search box among them.
+
+One piece of friction was kept on purpose: a bare number with no country code
+is refused, because `0912345678` is an ordinary Sudanese mobile and an
+ordinary Egyptian typo in the same ten digits. So the hint under the phone
+field on **both** checkout and contact now asks for the code before the field
+is typed in, in both languages, rather than only the error asking after.
+
+`MobilePhone::dialled()` is now the one place a stored number becomes a
+dialling string. `ContactMessage::whatsappUrl()` had assembled one by hand as
+`'20'.ltrim($phone, '0')` — correct for every number the old rule accepted,
+wrong for every number it refused.
+
+### Driven live, and then cleaned up after
+
+A real order was placed over HTTP against MySQL on `+249 91 234 5678`:
+QD-10014, stored as `+249912345678`, confirmation page rendering it, and
+`/orders/track` finding it again from `00249 91 234 5678`. `0912345678` was
+refused with the new message. Both hints were checked in the served HTML on
+`/checkout`, `/ar/checkout`, `/contact` and `/ar/contact`.
+
+The client asked for the test order off the database afterwards, so it went,
+in one transaction, with the bottle it had taken put back on the shelf —
+variant 6 from 4 to 5. Twelve orders left, all demo data.
+
+**Nothing here was seen in a browser.** No browser was available to this
+session either; every claim above rests on the served HTML, the status codes
+and the suite. The checkout and contact hints are now a sentence longer than
+the slot they sit in was designed for — they share a flex row with the field's
+label — and that is the piece most likely to need a nudge once somebody opens
+the page.
+
+### Where the open questions stand
+
+Question 2 is **closed**: the WhatsApp number is the client's and it is in the
+settings, where staff can change it without a deploy. Question 5 is still
+half — `hello@qadi.com` remains the brand book's address with nothing
+confirming anyone reads it.
+
+`BRIEF.md` 91 — "is the site for Egypt alone?" — had never been answered,
+and the strict phone rule had been answering it the wrong way without anyone
+deciding to. **Half of it is now settled**: a customer's phone may come from
+anywhere. The other half is not, and this session did not touch it — shipping
+is still a list of Egyptian governorates, so the shop sells to a Sudanese
+phone at an Egyptian address and to nowhere else. If the client means to ship
+outside Egypt, that is a shipping question, not a phone one.
+
+The trap count is **thirty-four** — this session added one. `CLAUDE.md` rule 5
+was updated to match, for the fourth time; the file itself says why the figure
+should never have been written anywhere but there.
+
+279 tests, 1,710 assertions, every static check clean. Both commits are
+pushed to `origin/main`.
