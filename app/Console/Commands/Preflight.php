@@ -94,15 +94,51 @@ class Preflight extends Command
             ? $this->passed('public/build', 'built assets are here')
             : $this->failed('public/build', 'missing. Run `npm run build` where Node is, and upload it.');
 
-        foreach (['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'images/og-card.png'] as $icon) {
-            if (! File::exists(public_path($icon))) {
-                $this->failed('branding', "/{$icon} is missing; the tab falls back to nothing.");
+        $this->branding();
+    }
+
+    /**
+     * The icons, asked for the way a browser asks for them.
+     *
+     * Not `public_path()`: on a shared host the served folder is usually
+     * `public_html`, and the app's own `public/` is a copy of it sitting
+     * somewhere else — so a disk check reports a missing favicon on a site
+     * that serves one perfectly. It reported exactly that on the client's
+     * first deploy. The URL is the only thing that answers for both
+     * layouts, and it is what a customer's browser does.
+     */
+    private function branding(): void
+    {
+        $icons = ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'images/og-card.png'];
+        $base = rtrim((string) config('app.url'), '/');
+
+        $missing = [];
+
+        foreach ($icons as $icon) {
+            try {
+                if (Http::timeout(5)->get($base.'/'.$icon)->failed()) {
+                    $missing[] = $icon;
+                }
+            } catch (Throwable) {
+                // The host would not let PHP call its own site. Fall back
+                // to the disk, and say which question was answered.
+                foreach ($icons as $file) {
+                    if (! File::exists(public_path($file))) {
+                        $this->warned('branding', "/{$file} is not in the app's own public/ — if that is not the served folder, open the URL yourself.");
+
+                        return;
+                    }
+                }
+
+                $this->warned('branding', 'present on disk; could not fetch them over HTTP to be sure');
 
                 return;
             }
         }
 
-        $this->passed('branding', 'the icons and the shared-link card are in place');
+        $missing === []
+            ? $this->passed('branding', 'the icons and the card answer over HTTP')
+            : $this->failed('branding', implode(', ', $missing).' answer with an error; the tab falls back to nothing');
     }
 
     private function storage(): void
@@ -215,9 +251,19 @@ class Preflight extends Command
             : $this->failed('APP_URL', 'not a URL; absolute links and the shared-link card will be wrong');
 
         foreach (['intl', 'gd', 'pdo_mysql'] as $extension) {
-            extension_loaded($extension)
-                ? $this->passed('ext-'.$extension, 'loaded')
-                : $this->failed('ext-'.$extension, 'missing; ask the host to enable it');
+            if (extension_loaded($extension)) {
+                $this->passed('ext-'.$extension, 'loaded');
+
+                continue;
+            }
+
+            $this->failed('ext-'.$extension, match ($extension) {
+                // The one that takes down a single page and leaves the
+                // rest standing, which reads as a bug in that page.
+                'intl' => 'missing — every price formats through it, so /shop answers 500 while the rest of the shop works. cPanel: Select PHP Version → Extensions → intl.',
+                'gd' => 'missing — uploaded pictures get no resized copies. cPanel: Select PHP Version → Extensions.',
+                default => 'missing; cPanel: Select PHP Version → Extensions.',
+            });
         }
 
         config('queue.default') === 'sync'

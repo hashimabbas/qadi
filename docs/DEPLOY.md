@@ -13,14 +13,23 @@ several steps below, and finding out halfway costs more than reading.
 
 Ask the hosting company, or read it off cPanel's front page:
 
-| Needs                                                             | Why                                                                              |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| **PHP 8.3 or newer**                                              | `composer.json` requires it; Laravel 13 will not boot under less                 |
-| **`intl`**                                                        | Arabic plural forms and date formatting. Without it nothing renders — `TRAPS.md` |
-| **`gd` or `imagick`**                                             | the resized copies of every bottle picture                                       |
-| **`pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `zip`, `curl`** | the usual Laravel set                                                            |
-| **MySQL 8**                                                       | the shop's database                                                              |
-| **A cron tab**                                                    | queued work and the unpaid-order sweep, below                                    |
+| Needs                                                             | Why                                                                                                                                 |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **PHP 8.3 or newer**                                              | `composer.json` requires it; Laravel 13 will not boot under less                                                                    |
+| **`intl`**                                                        | Every price formats through `NumberFormatter`. Without it `/shop` answers 500 while the rest of the shop works — see the note below |
+| **`gd` or `imagick`**                                             | the resized copies of every bottle picture                                                                                          |
+| **`pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `zip`, `curl`** | the usual Laravel set                                                                                                               |
+| **MySQL 8**                                                       | the shop's database                                                                                                                 |
+| **A cron tab**                                                    | queued work and the unpaid-order sweep, below                                                                                       |
+
+> **`intl` is the one to check first.** It is off by default on a lot of
+> shared hosting, and its absence does not look like a missing extension:
+> the home page, the contact page and the admin panel all work, and
+> `/shop` alone answers 500 — because `Money::format()` builds a
+> `NumberFormatter`, and the shop prints its price range even when the
+> catalogue is empty. cPanel: Select PHP Version → Extensions → `intl`,
+> then `php artisan optimize:clear`. Found on the client's first deploy,
+> 2026-12-15.
 
 If the host offers several PHP versions, set the domain to 8.3 or 8.4
 **before** uploading. A directory built for one and served by another fails

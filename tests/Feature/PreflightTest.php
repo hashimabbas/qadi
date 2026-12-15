@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Governorate;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
@@ -22,11 +25,27 @@ class PreflightTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The branding check asks the site for its icons. Nothing here is
+        // about whether a network call works, so answer them all.
+        Http::fake(['*' => Http::response('', 200)]);
+    }
+
     protected function tearDown(): void
     {
         File::delete(public_path('hot'));
 
         parent::tearDown();
+    }
+
+    /** An account that can reach `/admin`, so that check stops failing. */
+    private function admin(): void
+    {
+        Role::findOrCreate('super-admin', 'web');
+        User::factory()->create()->assignRole('super-admin');
     }
 
     /** The blank-shop trap. Nothing else in the suite can see it. */
@@ -49,6 +68,27 @@ class PreflightTest extends TestCase
 
         $this->artisan('qadi:preflight')
             ->expectsOutputToContain('sudan')
+            ->assertFailed();
+    }
+
+    /**
+     * The icons are checked over HTTP, not on disk.
+     *
+     * A shared host serves `public_html` while the app's own `public/`
+     * sits elsewhere, so a disk check failed a site that was serving its
+     * favicon perfectly — which is what the client's first deploy
+     * reported.
+     */
+    public function test_an_icon_the_site_will_not_serve_fails_the_check(): void
+    {
+        // Everything else in order, so the 404 is the only thing left to
+        // fail on. A long message wraps inside the table's column, which
+        // is why the assertion is on the outcome and the row's name.
+        $this->admin();
+        Http::fake(['*favicon.svg' => Http::response('', 404), '*' => Http::response('', 200)]);
+
+        $this->artisan('qadi:preflight')
+            ->expectsOutputToContain('branding')
             ->assertFailed();
     }
 
