@@ -3,7 +3,7 @@ import {
     Gift,
     Minus,
     Plus,
-    ShoppingBag,
+    ShoppingCart,
     Trash2,
     TriangleAlert,
 } from 'lucide-react';
@@ -160,7 +160,7 @@ function Line({ line, maxPerLine }: { line: CartLine; maxPerLine: number }) {
                         className="h-full w-full object-contain"
                     />
                 ) : (
-                    <ShoppingBag
+                    <ShoppingCart
                         className="size-7 text-gold/40"
                         strokeWidth={1}
                     />
@@ -381,7 +381,7 @@ function EmptyBag() {
 
     return (
         <div className="rounded-sm border border-gold/15 py-24 text-center">
-            <ShoppingBag
+            <ShoppingCart
                 className="mx-auto size-10 text-gold/40"
                 strokeWidth={1}
             />

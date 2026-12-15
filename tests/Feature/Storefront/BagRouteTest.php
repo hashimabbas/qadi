@@ -75,7 +75,7 @@ class BagRouteTest extends TestCase
                 // and fatal to a test. See `docs/TRAPS.md`.
                 if ($locale === 'en') {
                     $this->assertStringContainsString(
-                        '2 bottles in your bag',
+                        '2 bottles in your cart',
                         $html,
                         "No bag line on {$localised}",
                     );
@@ -119,6 +119,54 @@ class BagRouteTest extends TestCase
                     "Step [{$step}] is not named on {$path}",
                 );
             }
+        }
+    }
+
+    /**
+     * The cart in the header says the word, not only the glyph.
+     *
+     * An icon asks the customer to recognise it. The client's own report
+     * was that buyers did not know the order continues from up there, so
+     * once the cart holds something the pill is labelled — and the label
+     * is a translated string, which is the part a rebuild can silently
+     * drop.
+     */
+    public function test_the_header_names_the_cart_once_it_holds_something(): void
+    {
+        $variant = $this->variant();
+
+        $this->post('/cart', ['variant' => $variant->id]);
+
+        $this->assertStringContainsString(
+            __('storefront.nav.cart', [], 'en'),
+            $this->rendered($this->get('/shop')->assertOk()),
+            'The header pill is still a bare glyph with a number on it.',
+        );
+    }
+
+    /**
+     * Adding a bottle says what to do next, and hands over the door.
+     *
+     * The toast used to read "Added to your bag." and stop there, which
+     * names what happened and not what the customer must now do. The
+     * action is a link to the cart in the page's own language — an
+     * Arabic reader sent to `/cart` would be dropped back into English.
+     */
+    public function test_adding_a_bottle_tells_the_customer_where_the_order_continues(): void
+    {
+        $variant = $this->variant();
+
+        foreach ([['en', '/cart', '/cart'], ['ar', '/ar/cart', '/ar/cart']] as [$locale, $post, $href]) {
+            $this->post($post, ['variant' => $variant->id]);
+
+            $toast = $this->get($href)->viewData('page')['flash']['toast'] ?? [];
+
+            $this->assertSame(__('cart.added', [], $locale), $toast['message'] ?? null);
+            $this->assertSame(__('storefront.cart.open_cart', [], $locale), $toast['action']['label'] ?? null);
+            // An absolute URL, which is what `Locale::route()` builds;
+            // the path is the part that decides which language the
+            // customer lands in.
+            $this->assertStringEndsWith($href, (string) ($toast['action']['href'] ?? ''));
         }
     }
 

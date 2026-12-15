@@ -559,3 +559,43 @@ currency, `DECISIONS.md` 3.
 list in a private method of their own. They had to agree and nothing made
 them; `App\Http\Resources\ShippingDestinationResource` is now the only
 place a destination becomes JSON, which is the house rule anyway.
+
+### 32. The cart is a cart: the standard glyph, and the word beside it
+
+2026-12-15, the client's report. Customers were not finishing orders
+because they did not know the order continues from the corner of the
+header. Three things were wrong at once, and only the first was visible.
+
+**The glyph.** `ShoppingBag` is a handbag with a handle, and at 18px in a
+dark header it reads as a briefcase. `ShoppingCart` — the trolley with two
+wheels — is the one shape a shopper recognises without being taught, which
+is the whole argument for it. Swapped everywhere it was drawn: the header,
+the bag bar, the cart page's two.
+
+**The word.** An icon asks the customer to recognise it; a word does not.
+Once the cart holds something the header pill is labelled "Cart" / "السلة"
+beside the count, on `lg` and up where the row has space for it. Empty, it
+stays a quiet glyph — a standing invitation to nothing is noise, which is
+the same reason `BagBar` draws nothing on an empty cart.
+
+**The vocabulary.** The storefront said "bag" and "الحقيبة" throughout.
+"Bag" is a luxury-house convention and defensible in English; «الحقيبة» is
+not what an Arabic shopper calls it, and the client's own word, twice over,
+was «السلة». One concept now has one word in each language, and it is the
+word on the glyph: cart, السلة. If the house prefers "Bag" in English it is
+one key — `storefront.nav.cart` — and the Arabic should stay as it is
+regardless.
+
+**The toast.** "Added to your bag." names what happened and not what the
+customer must now do. It reads "Added to your cart. Open the cart to
+complete your order." and carries a button to the cart in the page's own
+language — `Locale::route()`, because an Arabic reader sent to `/cart`
+lands back in English. The toast is gone in four and a half seconds, so
+the button is a shortcut and never the only way onward: the bag bar on a
+phone, the notice under the add button on a product, and the labelled pill
+all still say the same thing.
+
+**What was not renamed.** `bag-bar.tsx`, `BagLine`, `add_to_bag`, `in_bag`:
+the files and keys keep their names. Renaming them would touch every page
+that imports them to change nothing a customer sees, and `go_to_bag` is
+already read in two languages by tests that would all move with it.

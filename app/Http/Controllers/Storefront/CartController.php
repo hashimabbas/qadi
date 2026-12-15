@@ -13,6 +13,7 @@ use App\Models\CartItem;
 use App\Models\Governorate;
 use App\Models\ProductVariant;
 use App\Services\CartService;
+use App\Support\Locale;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -82,7 +83,14 @@ class CartController extends Controller
             return $this->toast('error', $exception->getMessage());
         }
 
-        return $this->toast('success', __('cart.added'));
+        // The one toast that carries a way onward. A bottle added is
+        // the moment the customer has to be told the order continues
+        // somewhere else, and telling them without handing them the
+        // door leaves them hunting for an icon.
+        return $this->toast('success', __('cart.added'), [
+            'label' => __('storefront.cart.open_cart'),
+            'href' => Locale::route('cart'),
+        ]);
     }
 
     public function update(Request $request, CartItem $item): RedirectResponse
@@ -146,12 +154,23 @@ class CartController extends Controller
      * `Inertia::flash()`, not `->with('flash', ...)`. A session key named
      * "flash" is only a session key: nothing shares it into the page, so
      * the toaster — which listens on Inertia's own flash channel — never
-     * heard a word from the bag. Every "Added to your bag" and every
+     * heard a word from the cart. Every "Added to your cart" and every
      * refusal was silently dropped, and no test saw it. See TRAPS.md.
+     *
+     * `$action` draws a button inside the toast. It is a link the
+     * customer may take, never the only way onward — the toast is gone
+     * in four and a half seconds, so anything it offers has to exist
+     * elsewhere on the page too.
+     *
+     * @param  array{label: string, href: string}|null  $action
      */
-    private function toast(string $type, string $message): RedirectResponse
+    private function toast(string $type, string $message, ?array $action = null): RedirectResponse
     {
-        Inertia::flash('toast', ['type' => $type, 'message' => $message]);
+        Inertia::flash('toast', array_filter([
+            'type' => $type,
+            'message' => $message,
+            'action' => $action,
+        ]));
 
         return back();
     }

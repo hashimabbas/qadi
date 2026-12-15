@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Menu, ShoppingBag, X } from 'lucide-react';
+import { Menu, ShoppingCart, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { QadiLockup } from '@/components/brand/qadi-mark';
 import { useTranslations } from '@/lib/i18n';
@@ -268,7 +268,21 @@ function BagButton({ href, count }: { href: string; count: number }) {
                     : 'w-11 justify-center text-sand/80 hover:text-gold',
             )}
         >
-            <ShoppingBag className="size-[1.15rem] shrink-0" />
+            <ShoppingCart className="size-[1.15rem] shrink-0" />
+            {filled && (
+                <span
+                    aria-hidden="true"
+                    // The word, not only the glyph, once there is an
+                    // order in progress: an icon alone asks the customer
+                    // to recognise it, and the one thing they must press
+                    // to pay should not be a guess. Dropped below `lg`,
+                    // where the pill shares the row with the language
+                    // switch and the menu button.
+                    className="hidden text-[0.68rem] font-semibold tracking-[0.18em] uppercase lg:inline"
+                >
+                    {t('nav.cart')}
+                </span>
+            )}
             {filled && (
                 <span
                     // Re-keyed on the count so the animation replays on

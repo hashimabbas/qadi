@@ -39,11 +39,11 @@ return [
             ],
             [
                 'heading' => 'How long we keep it',
-                'body' => 'An order and its delivery details are kept as the record of a sale. A bag you filled and abandoned is cleared out after a while. If you want your details removed, write to us and we will remove what we are not required to keep.',
+                'body' => 'An order and its delivery details are kept as the record of a sale. A cart you filled and abandoned is cleared out after a while. If you want your details removed, write to us and we will remove what we are not required to keep.',
             ],
             [
                 'heading' => 'Cookies',
-                'body' => "This site uses a small number of cookies and nothing else: one remembers your bag so it survives a refresh, one remembers whether you are reading in Arabic or English, and one keeps you signed in if you have an account.\n\nThere is no advertising cookie and no third-party tracker on this site.",
+                'body' => "This site uses a small number of cookies and nothing else: one remembers your cart so it survives a refresh, one remembers whether you are reading in Arabic or English, and one keeps you signed in if you have an account.\n\nThere is no advertising cookie and no third-party tracker on this site.",
             ],
             [
                 'heading' => 'Your choices',
@@ -67,7 +67,7 @@ return [
             ],
             [
                 'heading' => 'Availability',
-                'body' => 'Stock is held for you the moment you order. If something sells out while your bag is open, we tell you before you pay rather than after — we would rather lose the sale than send you a short order.',
+                'body' => 'Stock is held for you the moment you order. If something sells out while your cart is open, we tell you before you pay rather than after — we would rather lose the sale than send you a short order.',
             ],
             [
                 'heading' => 'Delivery',

@@ -33,7 +33,7 @@ return [
         // Kept for the account icon, which is out of the header until
         // customer accounts exist. BRIEF 17: the shop is guest-first.
         'account' => 'Account',
-        'cart' => 'Bag',
+        'cart' => 'Cart',
         'brand_home' => 'QADI — home',
         'skip' => 'Skip to content',
         'open_menu' => 'Open menu',
@@ -221,7 +221,7 @@ return [
         'with_box_price' => ':price with the gift box',
         'save_percent' => 'Save :percent%',
         'low_stock' => 'Only a few left',
-        'add_to_bag' => 'Add to bag',
+        'add_to_bag' => 'Add to cart',
         'adding' => 'Adding…',
         'sold_out' => 'Sold out',
         'decrease' => 'Decrease quantity',
@@ -240,14 +240,14 @@ return [
     ],
 
     'cart' => [
-        'title' => 'Your Bag',
-        'eyebrow' => 'Your Bag',
-        'empty_title' => 'Your bag is empty',
+        'title' => 'Your Cart',
+        'eyebrow' => 'Your Cart',
+        'empty_title' => 'Your cart is empty',
         'empty_body' => 'Nothing has been chosen yet — the collection is waiting.',
         'browse' => 'Browse the collection',
         'continue' => 'Continue shopping',
-        'clear' => 'Empty the bag',
-        'clear_confirm' => 'Empty the whole bag?',
+        'clear' => 'Empty the cart',
+        'clear_confirm' => 'Empty the whole cart?',
         'clear_yes' => 'Yes, empty it',
         'clear_no' => 'Keep it',
         'remove' => 'Remove :product',
@@ -265,11 +265,13 @@ return [
         'cod_note' => 'Cash on delivery available',
         'delivery_window' => 'Arrives in :window',
 
-        // Shown wherever the bag is not empty and the page is not the
-        // bag. The customer was otherwise left to guess that the order
+        // Shown wherever the cart is not empty and the page is not the
+        // cart. The customer was otherwise left to guess that the order
         // continues from an icon in the corner.
-        'in_bag' => 'One bottle in your bag|:count bottles in your bag',
-        'go_to_bag' => 'View bag',
+        'in_bag' => 'One bottle in your cart|:count bottles in your cart',
+        'go_to_bag' => 'Open the cart',
+        // The toast's own button, after something is added.
+        'open_cart' => 'Open the cart',
     ],
 
     /*
@@ -278,7 +280,7 @@ return [
      */
     'steps' => [
         'label' => 'Order progress',
-        'bag' => 'Bag',
+        'bag' => 'Cart',
         'details' => 'Details',
         'confirm' => 'Confirmation',
     ],
@@ -287,7 +289,7 @@ return [
         'title' => 'Checkout',
         'eyebrow' => 'Checkout',
         'heading' => 'Where is it going?',
-        'back' => 'Back to the bag',
+        'back' => 'Back to the cart',
         'your_details' => 'Your details',
         'name' => 'Full name',
         'phone' => 'Mobile number',

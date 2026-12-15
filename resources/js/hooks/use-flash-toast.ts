@@ -13,7 +13,18 @@ export function useFlashToast(): void {
                 return;
             }
 
-            toast[data.type](data.message);
+            // A toast that tells the customer the order continues
+            // elsewhere should hand them the door, not describe it.
+            // `router.visit`, so the trip stays an Inertia one and the
+            // page does not reload under the toast.
+            toast[data.type](data.message, {
+                action: data.action
+                    ? {
+                          label: data.action.label,
+                          onClick: () => router.visit(data.action!.href),
+                      }
+                    : undefined,
+            });
         });
     }, []);
 }

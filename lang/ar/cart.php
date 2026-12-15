@@ -9,14 +9,14 @@ return [
     'errors' => [
         'unavailable' => 'هذا العطر لم يعد متاحاً.',
         'out_of_stock' => 'نفد مخزون :product.',
-        'empty_bag' => 'حقيبتك فارغة.',
+        'empty_bag' => 'سلتك فارغة.',
         'box_unavailable' => 'علبة الهدية غير متاحة لـ :product.',
         'not_enough_stock' => 'لم يتبقَّ سوى :available من :product.',
     ],
 
-    'adjusted' => 'عدّلنا حقيبتك: تغيّر توفّر :products أثناء غيابك.',
-    'added' => 'أُضيف إلى حقيبتك.',
-    'removed' => 'حُذف من حقيبتك.',
-    'updated' => 'حُدّثت حقيبتك.',
-    'cleared' => 'حقيبتك فارغة الآن.',
+    'adjusted' => 'عدّلنا سلتك: تغيّر توفّر :products أثناء غيابك.',
+    'added' => 'أُضيف إلى سلتك. افتح السلة لإتمام الطلب.',
+    'removed' => 'حُذف من سلتك.',
+    'updated' => 'حُدّثت سلتك.',
+    'cleared' => 'سلتك فارغة الآن.',
 ];

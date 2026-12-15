@@ -81,8 +81,8 @@ class LocaleTest extends TestCase
         $this->post('/ar/cart', ['variant' => $variant->id]);
         $arabic = $this->get('/ar/cart')->viewData('page')['flash']['toast']['message'] ?? null;
 
-        $this->assertSame('أُضيف إلى حقيبتك.', $arabic);
-        $this->assertSame('Added to your bag.', $english);
+        $this->assertSame('أُضيف إلى سلتك. افتح السلة لإتمام الطلب.', $arabic);
+        $this->assertSame('Added to your cart. Open the cart to complete your order.', $english);
     }
 
     /**

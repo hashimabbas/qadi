@@ -67,7 +67,7 @@ return [
         'payment_method' => 'طريقة الدفع',
         'reference' => 'رقم الحوالة',
 
-        // الحقيبة
+        // السلة
         'variant' => 'الحجم',
         'quantity' => 'الكمية',
     ],

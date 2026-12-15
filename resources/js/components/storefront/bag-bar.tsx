@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingCart } from 'lucide-react';
 import { useCartCount } from '@/hooks/use-cart-count';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -31,7 +31,7 @@ export function BagLine({ compact }: { compact?: boolean }) {
 
     return (
         <div className="flex items-center gap-3">
-            <ShoppingBag
+            <ShoppingCart
                 aria-hidden="true"
                 className="size-[1.1rem] shrink-0 text-gold"
             />
