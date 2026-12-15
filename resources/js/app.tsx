@@ -5,7 +5,9 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+// The fallback is the house, not the framework: with `VITE_APP_NAME`
+// unset every tab in the shop read "— Laravel".
+const appName = import.meta.env.VITE_APP_NAME || 'QADI';
 
 /*
  * The storefront's own pages, by component name.

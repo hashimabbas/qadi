@@ -599,3 +599,39 @@ all still say the same thing.
 the files and keys keep their names. Renaming them would touch every page
 that imports them to change nothing a customer sees, and `go_to_bag` is
 already read in two languages by tests that would all move with it.
+
+### 33. The tab carries the house's mark, not the framework's
+
+2026-12-15, the client's report. Three weeks of a shop whose tab showed
+Laravel's logo and the word "Laravel" — `APP_NAME` was never changed from
+the starter kit's default, `VITE_APP_NAME` inherits it, and `public/` still
+held the three icons the kit ships. None of it is visible from inside a
+page, which is why nothing caught it: every test asserted on what a page
+renders, and this is the part of the window the page does not draw.
+
+**The artwork is the component's own paths.** `public/favicon.svg` is the
+same `QadiMark` the header draws, lifted from
+`components/brand/qadi-mark.tsx` with its transforms intact, over the
+brand's midnight navy and in the brand's foil gradient. Not a redraw and
+not a trace: if the designer's mark changes, both change from one source.
+
+The raster sizes — `favicon.ico` at 16/32/48, `apple-touch-icon.png`,
+`icon-192`, `icon-512` and the 1200×630 card — were rendered from those
+same paths by a script written for the job, kept in the session's scratch
+directory rather than the repository: it is a one-off, and a build step
+nobody will run again is a build step that rots. Re-render by hand if the
+mark is ever reissued.
+
+**A shared link now has something to show.** An Inertia page gives a
+crawler almost nothing — the markup is a mount point — so a link to the
+shop rendered as a bare URL. The head carries `og:` and `twitter:` tags, a
+description in the page's own language, and the card. The description is a
+`lang/` key and not the home page's copy: the home page's lines are written
+to be read under a heading, and this one is read alone beside the name.
+
+**`site.webmanifest`** is there so a phone that saves the shop to its home
+screen gets the mark and the navy, instead of a screenshot.
+
+What this does not do is give each page its own `og:image` — a bottle's
+picture when a product is shared would be better, and it needs the image
+URL plumbed through the page props. Worth doing; not done here.

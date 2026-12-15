@@ -13,7 +13,9 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    // The house, not the framework: an unset APP_NAME printed "Laravel"
+    // into every tab title and every outgoing email's From name.
+    'name' => env('APP_NAME', 'QADI'),
 
     /*
     |--------------------------------------------------------------------------

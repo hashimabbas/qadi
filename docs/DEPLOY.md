@@ -239,6 +239,9 @@ In a browser, not in a terminal. Both languages:
   the **first** one and is numbered QD-10001.
 - `/contact`, `/terms`, `/privacy` — the shop's phone and WhatsApp number
   are the client's, not a placeholder.
+- The **tab** shows the gold Q on navy and reads "… - QADI". If it says
+  Laravel, `APP_NAME` is unset in the server's `.env` — and the name is
+  baked into the JavaScript at build time, so fix it here and rebuild.
 - Tap the WhatsApp button on the order page and watch it open a chat with
   the shop's real number, not an empty one. `TRAPS.md` has why that fails
   silently.

@@ -13,6 +13,14 @@ declare(strict_types=1);
 return [
     // Named for `App\Enums\ShippingCountry`, which groups the delivery
     // select: Egypt by governorate, anywhere else as one country.
+    // What a search result and a shared link show, under the name and
+    // beside the card in `public/images/og-card.png`. Read alone, with no
+    // heading above it — which is why it is not the home page's own copy.
+    'meta' => [
+        'description' => 'QADI — a Sudanese perfume house in Egypt. Oud, amber and rose composed in small batches, delivered across Egypt and to Sudan.',
+        'image_alt' => 'The QADI mark in gold on midnight navy',
+    ],
+
     'countries' => [
         'EG' => 'Egypt',
         'SD' => 'Sudan',
