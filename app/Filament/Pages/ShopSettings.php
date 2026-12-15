@@ -84,11 +84,11 @@ class ShopSettings extends Page implements HasSchemas
                     ]),
 
                 Section::make('WhatsApp')
-                    ->description('The number that receives payment notices. Any shape is accepted; it is reduced to digits for the WhatsApp link.')
+                    ->description('The number that receives payment notices. Any shape is accepted: an Egyptian number typed the local way gets its country code on the way out, so the link opens a real chat.')
                     ->schema([
                         TextInput::make('whatsapp_number')
                             ->label('WhatsApp number')
-                            ->placeholder('+20 100 000 0000')
+                            ->placeholder('01000465388')
                             ->helperText('Leave empty and the order page shows the bank details without a WhatsApp button.'),
                     ]),
 

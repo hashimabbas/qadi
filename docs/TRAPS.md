@@ -386,6 +386,27 @@ you a domain is unreachable. And a link that renders is not a link that goes
 somewhere: `CLAUDE.md` rule 8 was about hrefs pointing at routes that never
 existed, and this is the same rule reaching past the app's own routing.
 
+### A WhatsApp number without a country code opens a chat with nobody
+
+Found while setting the client's real number, 2026-12-15. `Settings::
+whatsappNumber()` stripped the non-digits and stopped there, which is right
+for `+249960754111` and wrong for `01000465388` — the shape an Egyptian
+writes, and the shape the admin field's own placeholder used to invite. The
+trunk `0` sits where the country code belongs, so WhatsApp receives
+`phone=01000465388`, finds no such account, and opens its app on an empty
+chat. No error, no 404, nothing to notice: the button works, it just reaches
+no one.
+
+The translation now happens in `Settings::whatsappNumber()`, where the single
+caller is, and only for the four live Egyptian networks — the house's old
+Sudanese line still passes through untouched. `SettingsWhatsAppNumberTest`
+covers the five shapes staff type.
+
+The lesson is the failure mode, not the regex. `WhatsApp::link()` had three
+tests and all three passed a number that already carried its code, so the
+class was never asked the question that mattered. A fixture written in the
+correct shape is a fixture that cannot catch the incorrect one.
+
 ### A queued conversion is a URL to a file that is not there
 
 Found by the client, 2026-12-13, on `/products/oud-royale`: the three

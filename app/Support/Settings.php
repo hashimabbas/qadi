@@ -90,10 +90,26 @@ class Settings
      * The shop's WhatsApp number as WhatsApp wants it: digits only, no
      * plus sign, no spaces. Empty when the client has not given one, and
      * the checkout then shows the bank details without a button.
+     *
+     * The country code is not optional, and nothing tells you when it is
+     * missing: WhatsApp opens on a chat with nobody rather than refusing
+     * the link. Staff type the number the way Egypt writes it —
+     * `01000465388` — so the trunk `0` is translated here, where the one
+     * caller is, and not left to whoever fills the admin field.
      */
     public static function whatsappNumber(): string
     {
-        return preg_replace('/\D/', '', self::string('whatsapp_number')) ?? '';
+        $digits = preg_replace('/\D/', '', self::string('whatsapp_number')) ?? '';
+
+        // `00` is the other spelling of `+`, and WhatsApp wants neither.
+        $digits = preg_replace('/^00/', '', $digits) ?? $digits;
+
+        // Only the four live Egyptian networks, so a number that already
+        // carries another country code — the house's Sudanese line, say —
+        // is left exactly as it was given.
+        return preg_match('/^01[0125]\d{8}$/', $digits) === 1
+            ? '20'.substr($digits, 1)
+            : $digits;
     }
 
     public static function hasBankDetails(): bool
