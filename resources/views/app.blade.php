@@ -18,10 +18,13 @@
              page cannot show two different logos. The SVG is what a
              modern browser takes; the .ico is for the ones that still
              ask for it by name. --}}
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="icon" href="/favicon.ico" sizes="48x48">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-        <link rel="manifest" href="/site.webmanifest">
+        {{-- The `?v=` is not decoration: a browser that has seen the old
+             icon keeps it until the URL changes. `Brand::VERSION` is the
+             one place it is raised. --}}
+        <link rel="icon" href="{{ \App\Support\Brand::icon() }}" type="image/svg+xml">
+        <link rel="icon" href="{{ \App\Support\Brand::legacyIcon() }}" sizes="48x48">
+        <link rel="apple-touch-icon" href="{{ \App\Support\Brand::appleTouchIcon() }}">
+        <link rel="manifest" href="{{ \App\Support\Brand::manifest() }}">
         <meta name="theme-color" content="#050d34">
 
         {{-- What a search result and a shared link show. Without these a
@@ -34,7 +37,7 @@
         <meta property="og:description" content="{{ __('storefront.meta.description') }}">
         <meta property="og:url" content="{{ url()->current() }}">
         <meta property="og:locale" content="{{ app()->getLocale() === 'ar' ? 'ar_EG' : 'en_US' }}">
-        <meta property="og:image" content="{{ url('/images/og-card.png') }}">
+        <meta property="og:image" content="{{ \App\Support\Brand::card() }}">
         <meta property="og:image:width" content="1200">
         <meta property="og:image:height" content="630">
         <meta property="og:image:alt" content="{{ __('storefront.meta.image_alt') }}">

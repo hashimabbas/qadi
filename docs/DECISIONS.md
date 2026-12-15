@@ -632,6 +632,20 @@ to be read under a heading, and this one is read alone beside the name.
 **`site.webmanifest`** is there so a phone that saves the shop to its home
 screen gets the mark and the navy, instead of a screenshot.
 
+**Two tabs, not one — and the second was the one in the screenshot.**
+Filament renders its own layout and emits **no** icon link at all unless a
+panel names one, so the back office fell back to whatever `/favicon.ico`
+the browser was holding. The panel names it now, and carries the wordmark
+above its sidebar instead of the brand name set in the panel's own type.
+
+**A favicon is cached harder than anything else a browser keeps.** The
+files were replaced, the server served the new ones, and the tab went on
+drawing Laravel's mark, because nothing in the URL had changed. Every icon
+URL carries `?v=`, raised by hand in `App\Support\Brand::VERSION`, which
+is the only thing that makes a browser look again. Root-relative, not
+built from `APP_URL`, for the reason the public disk's URLs are — see
+`config/filesystems.php`.
+
 What this does not do is give each page its own `og:image` — a bottle's
 picture when a product is shared would be better, and it needs the image
 URL plumbed through the page props. Worth doing; not done here.

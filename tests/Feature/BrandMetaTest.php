@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Support\Brand;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
@@ -31,6 +32,7 @@ class BrandMetaTest extends TestCase
             'icon-192.png',
             'icon-512.png',
             'site.webmanifest',
+            'brand-wordmark.svg',
             'images/og-card.png',
         ] as $asset) {
             $this->assertTrue(
@@ -57,8 +59,40 @@ class BrandMetaTest extends TestCase
         $html = $this->get('/')->assertOk()->getContent() ?: '';
 
         $this->assertStringNotContainsString('Laravel', $html);
-        $this->assertStringContainsString('<link rel="icon" href="/favicon.svg"', $html);
+        $this->assertStringContainsString('<link rel="icon" href="'.Brand::icon().'"', $html);
         $this->assertStringContainsString('name="theme-color" content="#050d34"', $html);
+    }
+
+    /**
+     * The back office is a second site in the same window.
+     *
+     * Filament renders its own layout and emits **no** icon link unless
+     * one is named, so the admin tab fell back to whatever `/favicon.ico`
+     * the browser had cached — Laravel's, on any machine that had seen the
+     * starter kit. The client's screenshot was of that tab.
+     */
+    public function test_the_admin_panel_carries_the_house_s_icon_too(): void
+    {
+        $html = $this->get('/admin/login')->assertOk()->getContent() ?: '';
+
+        $this->assertStringContainsString(Brand::icon(), $html);
+        $this->assertStringContainsString('brand-wordmark.svg', $html);
+        $this->assertStringNotContainsString('Laravel', $html);
+    }
+
+    /**
+     * Every icon URL carries the version, and that is the only reason a
+     * browser ever fetches a new one: the files were replaced once
+     * already and the tab kept drawing the old mark.
+     */
+    public function test_the_icon_urls_are_versioned(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent() ?: '';
+
+        foreach ([Brand::icon(), Brand::legacyIcon(), Brand::appleTouchIcon(), Brand::manifest()] as $url) {
+            $this->assertStringContainsString('?v='.Brand::VERSION, $url);
+            $this->assertStringContainsString($url, $html);
+        }
     }
 
     /** What a search result and a shared link show, in the page's own language. */

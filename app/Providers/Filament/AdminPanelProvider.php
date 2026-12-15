@@ -7,6 +7,7 @@ namespace App\Providers\Filament;
 use App\Filament\Widgets\LatestOrders;
 use App\Filament\Widgets\NeedsAttention;
 use App\Filament\Widgets\ShopPulse;
+use App\Support\Brand;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -42,6 +43,17 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('QADI')
+            // Filament renders no icon link at all when none is set, so
+            // the browser falls back to whatever `/favicon.ico` it has
+            // cached — which, on a machine that saw the starter kit, is
+            // Laravel's. Naming it here is what puts the house's mark on
+            // the back office's tab. `Brand::icon()` carries the version.
+            ->favicon(Brand::icon())
+            // The wordmark itself above the sidebar, generated from the
+            // same paths the storefront draws — not the brand name set in
+            // the panel's default type.
+            ->brandLogo('/brand-wordmark.svg?v='.Brand::VERSION)
+            ->brandLogoHeight('1.6rem')
             // Without this, a form that fails partway — say a duplicate SKU
             // on the second bottle size — leaves the product and the first
             // size already committed, and the editor is told it failed.
