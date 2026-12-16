@@ -251,9 +251,24 @@ it, and the storefront shows holes where pictures should be.
 ## 10. Last steps on the host
 
 ```bash
+php artisan db:seed --class=RoleSeeder   # the panel's permissions
 php artisan optimize        # config, routes and views cached
 php artisan qadi:preflight  # the check below, from the host itself
 ```
+
+**`RoleSeeder` is not optional on an upgrade.** The live database's three
+roles — `super-admin`, `admin`, `staff` — were created before there were
+permissions for them to hold, so until it runs, everybody but the owner
+signs in to a panel with an empty sidebar. It is safe to re-run: it fills
+a role holding nothing and never overrules a grant made in the panel.
+Run it again after any release that adds a screen. `TRAPS.md` has why the
+suite could not catch this.
+
+**With no admin account at all**, `php artisan db:seed --class=SuperAdminSeeder`
+makes one and prints a generated password once. Set
+`QADI_SUPER_ADMIN_EMAIL` in `.env` first, so the account is the client's
+address and not the default. Change the password in the panel afterwards:
+it has been on a terminal's screen.
 
 `qadi:preflight` is the list in step 11 that a machine can answer: the
 `hot` file, the built assets, the storage link, writable directories, the
@@ -279,6 +294,9 @@ In a browser, not in a terminal. Both languages:
   phone you typed.
 - `/admin` — sign in, open Orders, and confirm the order you just placed is
   the **first** one and is numbered QD-10001.
+- `/admin/users` and `/admin/roles` — the client's own account is there and
+  holds `super-admin`, and `staff` opens Orders and Messages and nothing
+  else. If a sidebar is empty, `RoleSeeder` has not been run on the host.
 - `/contact`, `/terms`, `/privacy` — the shop's phone and WhatsApp number
   are the client's, not a placeholder.
 - The **tab** shows the gold Q on navy and reads "… - QADI". If it says

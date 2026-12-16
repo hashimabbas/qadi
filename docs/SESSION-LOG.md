@@ -1622,3 +1622,95 @@ account from digits typed to see the page work.
 The trap count is **thirty-seven** — this session added three.
 
 304 tests, 1,843 assertions, every static check clean.
+
+## Session — 2026-12-16 — who is allowed in the back office
+
+The ask, from the client through Hashim: screens for entering users, for
+setting what they may do, and for the screens they may reach — plus a
+seeder for a super-admin, because that is the step that makes the rest of
+it administrable.
+
+### What was there
+
+More than nothing and less than it looked. `spatie/laravel-permission` was
+installed, `RoleSeeder` created three role names, and
+`User::canAccessPanel` let any of the three in. Past that door there was
+no authorization anywhere in the panel: `staff` could open
+`/admin/shop-settings` and read — and change — the bank account customers
+transfer money to. There was no screen for making a staff account at all.
+`php artisan qadi:admin`, on a terminal, was the only way anybody became
+an administrator.
+
+### What was built
+
+`App\Enums\PanelArea` is the back office screen by screen: ten cases, each
+with `area.view` and `area.manage`. Twenty permissions, named in exactly
+one place, which is the only thing between `orders.manage` being granted
+and `order.manage` being checked. The enum also carries each screen's
+sidebar group and the sentence under its checkbox, so the role editor and
+the sidebar cannot describe the same screen differently.
+
+The checks are policies — `App\Policies\PanelPolicy` and eight subclasses
+that declare nothing but their area. **Not** `canViewAny()` on the
+resources, which was the first attempt and is a trap: Filament asks the
+resource when it builds the sidebar and asks the policy when the page
+authorises itself, so that version hid the link and left `/admin/users`
+answering 200. It is in `TRAPS.md`.
+
+`/admin/users` opens on the accounts that hold a role, with tabs for
+customers and for everything — granting an existing shopper their first
+role is how somebody who already buys here becomes staff, and without
+that tab the only way to find them is to know their email by heart.
+`/admin/roles` draws the ten screens as a grid, open and change side by
+side, each box with a line about what it allows.
+
+`SuperAdminSeeder` reads `config/qadi.php`; with no password set it
+generates one and prints it once. No default password is written anywhere
+in this repository, and none should be: it would be the shop's front
+door, in a public git history.
+
+### Three things that only showed up outside the suite
+
+**The super-admin bypass was too wide.** `Gate::before` returning a
+blanket `true` also answered `delete` on the owner's own account and on
+the role the seeder needs, so every integrity guard was bypassed for
+precisely the person most able to lock the shop out of itself. It answers
+for the twenty permission names and nothing else now. Caught by a test
+written to assert the guard, which is the only reason it was caught.
+
+**A key added in `mutateFormDataBeforeCreate` is silently dropped** if the
+model does not declare it fillable. `CreateUser` set `email_verified_at`
+there, the column stayed null, and the form reported success — the new
+member of staff would have been refused at a login screen that does not
+say why. `assertHasNoFormErrors()` passed throughout.
+
+**The seeder left the live shop's roles empty.** It was written to grant
+defaults only to a role it creates itself, so that re-running it could
+never undo an afternoon of somebody deciding who does what. On a fresh
+database that is right and the whole suite agreed. On MySQL, where the
+three roles had existed since long before there were permissions to hold,
+it skipped all three and left them with nothing: the owner still got in
+through `Gate::before`, and everybody else would have signed in to an
+empty sidebar. The rule is "while the role holds no permissions at all"
+now. `RefreshDatabase` means every test starts on the fresh path, so both
+cases are asserted explicitly.
+
+### Where it stopped
+
+Every screen was driven over HTTP against MySQL through the real login
+form, as a super-admin, as `staff`, and as a `catalogue-editor` role
+invented in the panel: the sidebar, the dashboard widgets and eight paths
+answer differently for each, in the right places. The throwaway accounts
+were deleted afterwards.
+
+**Nobody has seen either screen rendered.** The role editor's grid at
+phone width in particular — twenty checkboxes two to a row, each with a
+description under it.
+
+One thing is left for the deploy, and it is in `DEPLOY.md` step 10: run
+`php artisan db:seed --class=RoleSeeder` on the host, or `admin` and
+`staff` sign in to nothing.
+
+The trap count is **forty** — this session added three.
+
+337 tests, 1,916 assertions, every static check clean.

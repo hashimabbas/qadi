@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Filament\Widgets;
 
 use App\Enums\OrderStatus;
+use App\Enums\PanelArea;
 use App\Enums\PaymentStatus;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * The five most recent orders, as a way in rather than a report.
@@ -23,6 +25,17 @@ use Filament\Widgets\TableWidget;
  */
 class LatestOrders extends TableWidget
 {
+    /**
+     * Every number on it is an order, so the dashboard shows it only to
+     * somebody who is allowed to open the orders list. A widget is not
+     * covered by the resource's policy: it renders on the dashboard,
+     * which has no model of its own.
+     */
+    public static function canView(): bool
+    {
+        return Auth::user()?->can(PanelArea::Orders->viewPermission()) === true;
+    }
+
     protected static ?int $sort = -1;
 
     protected int|string|array $columnSpan = 'full';

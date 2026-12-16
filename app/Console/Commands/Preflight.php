@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Enums\PanelArea;
 use App\Support\Settings;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -273,7 +274,43 @@ class Preflight extends Command
 
         $admins > 0
             ? $this->passed('admin account', $admins.' account(s) can reach /admin')
-            : $this->failed('admin account', 'nobody can sign in. Run `php artisan qadi:admin`.');
+            : $this->failed('admin account', 'nobody can sign in. Run `php artisan db:seed --class=SuperAdminSeeder`.');
+
+        $this->permissions();
+    }
+
+    /**
+     * Whether the panel's screens can be reached by anybody but the owner.
+     *
+     * A host upgraded from a release before permissions existed has the
+     * three role names and nothing in them — the owner still gets in
+     * through Gate::before, and everybody else signs in to an empty
+     * sidebar with nothing anywhere to say why. See docs/TRAPS.md.
+     */
+    private function permissions(): void
+    {
+        $missing = array_diff(
+            PanelArea::allPermissions(),
+            DB::table('permissions')->pluck('name')->all(),
+        );
+
+        if ($missing !== []) {
+            $this->failed('permissions', count($missing).' missing. Run `php artisan db:seed --class=RoleSeeder`.');
+
+            return;
+        }
+
+        $empty = DB::table('roles')
+            ->whereNotExists(fn ($query) => $query
+                ->selectRaw('1')
+                ->from('role_has_permissions')
+                ->whereColumn('role_has_permissions.role_id', 'roles.id'))
+            ->pluck('name')
+            ->all();
+
+        $empty === []
+            ? $this->passed('permissions', count(PanelArea::allPermissions()).' granted across every role')
+            : $this->warned('permissions', 'no screens granted to: '.implode(', ', $empty).'. Run `php artisan db:seed --class=RoleSeeder`.');
     }
 
     private function environment(): void

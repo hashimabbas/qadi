@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets;
 
+use App\Enums\PanelArea;
 use App\Filament\Resources\ContactMessages\ContactMessageResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Products\ProductResource;
@@ -13,6 +14,7 @@ use App\Models\ProductVariant;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * The queue, not the scoreboard.
@@ -24,6 +26,17 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
  */
 class NeedsAttention extends StatsOverviewWidget
 {
+    /**
+     * Every number on it is an order, so the dashboard shows it only to
+     * somebody who is allowed to open the orders list. A widget is not
+     * covered by the resource's policy: it renders on the dashboard,
+     * which has no model of its own.
+     */
+    public static function canView(): bool
+    {
+        return Auth::user()?->can(PanelArea::Orders->viewPermission()) === true;
+    }
+
     protected ?string $heading = 'Needs you';
 
     protected static ?int $sort = -3;

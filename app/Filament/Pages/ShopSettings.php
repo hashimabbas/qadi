@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use App\Enums\PanelArea;
 use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -15,6 +16,7 @@ use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Auth;
 use RuntimeException;
 use UnitEnum;
 
@@ -46,6 +48,25 @@ class ShopSettings extends Page implements HasSchemas
 
     /** @var array<string, mixed> */
     public array $data = [];
+
+    /**
+     * Who may open it at all.
+     *
+     * A Page has no model and therefore no policy, so the check that
+     * every resource gets from one is written here by hand. Without it
+     * the sidebar entry obeys nobody and /admin/shop-settings is open to
+     * anyone who can reach the panel — the bank account included.
+     */
+    public static function canAccess(): bool
+    {
+        return Auth::user()?->can(PanelArea::PaymentSettings->viewPermission()) === true;
+    }
+
+    /** Reading the bank account and changing it are two different grants. */
+    private static function canChange(): bool
+    {
+        return Auth::user()?->can(PanelArea::PaymentSettings->managePermission()) === true;
+    }
 
     public function mount(): void
     {
@@ -129,6 +150,11 @@ class ShopSettings extends Page implements HasSchemas
 
     public function save(): void
     {
+        // The button is hidden without the grant; this is the door behind
+        // it. A Livewire method is callable by name from the browser, so
+        // hiding the button is presentation, not authorization.
+        abort_unless(self::canChange(), 403);
+
         Settings::put($this->schema()->getState());
 
         Notification::make()->success()->title('Saved')->send();
@@ -137,7 +163,7 @@ class ShopSettings extends Page implements HasSchemas
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('save')->label('Save')->submit('save'),
+            Action::make('save')->label('Save')->submit('save')->visible(self::canChange()),
         ];
     }
 }

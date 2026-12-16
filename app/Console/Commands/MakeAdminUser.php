@@ -33,13 +33,18 @@ class MakeAdminUser extends Command
     {
         $role = (string) $this->option('role');
 
-        if (! in_array($role, User::ADMIN_ROLES, true)) {
-            $this->error("Unknown role [{$role}]. Expected one of: ".implode(', ', User::ADMIN_ROLES));
+        // Any role in the table, not only the three the shop ships with:
+        // staff write their own roles in the panel now, and a `packer`
+        // created there would otherwise be unassignable from the one
+        // place that works on a host with no panel access left.
+        $known = Role::query()->where('guard_name', 'web')->pluck('name')->all();
+
+        if (! in_array($role, $known, true)) {
+            $this->error("Unknown role [{$role}]. Expected one of: ".implode(', ', $known));
+            $this->line('Run `php artisan db:seed --class=RoleSeeder` if the table is empty.');
 
             return self::FAILURE;
         }
-
-        Role::findOrCreate($role, 'web');
 
         $email = (string) ($this->option('email') ?: text(
             label: 'Email address',

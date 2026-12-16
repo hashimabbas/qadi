@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets;
 
+use App\Enums\PanelArea;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Support\Money;
@@ -13,6 +14,7 @@ use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * How the shop is doing, over the last 30 days against the 30 before it.
@@ -27,6 +29,17 @@ use Illuminate\Support\Collection;
  */
 class ShopPulse extends StatsOverviewWidget
 {
+    /**
+     * Every number on it is an order, so the dashboard shows it only to
+     * somebody who is allowed to open the orders list. A widget is not
+     * covered by the resource's policy: it renders on the dashboard,
+     * which has no model of its own.
+     */
+    public static function canView(): bool
+    {
+        return Auth::user()?->can(PanelArea::Orders->viewPermission()) === true;
+    }
+
     protected ?string $heading = 'The last 30 days';
 
     protected static ?int $sort = -2;

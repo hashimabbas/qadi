@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of **2026-12-15**. Keep this file honest: it is the first thing read
+Status as of **2026-12-16**. Keep this file honest: it is the first thing read
 each session, and a wrong line here costs more than a missing one.
 
 ---
@@ -130,6 +130,40 @@ values; `TRAPS.md` says what to look at when a photograph is refused there.**
 `Tests\TestCase` — the suite had been a few megabytes under php.ini's 128 MB
 and the image fixtures tipped it over. `TRAPS.md` has why the obvious fix,
 `php -d memory_limit=…`, does nothing.
+
+Then, on **2026-12-16**, the back office learned who is allowed in it. It
+had three role names and one door: `super-admin`, `admin` and `staff` all
+got in, and past that door every screen was open to all three — the bank
+account customers transfer to included.
+
+- **Two screens under a new "Access" group.** `/admin/users` is staff
+  accounts, opening on the people who hold a role and keeping the
+  storefront's customers behind a tab, with a second tab for granting an
+  existing shopper their first role. `/admin/roles` is what a role means:
+  a grid of the ten screens, "open" and "change" side by side, each
+  checkbox carrying a line about what it actually allows.
+- **Twenty permissions, named once**, in `App\Enums\PanelArea`, and
+  checked in `App\Policies` — never on a Filament resource, which hides
+  the sidebar link and leaves the URL answering 200 (`TRAPS.md`).
+  `php artisan db:seed --class=SuperAdminSeeder` makes the first account
+  that can open the panel on a host with no terminal, with a generated
+  password printed once and no default written anywhere.
+- **Roles are editable now**, so admission is a permission rather than a
+  list of names: a `packer` invented in the panel works, and a role
+  stripped of every screen cannot sign in. `DECISIONS.md` 34 has the
+  guards that apply to everybody, the super-admin included.
+
+337 tests, 1,916 assertions. Every screen was driven over HTTP against
+MySQL as a super-admin, as `staff` and as a role invented in the panel,
+and the three answers differ in the right places. **Nobody has seen
+either screen rendered** — the role editor's grid at phone width in
+particular.
+
+> **One step when this is deployed**, beyond the usual: run
+> `php artisan db:seed --class=RoleSeeder` on the host. The live
+> database's three roles were made before there were permissions to hold,
+> so until it runs, `admin` and `staff` sign in to an empty sidebar.
+> `TRAPS.md` has why the suite could not see this.
 
 What is left is in two piles, and the first pile is **not blocked on code**.
 

@@ -567,6 +567,57 @@ asked where. `MediaDiskTest` now forces
 asserts the row's `disk` and that `local` is empty. Faking only `public`
 is not enough: a write to a real `local` succeeds quietly.
 
+### A resource's `canViewAny()` hides the link and leaves the URL open
+
+2026-12-16, while gating the panel. Filament asks the **resource** when it
+builds the sidebar and asks the **policy** when a page authorises itself:
+`ListRecords` goes through `getViewAnyAuthorizationResponse()`, which does
+not consult a `canViewAny()` written on the resource. The override hook
+that does exist covers `canCreate()`, `canEdit()` and `canView()` only,
+and the framework's own comment on it says to use policies instead.
+
+So the obvious way to gate a screen — a `canViewAny()` on the resource —
+removes it from the sidebar and leaves `/admin/users` answering 200 to
+anybody who has seen a colleague's screen. A test that asserts the
+navigation is hidden passes while the door stands open.
+
+Every check in this panel is a policy under `App\Policies`, and
+`StaffAccessTest` asks for the **path** and asserts 403, not the sidebar.
+It checks the sidebar too, in one test, so the two cannot drift apart.
+
+### A key added in `mutateFormDataBeforeCreate` is dropped if it is not fillable
+
+`CreateUser` set `email_verified_at` there, and the account was created
+without it — no error, no warning. `User` declares `#[Fillable(['name',
+'email', 'password'])]`, and Eloquent discards every other key in a mass
+assignment in silence. The form said it had saved; the new member of
+staff was then refused at the login screen for a reason the login screen
+does not give, because `canAccessPanel` requires a verified address.
+
+It is set in `afterCreate()` now, on the model. The test asserts the
+column, not the redirect: `assertHasNoFormErrors()` passed throughout.
+
+### A seeder that only fills roles it creates leaves an upgraded shop empty
+
+Caught on MySQL and not in the suite. `RoleSeeder` was written to grant a
+role its default permissions **when it creates that role**, so that
+re-running it on the live shop could never undo an afternoon of somebody
+deciding who does what. On a fresh database that is right, and the whole
+suite agreed.
+
+The live database already held `super-admin`, `admin` and `staff` — they
+were created months before there was a permission to hold. The seeder saw
+three roles, skipped all three, and left them with **nothing**: the owner
+still got in through `Gate::before`, and everybody else would have signed
+in to a panel with an empty sidebar.
+
+The rule is now "while the role holds no permissions at all" — a role
+nobody has configured yet — which fills the three on an upgrade and still
+never overrules a grant the client has made. `RefreshDatabase` means every
+test starts on the fresh-database path, so neither case covers the other:
+both are asserted in `StaffAccessTest`, one of them by deleting the
+permission table and re-creating the roles bare.
+
 ### Tooling notes
 
 - PHPStan needs `--memory-limit=1G` — it dies at php.ini's 128M, and the

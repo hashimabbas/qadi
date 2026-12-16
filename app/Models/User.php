@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PanelArea;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -37,8 +38,11 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
-    /** The roles that may open the back office. */
-    public const ADMIN_ROLES = ['super-admin', 'admin', 'staff'];
+    /** The role that answers to nobody. Gate::before lets it past every check. */
+    public const SUPER_ADMIN_ROLE = 'super-admin';
+
+    /** The roles the application ships with, in descending order of reach. */
+    public const ADMIN_ROLES = [self::SUPER_ADMIN_ROLE, 'admin', 'staff'];
 
     /**
      * Gate for the Filament panel.
@@ -53,7 +57,33 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
     {
         return $panel->getId() === 'admin'
             && $this->hasVerifiedEmail()
-            && $this->hasAnyRole(self::ADMIN_ROLES);
+            && $this->hasBackOfficeAccess();
+    }
+
+    /**
+     * Whether there is anything in the panel for this account to see.
+     *
+     * Not a list of role names: staff can write their own roles now, and a
+     * role invented in the panel would never appear in a constant here.
+     * What admits somebody is holding a permission that opens a screen —
+     * so a role stripped of all of them is a role that cannot sign in,
+     * which is the only reading of an empty role that does not lie.
+     */
+    public function hasBackOfficeAccess(): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        return $this->getAllPermissions()
+            ->pluck('name')
+            ->intersect(PanelArea::viewPermissions())
+            ->isNotEmpty();
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole(self::SUPER_ADMIN_ROLE);
     }
 
     /**

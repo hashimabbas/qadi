@@ -649,3 +649,75 @@ built from `APP_URL`, for the reason the public disk's URLs are — see
 What this does not do is give each page its own `og:image` — a bottle's
 picture when a product is shared would be better, and it needs the image
 URL plumbed through the page props. Worth doing; not done here.
+
+### 34. Who may open which screen: permissions, not role names
+
+2026-12-16, the client's ask — staff accounts, and the screens each of
+them may reach. The panel already had three role names and one gate:
+`User::canAccessPanel` let `super-admin`, `admin` and `staff` in and
+turned everybody else away. Past that door every screen was open to all
+three, including the one holding the bank account customers transfer to.
+
+**Two grants per screen, and no more.** `App\Enums\PanelArea` is the list
+of screens; each has `area.view` (open it) and `area.manage` (change what
+is on it). Twenty permissions for ten screens. Finer grain — a separate
+grant for cancelling an order, say — is a promise the client would have to
+keep track of, and a permission nobody can explain is one staff work
+around. The enum is the only place a permission name is spelled, which is
+the only thing standing between `orders.manage` being granted and
+`order.manage` being checked.
+
+**The checks live in policies, not on the resources.** Filament's
+`Resource::canViewAny()` is consulted when the sidebar is built, and
+`ListRecords` authorises itself through `getViewAnyAuthorizationResponse()`
+— which does not consult it. A `canViewAny()` on a resource therefore
+hides the navigation item and leaves the URL open. `App\Policies\
+PanelPolicy` is one abstract class the model policies extend with nothing
+but their `PanelArea`, and Filament finds them by Laravel's own
+convention. The exception is the role editor: its model is the permission
+package's, so `AppServiceProvider` names that policy by hand — Laravel
+only discovers policies for models under `App\Models`.
+
+**The super-admin is past every permission check, by definition.**
+`Gate::before` answers true for it — but only for the twenty names in
+`PanelArea`. A blanket `true` was written first and it was wrong: it also
+answered `delete` on the owner's own account and on the role the seeder
+needs, so the integrity guards below were bypassed for exactly the person
+most able to lock the shop out of itself. Those guards are not about rank.
+
+**What the roles mean out of the box.** `super-admin` is the owner, and
+holds all twenty as a record of intent — the grants are there so that a
+screen added next month is never one the owner is locked out of until
+somebody ticks a new box. `admin` is a manager: everything except writing
+roles, because writing roles is writing one's own reach. `staff` work the
+two queues — orders and enquiries — and read the catalogue without
+editing it; deliberately no payment settings, which is the bank account.
+
+**The guards that apply to everybody.** A super-admin's account answers
+only to another super-admin, or an account holding `staff.manage` could
+set the owner's password and sign in as him — an escalation in which every
+individual step is permitted. Nobody deletes their own account. Nobody
+edits their own roles. The three shipped roles cannot be renamed or
+deleted, because `RoleSeeder`, `qadi:admin` and `User::ADMIN_ROLES` all
+name them. A role somebody is still wearing cannot be deleted either: it
+would take their access away with nothing to say so.
+
+**Admission is a permission, not a list of names.** `canAccessPanel` now
+asks whether the account holds any `*.view`, so a role invented in the
+panel — `packer`, with orders alone — works, and a role stripped of every
+screen cannot sign in. That is the only honest reading of an empty role.
+`ADMIN_ROLES` survives as the names the application itself ships and
+protects, not as the guest list.
+
+**The dashboard is not gated; its figures are.** A role locked out of the
+landing page is a role that cannot sign in at all, so `/admin` opens for
+anybody admitted. The three widgets on it count orders, and a widget has
+no model and so no policy — each asks for `orders.view` itself.
+
+**The first account comes from a seeder.** `SuperAdminSeeder`, reading
+`config/qadi.php`: on the live host there is no terminal to run
+`qadi:admin` in. With no password configured it generates one and prints
+it once; a default written into this repository would be the shop's front
+door, in a public git history. Run twice it promotes and does not reset,
+because promoting an account somebody already signs in with is the normal
+case.

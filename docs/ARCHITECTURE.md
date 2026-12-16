@@ -202,6 +202,32 @@ reference is nullable and nothing is displayed through it.
 - `OrderStatus::nextStates()` makes the track one-way. Mistakes are fixed with
   a new order, not by rewinding one that already moved stock.
 
+## Back-office access
+
+`App\Enums\PanelArea` lists the panel's screens and is the only place a
+permission name is written: `area.view` opens a screen, `area.manage`
+changes what is on it. `App\Policies\PanelPolicy` turns those two names
+into Laravel's policy methods and every model policy extends it, declaring
+only its area; the role editor's policy is registered by hand in
+`AppServiceProvider` because its model belongs to the permission package.
+
+Nothing is authorized on a Filament resource. `Resource::canViewAny()` is
+consulted when the sidebar is built and **not** when the page authorises
+itself, so a check written there hides the link and leaves the URL open —
+`TRAPS.md`.
+
+Admission to the panel is holding any `*.view`, not a role name
+(`User::hasBackOfficeAccess`), so a role created in the panel works and a
+role stripped of every screen cannot sign in. `super-admin` is let past
+every permission check by a `Gate::before` limited to those twenty names;
+the guards that keep somebody from deleting their own account, or the role
+the seeder needs, are policy rules and apply to it too. `DECISIONS.md` 34.
+
+A page has no model and so no policy: `ShopSettings` checks in
+`canAccess()` and again in `save()`, since a Livewire method is callable
+by name from the browser. The dashboard's three widgets ask for
+`orders.view` in `canView()`.
+
 ## Language
 
 The storefront is bilingual in the URL: English at the root, Arabic under

@@ -46,16 +46,25 @@ These are settled. Do not reopen them without being asked to.
    A plain `LIKE` on a JSON column is case-sensitive in MySQL and
    case-insensitive in the SQLite test database. See `docs/TRAPS.md`.
 5. **A green test suite is not evidence.** Every bug in `docs/TRAPS.md` — all
-   thirty-seven of them — shipped past one. (The count in this line has been
-   wrong twice, "three" and then "twenty-one", which is its own lesson:
-   `TRAPS.md` is the tally, not a number written here.) After each feature, drive the real routes over HTTP
+   forty of them — shipped past one. (The count in this line has been wrong
+   three times now, "three", "twenty-one" and "thirty-seven", which is its
+   own lesson: `TRAPS.md` is the tally, not a number written here.) After each feature, drive the real routes over HTTP
    against the live MySQL server before calling it done. If you could not see
    it rendered, say so.
 6. **Never commit secrets.** `.env` is ignored and stays ignored. No passwords
    in command lines, in docs, or in commit messages.
 7. **Comments explain _why_, never _what_.** Every non-obvious line carries the
    reason it exists. Match the existing tone — plain, specific, no filler.
-8. **A link must go somewhere, and something must prove it.** Six hrefs in the
+8. **The back office is gated by permission, not by role name.**
+   `App\Enums\PanelArea` is the list of screens and the one place a
+   permission name is written; the checks live in `App\Policies`, because
+   a `canViewAny()` on a Filament resource hides the sidebar link and
+   leaves the URL answering 200. A new admin screen needs a `PanelArea`
+   case, a policy, a line in `RoleSeeder`'s defaults and a row in
+   `StaffAccessTest`'s screen table — the test asks for the **path**, not
+   the sidebar. `DECISIONS.md` 34, `TRAPS.md`.
+
+9. **A link must go somewhere, and something must prove it.** Six hrefs in the
    header and footer pointed at routes that had never existed, on every page,
    through a green suite — no test had ever followed a link. A path added to
    `site-header.tsx` or `site-footer.tsx` goes into `ChromeLinksTest` in the
@@ -86,6 +95,15 @@ vendor/bin/phpstan analyse --memory-limit=1G   # the same, run by hand: the
 
 php artisan qadi:admin  # create an admin user — run it INTERACTIVELY,
                         # never pass --password on the command line
+php artisan db:seed --class=RoleSeeder          # the panel's 20 permissions
+                        # and the three roles. Safe to re-run: it fills a role
+                        # that holds nothing and never overrules a grant staff
+                        # have made. Run it after deploying a release that adds
+                        # a screen — see TRAPS
+php artisan db:seed --class=SuperAdminSeeder    # the first account that can
+                        # open /admin, for a host with no terminal. Reads
+                        # config/qadi.php; with no password set it generates
+                        # one and prints it once. Never put one in the repo
 php artisan db:seed --class=GovernorateSeeder
 php artisan db:seed --class=DemoCatalogSeeder   # 5 demo fragrances, idempotent
 php artisan db:seed --class=NoteImageSeeder     # draws the ten notes' pictures;
@@ -122,11 +140,15 @@ php artisan inertia:start-ssr     # leave it running, then composer test
 
 ```
 app/Filament/            admin panel (Filament v5) — staff-facing
+app/Policies/            who may open which admin screen; PanelPolicy is the
+                         rule, one subclass per model. Never a `canViewAny()`
+                         on the resource — DECISIONS.md 34, TRAPS.md
 app/Http/Controllers/Storefront/   the public store — customer-facing
 app/Http/Resources/      the only place a model becomes JSON for React
 app/Services/            CartService and friends — business rules live here
 app/Support/             Money, TranslatedSearch
-app/Enums/               Gender, NoteLayer
+app/Enums/               Gender, NoteLayer, PanelArea (the back office's
+                         screens, and the only place a permission is spelled)
 resources/js/pages/      Inertia pages, one per route
 resources/js/components/storefront/   brand furniture — header, footer, cards,
                          ornaments, and the shared controls: button.tsx

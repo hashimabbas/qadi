@@ -2,14 +2,19 @@
 
 namespace App\Providers;
 
+use App\Enums\PanelArea;
 use App\Listeners\MergeGuestCart;
+use App\Models\User;
+use App\Policies\RolePolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Spatie\Permission\Models\Role;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -32,6 +37,37 @@ class AppServiceProvider extends ServiceProvider
         // in this application, so a listener left to be discovered would
         // simply never run.
         Event::listen(Login::class, MergeGuestCart::class);
+
+        $this->configureAuthorization();
+    }
+
+    /**
+     * The two things permission checks need that are not conventions.
+     *
+     * Laravel finds App\Policies\ProductPolicy for App\Models\Product on
+     * its own; it cannot guess a policy for a model that lives in a
+     * package, so the role editor's guard has to be named here or it is
+     * never consulted and every role is deletable.
+     */
+    private function configureAuthorization(): void
+    {
+        Gate::policy(Role::class, RolePolicy::class);
+
+        // The super-admin holds every permission, always. Without this,
+        // adding a screen would silently lock the owner out of it until
+        // somebody remembered to tick a new box — and the one role that
+        // exists never to be locked out is the one that would be.
+        //
+        // Only the panel's own permission names, deliberately. A blanket
+        // `true` would also answer `delete` on the owner's own account and
+        // `delete` on the role the seeder needs — the guards in UserPolicy
+        // and RolePolicy are not about rank, they are about leaving the
+        // shop in a state somebody can still sign in to. `null` falls
+        // through, so everything else is judged as normal.
+        Gate::before(static fn (User $user, string $ability): ?bool => $user->isSuperAdmin()
+            && in_array($ability, PanelArea::allPermissions(), true)
+                ? true
+                : null);
     }
 
     /**
